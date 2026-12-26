@@ -1,0 +1,43 @@
+{
+  "name": "pebble-face-gatto",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Il gatto",
+    "uuid": "500603a9-5ae5-4af0-9cd0-87a8ef0fab96",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "messageKeys": [
+      "REFRESH",
+      "EVENTS",
+      "SUN",
+      "REPORT",
+      "DATA",
+      "OPTIONS"
+    ],
+    "resources": {
+      "media": []
+    },
+    "usesPermissions": [
+      {
+        "name": "Calendar",
+        "required": false,
+        "reason": "To show your events"
+      }
+    ]
+  }
+}

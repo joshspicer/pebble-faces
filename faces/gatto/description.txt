@@ -1,0 +1,6 @@
+A cat that sits somewhere new every hour, and one line of Italian that says where. Built for Pebble Round 2.
+
+Il gatto è sotto il tavolo. An hour later it's sul tavolo, or nella vasca, or dietro il divano. Thirteen places, with the small word that says where in red, so sotto, sul, nella and the rest get a little practice all day.
+
+- By the time and at the bottom: the date, the time in UTC, your next calendar event, or nothing, as you like.
+- Icons show when your watch battery is low or your phone disconnects, and more if you want them.

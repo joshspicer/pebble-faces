@@ -11,7 +11,8 @@ static char s_slots[SLOT_COUNT][SLOT_LEN];
 
 // Message keys come from package.json `messageKeys`, the same list in every face.
 static uint32_t key(Slot s) {
-  const uint32_t keys[SLOT_COUNT] = { MESSAGE_KEY_EVENTS, MESSAGE_KEY_SUN, MESSAGE_KEY_REPORT, MESSAGE_KEY_DATA };
+  const uint32_t keys[SLOT_COUNT] = { MESSAGE_KEY_EVENTS, MESSAGE_KEY_SUN, MESSAGE_KEY_REPORT, MESSAGE_KEY_DATA,
+                                      MESSAGE_KEY_OPTIONS };
   return keys[s];
 }
 

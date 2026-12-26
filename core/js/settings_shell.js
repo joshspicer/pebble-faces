@@ -23,6 +23,8 @@ var STYLE = [
   'select{font:inherit;color:var(--fg);background:var(--bg);border:0;border-radius:8px;padding:8px;max-width:55%}',
   'input[type=text]{font:inherit;width:5.5em;text-transform:uppercase;background:var(--bg);color:var(--fg);',
   'border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}',
+  '.row img{width:64px;height:64px;border-radius:50%;flex:none}',
+  'input.words{text-transform:none;width:9em}',
   '.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));',
   'background:var(--bg);border-top:1px solid var(--line)}',
   '#save{width:100%;font:600 17px -apple-system,sans-serif;padding:14px;border:0;border-radius:12px;',

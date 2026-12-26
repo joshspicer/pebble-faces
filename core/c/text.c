@@ -1,4 +1,5 @@
 #include "text.h"
+#include "app.h"
 #include <string.h>
 
 // Each font's key, line height, and where its digits' ink starts and how tall it is (the PebbleOS .pbf files).
@@ -71,7 +72,15 @@ void text_clock(time_t at, char *out, size_t size) {
   snprintf(out, size, "%s:%s", h, m);
 }
 
-void text_date(const struct tm *t, char *out, size_t size) {
-  strftime(out, size, "%a %d", t);
+void text_day(const struct tm *t, char *out, size_t size) {
+  static const char *const kItalian[] = { "DOM", "LUN", "MAR", "MER", "GIO", "VEN", "SAB" };
+  if (app_italian()) snprintf(out, size, "%s", kItalian[t->tm_wday]);
+  else strftime(out, size, "%a", t);
   text_upcase(out);
+}
+
+void text_date(const struct tm *t, char *out, size_t size) {
+  char day[8];
+  text_day(t, day, sizeof(day));
+  snprintf(out, size, "%s %02d", day, t->tm_mday);
 }

@@ -13,11 +13,21 @@ typedef struct {
   void (*init)(void);                              // loads its fonts, if it has any
   void (*draw)(GContext *ctx, const State *st);    // on black, 260 x 260
   int more_for;                                    // seconds `more` lasts; 0 for a face without it
-  bool alone;                                      // needs nothing from the phone, so it doesn't mind it gone
+  int (*ask_every)(time_t now);                    // seconds between asking the phone for more, if it isn't the usual
+  bool italian;                                    // writes its days in Italian
+  const char *options;                             // the settings' defaults (app_option)
 } Face;
 
 // Runs the face until the watch closes it.
 void app_run(const Face *face);
 
-// The status icons that mean something's wrong (icons.h), in a row whose top edge's middle is `top`.
-void app_problems(GContext *ctx, GPoint top);
+// A setting's value: OPTIONS has a digit each, in the order core/js/config.js sends them, the first three the same in
+// every face: its style, its status icons, then its spots (spots.h).
+typedef enum { OPT_STYLE, OPT_ICONS, OPT_SPOT_1, OPT_SPOT_2, OPT_OWN } Option;
+int app_option(int i);
+bool app_italian(void);
+
+// The status icons (icons.h) as the settings say, at most `room` px of them, in a row whose top edge's middle is `top`.
+// By default only the ones that mean something's wrong show. True if there were any.
+typedef enum { ICONS_PROBLEMS, ICONS_ALL, ICONS_OFF } StatusIcons;
+bool app_icons(GContext *ctx, GPoint top, int room);

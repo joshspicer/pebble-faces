@@ -2,11 +2,13 @@
 
 Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its own store listing, on one small core.
 
-- `faces/<face>/`: a face. `src/c/face.c` draws it, `src/pkjs/index.js` says what it needs from the phone (a face that
-  needs nothing has none), `fonts.txt` the fonts it brings, `description.txt` and `screenshots/` its listing.
+- `faces/<face>/`: a face. `src/c/face.c` draws it, `src/pkjs/index.js` says what it needs from the phone `fonts.txt` the fonts it brings, `description.txt` and `screenshots/` its listing.
 - `core/c/`: the watch side. `app.c` runs a face (the minute tick, the phone, the wrist gesture), `data.c` keeps what the
-  phone sent, `text.c` places the watch's own fonts, `glyphs.c` draws a face's, `paint.c` smooth shapes, `icons.c` status icons.
+  phone sent, `text.c` places the watch's own fonts, `glyphs.c` draws a face's, `paint.c` smooth shapes, `icons.c` status icons,
+  `spots.c` the essentials (the date, UTC, the next event) in the spots a face has for them.
 - `core/js/`: the phone side. `phone.js` gathers what a face needs, from sources that need no account, and sends it.
+- Every face has the same settings for its essentials (`core/js/config.js` `essentials`), with defaults that need no
+  setting up. One with more than one style has them first (`style`).
 - Each face links to both (`src/c/core`, `src/pkjs/core`).
 
 `icons.c` and `icons.h` are the same files as in [Pilot Briefing GMT](https://github.com/joshspicer/pebble-round-pilot-gmt)
@@ -15,9 +17,9 @@ and [Round Timeline](https://github.com/joshspicer/pebble-round-timeline).
 ## What a report does and doesn't say
 
 An airport's report counts for 75 minutes: they come hourly. After that a face drops what it said (the wind, the category, the
-altimeter setting) and keeps only which airport it is. The airport is the one in the settings, or the nearest that reports. The
-runway is the one the wind favours; the tower may have another in use. Crosswinds are in the gusts, if there are any. No face
-has a crosswind or wind limit of its own: only the wearer can enter one.
+altimeter setting) and keeps only which airport it is. The airport is the one in the settings, or the nearest that reports. Crosswinds
+are in the gusts, if there are any, on the runway the wind favours; the tower may have another in use. No face has a crosswind
+or wind limit of its own: only the wearer can enter one.
 
 ## Work on one
 

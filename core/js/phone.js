@@ -99,7 +99,7 @@ function run(face) {
   }
 
   function message() {
-    var s = config.load(), now = Date.now() / 1000, msg = {}, events = needs.events ? calendar.list(now) : null;
+    var s = config.load(), now = Date.now() / 1000, msg = { OPTIONS: config.options() }, events = needs.events ? calendar.list(now) : null;
     if (events) msg.EVENTS = schedule.encode(events);
     if (last) {
       if (needs.sun && last.weather) msg.SUN = sun(last.weather);
@@ -107,7 +107,7 @@ function run(face) {
       if (needs.report && last.metar !== undefined) msg.REPORT = report(last.metar, last.airport, s.airport);
       if (face.data) msg.DATA = face.data(last, s);
     }
-    if (Object.keys(msg).length) send(msg, TRIES);
+    send(msg, TRIES);
   }
 
   // Every answer it needs, then the message from them all; only the newest refresh's counts.

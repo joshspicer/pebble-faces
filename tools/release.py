@@ -14,7 +14,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STORE = 'https://appstore-api.repebble.com/api/v1/apps/uuid/'
-HELD = {'zone', 'question-log', 'lamppost'}  # not for the store yet (README.md)
 
 
 def run(*command, cwd=ROOT):
@@ -60,8 +59,6 @@ for test in sorted((ROOT / 'tests').glob('*.test.js')):
 for face in faces:
     folder, info = ROOT / 'faces' / face, json.loads((ROOT / 'faces' / face / 'package.json').read_text())
     name, version, uuid = info['pebble']['displayName'], info['version'], info['pebble']['uuid']
-    if face in HELD:
-        sys.exit(f'{name} is held back from the store')
     shots, about = sorted(folder.glob('screenshots/gabbro_*.png')), (folder / 'description.txt').read_text().strip()
     live = listed(uuid)[0]
     if not shots or not about or live == version:

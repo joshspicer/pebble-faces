@@ -22,5 +22,6 @@ void text_upcase(char *s);
 void text_clock(time_t at, char *out, size_t size);
 void text_hour(const struct tm *t, char *out, size_t size);
 void text_minute(const struct tm *t, char *out, size_t size);
-// "SAT 26".
+// "SAT" and "SAT 26", or "SAB" in a face that's in Italian.
+void text_day(const struct tm *t, char *out, size_t size);
 void text_date(const struct tm *t, char *out, size_t size);

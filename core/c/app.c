@@ -2,6 +2,7 @@
 #include "data.h"
 #include "glyphs.h"
 #include "icons.h"
+#include <string.h>
 
 // A watchface gets no buttons and no touch (pebble.h; PebbleOS applib/touch_service.c), so a wrist gesture is the
 // only way to ask it anything (accel_tap_service_subscribe).
@@ -10,7 +11,6 @@ _Static_assert(PBL_DISPLAY_WIDTH == 260 && PBL_DISPLAY_HEIGHT == 260, "the faces
 #define ASK_DUE (5 * 60)       // while the airport's next report is due
 #define REPORT_DUE (62 * 60)
 #define FLICKS_WITHIN_MS 1500
-#define ICONS_ROOM 60
 
 static const Face *s_face;
 static Window *s_window;
@@ -31,16 +31,21 @@ static void redraw(void) { layer_mark_dirty(s_canvas); }
 // Asks the phone for fresh data (core/js/phone.js).
 static void ask(void) {
   DictionaryIterator *out;
-  if (s_face->alone || app_message_outbox_begin(&out) != APP_MSG_OK) return;
+  if (app_message_outbox_begin(&out) != APP_MSG_OK) return;
   dict_write_uint8(out, MESSAGE_KEY_REFRESH, 1);
   if (app_message_outbox_send() == APP_MSG_OK) s_asked = time(NULL);
 }
 
+static int ask_every(time_t now) {
+  if (s_face->ask_every) return s_face->ask_every(now);
+  Report r = data_report(now);
+  return r.known && now - r.at > REPORT_DUE ? ASK_DUE : ASK_EVERY;
+}
+
 static void tick(struct tm *t, TimeUnits changed) {
   time_t now = time(NULL);
-  Report r = data_report(now);
   redraw();
-  if (now - s_asked >= (r.known && now - r.at > REPORT_DUE ? ASK_DUE : ASK_EVERY)) ask();
+  if (now - s_asked >= ask_every(now)) ask();
 }
 
 static void more_done(void *ctx) { s_more_timer = NULL; redraw(); }
@@ -68,12 +73,19 @@ static void connection(bool connected) {
 
 static void battery(BatteryChargeState state) { redraw(); }
 
-void app_problems(GContext *ctx, GPoint top) {
-  int all[ICON_COUNT] = { 0 }, shown[ICON_COUNT] = { 0 };
-  icons_watch(time(NULL), all);
-  shown[ICON_WATCH_LOW] = all[ICON_WATCH_LOW];
-  shown[ICON_NO_PHONE] = all[ICON_NO_PHONE] && !s_face->alone;
-  icons_draw(ctx, top, ICONS_ROOM, GColorWhite, shown);
+int app_option(int i) {
+  const char *set = data_text(SLOT_OPTIONS), *from = strlen(set) == strlen(s_face->options) ? set : s_face->options;
+  return from[i] - '0';
+}
+
+bool app_italian(void) { return s_face->italian; }
+
+bool app_icons(GContext *ctx, GPoint top, int room) {
+  int counts[ICON_COUNT] = { 0 };
+  if (app_option(OPT_ICONS) == ICONS_OFF) return false;
+  icons_watch(time(NULL), counts);
+  if (app_option(OPT_ICONS) == ICONS_PROBLEMS) counts[ICON_QUIET] = counts[ICON_ALARM] = counts[ICON_CHARGING] = 0;
+  return icons_draw(ctx, top, room, GColorWhite, counts).size.w > 0;
 }
 
 void app_run(const Face *face) {
@@ -88,10 +100,8 @@ void app_run(const Face *face) {
   layer_set_update_proc(s_canvas, update);
   layer_add_child(root, s_canvas);
 
-  if (!face->alone) {
-    app_message_register_inbox_received(inbox);
-    app_message_open(SLOT_COUNT * (SLOT_LEN + 8), 64);
-  }
+  app_message_register_inbox_received(inbox);
+  app_message_open(SLOT_COUNT * (SLOT_LEN + 8), 64);
   tick_timer_service_subscribe(MINUTE_UNIT, tick);
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
   battery_state_service_subscribe(battery);

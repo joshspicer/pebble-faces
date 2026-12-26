@@ -1,6 +1,6 @@
 // A face's settings: `sections` as the settings page draws them (settings_page.js), kept in localStorage on the phone.
-// Each setting is a choice, a switch or a text, made with the functions below; a text is cleaned by its `clean`, and
-// empty if it isn't valid.
+// Each setting is a choice or a text, made with the functions below; a text is cleaned by its `clean`, and empty if it
+// isn't valid. One with `when: [id, [options]]` shows only while that choice is at one of those.
 var page = require('./settings_page');
 
 var KEY = 'settings', NOTES = 'notes';
@@ -18,6 +18,23 @@ function text(id, name, sub, clean, extra) {
 function knots(id, name, sub) {
   return text(id, name, sub, function (v) { return /^\s*[1-9]\d?\s*$/.test(v) ? String(Number(v)) : ''; },
     { number: true, placeholder: 'kt' });
+}
+
+// What the watch gets of a choice is its option's place in the list, so these lists are in the watch's order.
+
+// A face's styles, first of all its settings: [id, name, sub, { picture }] each.
+function style(options) { return { title: 'Style', settings: [choice('style', '', options, { watch: true })] }; }
+
+// The essentials (core/c/spots.h): one or two spots, [name, default, extra] each, with those of the options it has room
+// for (all of them, unless extra.only lists some), and the status icons.
+var SPOTS = [['date', 'SAT 26'], ['utc', '18:10Z'], ['date_utc', 'SAT 26 \u00b7 18:10Z'], ['event', 'Next event'], ['none', 'Nothing']];
+function essentials(spots) {
+  return { title: 'On the face', settings: spots.map(function (s, i) {
+    return choice('spot' + (i + 1), s[0], SPOTS, add({ watch: true, def: s[1], sub: i ? '' : '18:10Z is the time in UTC' }, s[2]));
+  }).concat([choice('icons', 'Status icons', [
+    ['problems', 'Problems only', undefined, { means: 'Watch battery low, phone disconnected' }],
+    ['all', 'All', undefined, { means: 'Watch battery low, phone disconnected, Quiet Time, alarm, charging' }],
+    ['off', 'Off']], { watch: true })]) };
 }
 
 function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -42,6 +59,15 @@ function config(name, sections) {
     localStorage.setItem(KEY, JSON.stringify(checked(v)));
     return true;
   }
+  // OPTIONS for the watch (core/c/app.h app_option): style, icons, both spots, then the face's own `watch` settings.
+  function options() {
+    var v = load(), digit = function (id) {
+      var s = all.filter(function (x) { return x.id === id; })[0];
+      return s ? String(s.options.map(function (o) { return o.id; }).indexOf(v[id])) : '0';
+    }, shared = ['style', 'icons', 'spot1', 'spot2'];
+    return shared.concat(all.filter(function (s) { return s.watch && shared.indexOf(s.id) < 0; })
+      .map(function (s) { return s.id; })).map(digit).join('');
+  }
   // Keeps what was found for a text setting's value, { text, warn }, to show under it while it has that value.
   function note(id, value, n) {
     var notes = parse(localStorage.getItem(NOTES)) || {};
@@ -56,7 +82,7 @@ function config(name, sections) {
       }) };
     }));
   }
-  return { load: load, save: save, note: note, url: url };
+  return { load: load, save: save, note: note, options: options, url: url };
 }
 
-module.exports = { config: config, choice: choice, text: text, knots: knots, parse: parse };
+module.exports = { config: config, style: style, essentials: essentials, choice: choice, text: text, knots: knots, parse: parse };
