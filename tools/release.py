@@ -70,7 +70,9 @@ for face in faces:
     with tempfile.TemporaryDirectory() as temp:
         pbw = Path(temp) / f'{face}.pbw'
         package(face, pbw)
-        shutil.copy(folder / 'package.json', temp)
+        for needed in ('package.json', 'wscript'):
+            shutil.copy(folder / needed, temp)
+        (Path(temp) / 'src').mkdir()
         if check:
             print(f'{name} {version}: ready ({pbw.stat().st_size} bytes)')
             continue
