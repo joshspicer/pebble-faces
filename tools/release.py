@@ -9,7 +9,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -26,13 +25,13 @@ def run(*command, cwd=ROOT):
 
 
 def listed(uuid):
-    try:
-        with urllib.request.urlopen(STORE + uuid) as answer:
-            found = json.load(answer)['data']
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return None
-        raise
+    """The version the store has, None for no listing."""
+    body, _, status = run('curl', '-s', '-w', '\n%{http_code}', STORE + uuid).rpartition('\n')
+    if status == '404':
+        return None
+    if status != '200':
+        sys.exit(f'the store answered {status}')
+    found = json.loads(body)['data']
     found = found[0] if isinstance(found, list) else found
     return found['latest_release']['version'] if found else None
 

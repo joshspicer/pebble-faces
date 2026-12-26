@@ -1,6 +1,6 @@
 """Starts a face's folder: python tools/new.py <folder> "<Name>" [report|events|sun|weather|<domain>]...
 
-The words after the name are what it needs: they set its permissions. A folder that's there keeps its files; only
+The words after the name are what it needs: they set its permissions, and one with none has no phone side. A folder that's there keeps its files; only
 package.json's needs and its fonts (fonts.txt) are brought up to date.
 """
 import json
@@ -12,8 +12,11 @@ ROOT = Path(__file__).resolve().parent.parent
 KEYS = ['REFRESH', 'EVENTS', 'SUN', 'REPORT', 'DATA']
 folder, name, needs = ROOT / 'faces' / sys.argv[1], sys.argv[2], sys.argv[3:]
 (folder / 'src/c').mkdir(parents=True, exist_ok=True)
-(folder / 'src/pkjs').mkdir(exist_ok=True)
-for link, to in (('wscript', '../../wscript'), ('src/c/core', '../../../../core/c'), ('src/pkjs/core', '../../../../core/js')):
+links = [('wscript', '../../wscript'), ('src/c/core', '../../../../core/c')]
+if needs:
+    (folder / 'src/pkjs').mkdir(exist_ok=True)
+    links.append(('src/pkjs/core', '../../../../core/js'))
+for link, to in links:
     if not (folder / link).is_symlink():
         (folder / link).symlink_to(to)
 
