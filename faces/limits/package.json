@@ -1,0 +1,53 @@
+{
+  "name": "pebble-face-limits",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Solo limits",
+    "uuid": "13f53a63-0aa4-4a02-85e1-ecc8e4fc0317",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "location",
+      "configurable"
+    ],
+    "messageKeys": [
+      "REFRESH",
+      "EVENTS",
+      "SUN",
+      "REPORT",
+      "DATA"
+    ],
+    "resources": {
+      "media": []
+    },
+    "usesPermissions": [
+      {
+        "name": "Location",
+        "required": false,
+        "reason": "To find the nearest airport"
+      },
+      {
+        "name": "Internet",
+        "required": true,
+        "parameters": {
+          "domains": [
+            "aviationweather.gov"
+          ]
+        },
+        "reason": "To get what the face shows"
+      }
+    ]
+  }
+}

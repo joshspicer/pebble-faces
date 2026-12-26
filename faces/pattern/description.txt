@@ -1,0 +1,5 @@
+One lap of the traffic pattern every hour. Built for Pebble Round 2.
+
+You take off on the hour: upwind, crosswind, downwind, base, final, and you're landing as the next hour comes. The leg you're on is under the time.
+
+It's just for fun, with nothing live in it, and it needs nothing from your phone.

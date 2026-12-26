@@ -1,0 +1,34 @@
+{
+  "name": "pebble-face-pattern",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Pattern",
+    "uuid": "113d484e-bdb6-4488-8655-e0f38ee49c2a",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [],
+    "messageKeys": [
+      "REFRESH",
+      "EVENTS",
+      "SUN",
+      "REPORT",
+      "DATA"
+    ],
+    "resources": {
+      "media": []
+    },
+    "usesPermissions": []
+  }
+}

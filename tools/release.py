@@ -25,15 +25,15 @@ def run(*command, cwd=ROOT):
 
 
 def listed(uuid):
-    """The version the store has, None for no listing."""
+    """The version the store has and the listing's address; (None, None) for no listing."""
     body, _, status = run('curl', '-s', '-w', '\n%{http_code}', STORE + uuid).rpartition('\n')
     if status == '404':
-        return None
+        return None, None
     if status != '200':
         sys.exit(f'the store answered {status}')
     found = json.loads(body)['data']
     found = found[0] if isinstance(found, list) else found
-    return found['latest_release']['version'] if found else None
+    return (found['latest_release']['version'], found['links']['share']) if found else (None, None)
 
 
 def package(face, to):
@@ -63,7 +63,7 @@ for face in faces:
     if face in HELD:
         sys.exit(f'{name} is held back from the store')
     shots, about = sorted(folder.glob('screenshots/gabbro_*.png')), (folder / 'description.txt').read_text().strip()
-    live = listed(uuid)
+    live = listed(uuid)[0]
     if not shots or not about or live == version:
         sys.exit(f'{name} {version}: {"already live" if live == version else "needs screenshots and a description"}')
     # From a folder of its own, as the store tool offers the git remote as the source, and this one is private.
@@ -78,8 +78,9 @@ for face in faces:
             continue
         run('pebble', 'publish', '--pbw', str(pbw), '--non-interactive', '--is-published', '--no-gif-all-platforms',
             '--name', name, '--version', version, '--description', about, '--replace-screenshots', '--screenshots', *map(str, shots), cwd=temp)
-    if listed(uuid) != version:
+    now, address = listed(uuid)
+    if now != version:
         sys.exit(f'{name} {version} was sent, but the store does not list it')
     run('git', 'tag', f'{face}-{version}')
     run('git', 'push', '-q', 'origin', f'{face}-{version}')
-    print(f'{name} {version} is live: https://apps.repebble.com/{uuid}')
+    print(f'{name} {version} is live: {address}')

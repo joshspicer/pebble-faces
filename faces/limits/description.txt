@@ -1,0 +1,10 @@
+Your airport's wind against your own solo limits. Built for Pebble Round 2.
+
+- Three bars, for the wind, the crosswind and the gusts, with all three of your limits at one line. A bar over the line changes color.
+- Enter your limits in the settings. There are none until you do.
+- The age of the airport's report is always at the bottom, and when it's old the numbers go away.
+- The airport is the nearest one that reports, or the one you pick.
+
+It shows numbers. It never says go: that's for you and your instructor.
+
+Reports come from aviationweather.gov. The crosswind includes gusts and is for the runway the wind favors, so the tower may be using another.
