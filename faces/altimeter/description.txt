@@ -1,8 +1,0 @@
-An altimeter's hands and numerals, telling the time. Built for Pebble Round 2.
-
-- The window shows your airport's altimeter setting, in inches or hectopascals as the airport reports it. It crosses to the other side when the hour hand would cover it.
-- Stripes fill the window when the airport's report is old or missing.
-- The mark at the edge is your next calendar event, within 12 hours.
-- The airport is the nearest one that reports, or the one you pick.
-
-Reports come from aviationweather.gov. It's a watch face: set your altimeter from the real thing.

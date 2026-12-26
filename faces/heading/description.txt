@@ -1,5 +1,0 @@
-A heading indicator that tells the time. Built for Pebble Round 2.
-
-The card is the 12 hours, and it turns so that now is always at the top. The bug on the edge is your next calendar event, coming round to the top as it gets closer.
-
-It takes a day or two to get used to. The time is in the middle until then, and after.
