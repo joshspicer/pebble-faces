@@ -1,0 +1,90 @@
+{
+  "name": "pebble-face-lancetta",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "La lancetta",
+    "uuid": "e92bde4f-91da-483a-b249-45221780b8d2",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [],
+    "messageKeys": [
+      "REFRESH",
+      "EVENTS",
+      "SUN",
+      "REPORT",
+      "DATA"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "raw",
+          "name": "DIAL",
+          "file": "DIAL.bin"
+        },
+        {
+          "type": "raw",
+          "name": "QUARTER",
+          "file": "QUARTER.bin"
+        },
+        {
+          "type": "raw",
+          "name": "WORD_46",
+          "file": "WORD_46.bin"
+        },
+        {
+          "type": "raw",
+          "name": "WORD_41",
+          "file": "WORD_41.bin"
+        },
+        {
+          "type": "raw",
+          "name": "WORD_38",
+          "file": "WORD_38.bin"
+        },
+        {
+          "type": "raw",
+          "name": "WORD_33",
+          "file": "WORD_33.bin"
+        },
+        {
+          "type": "raw",
+          "name": "WORD_21",
+          "file": "WORD_21.bin"
+        },
+        {
+          "type": "raw",
+          "name": "WORD_19",
+          "file": "WORD_19.bin"
+        },
+        {
+          "type": "raw",
+          "name": "ARTICLE",
+          "file": "ARTICLE.bin"
+        },
+        {
+          "type": "raw",
+          "name": "JOIN",
+          "file": "JOIN.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SHARP",
+          "file": "SHARP.bin"
+        }
+      ]
+    },
+    "usesPermissions": []
+  }
+}

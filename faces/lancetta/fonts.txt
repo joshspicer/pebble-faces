@@ -1,0 +1,11 @@
+DIAL inter-700 21 0125
+QUARTER inter-700 28 ¼½
+WORD_46 dm-serif-display-400 46 lunadetrsiov’c
+WORD_41 dm-serif-display-400 41 undici
+WORD_38 dm-serif-display-400 38 cinque
+WORD_33 dm-serif-display-400 33 quattro
+WORD_21 dm-serif-display-400 21 mezzanotte
+WORD_19 dm-serif-display-400 19 mezzogiorno
+ARTICLE dm-serif-display-400 22 le
+JOIN dm-serif-display-400 32 meno
+SHARP dm-serif-display-400 26 |in punto|

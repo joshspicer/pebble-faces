@@ -1,0 +1,7 @@
+A dial that teaches how Italian tells the time. Built for Pebble Round 2.
+
+Down the right side it's the hour "e" so many minutes: le dieci e venti. Up the left side it's the next hour "meno" so many: l'una meno un quarto. The hand points at how many, and the words in the middle give you the rest.
+
+Read it out loud a few times a day and it sticks.
+
+It needs nothing from your phone.

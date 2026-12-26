@@ -1,0 +1,64 @@
+{
+  "name": "pebble-face-runway",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Runway",
+    "uuid": "5ba4c0c6-967e-4314-961b-528db9a98848",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "location",
+      "configurable"
+    ],
+    "messageKeys": [
+      "REFRESH",
+      "EVENTS",
+      "SUN",
+      "REPORT",
+      "DATA"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "raw",
+          "name": "NUMBER",
+          "file": "NUMBER.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SIDE",
+          "file": "SIDE.bin"
+        }
+      ]
+    },
+    "usesPermissions": [
+      {
+        "name": "Location",
+        "required": false,
+        "reason": "To find the nearest airport"
+      },
+      {
+        "name": "Internet",
+        "required": true,
+        "parameters": {
+          "domains": [
+            "aviationweather.gov"
+          ]
+        },
+        "reason": "To get what the face shows"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+The time set like the elevation figure on an aeronautical chart: big hours, small raised minutes. Built for Pebble Round 2.
+
+- Sixty dashes round the edge, one for each minute, thicker once it's gone.
+- Your airport and its flight category (VFR, MVFR, IFR or LIFR): the nearest one that reports, or the one you pick.
+- The date and the time in UTC.
+
+When the airport's report gets old, the category drops off.
+
+Reports come from aviationweather.gov. The coastline is only decoration, and it isn't for navigation.

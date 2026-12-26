@@ -1,0 +1,120 @@
+// node tests/core.test.js — what the phone side shares: reports, settings, the calendar and a whole refresh.
+var assert = require('assert');
+var metar = require('../core/js/metar'), runways = require('../core/js/runways'), calendar = require('../core/js/calendar');
+var configs = require('../core/js/config'), phone = require('../core/js/phone');
+var failed = 0;
+function test(name, fn) { try { fn(); console.log('ok ' + name); } catch (e) { failed++; console.log('not ok ' + name + '\n  ' + e.message); } }
+
+var kept, sent, answers, asked, on, place;
+global.localStorage = { getItem: function (k) { return k in kept ? kept[k] : null; }, setItem: function (k, v) { kept[k] = String(v); } };
+global.XMLHttpRequest = function () {};
+XMLHttpRequest.prototype = { open: function (m, url) { this.url = url; }, send: function () {
+  var url = this.url, hit = Object.keys(answers).filter(function (k) { return url.indexOf(k) >= 0; })[0];
+  asked.push(url);
+  if (!hit) { this.onerror(); return; }
+  this.status = 200;
+  this.responseText = JSON.stringify(answers[hit]);
+  this.onload();
+} };
+Object.defineProperty(global, 'navigator', { configurable: true, value: { geolocation: { getCurrentPosition: function (ok, no) {
+  if (place) ok({ coords: place }); else no();
+} } } });
+global.Pebble = { addEventListener: function (n, f) { on[n] = f; }, sendAppMessage: function (m, ok) { sent.push(m); } };
+function start(face, settings) {
+  kept = settings ? { settings: JSON.stringify(settings) } : {}; sent = []; asked = []; on = {};
+  phone.run(face);
+  on.ready();
+}
+
+var NOW = 1798307580;
+var KPAE = { icaoId: 'KPAE', obsTime: NOW, name: 'Everett/Paine Fld, WA, US', lat: 47.92, lon: -122.28, fltCat: 'VFR', wdir: 220, wspd: 9,
+  rawOb: 'METAR KPAE 261753Z 22009KT 10SM CLR 06/05 A2995 RMK AO2' };
+var FIELD = { magdec: '16E', runways: [{ id: '16L/34R', dimension: '3004x75', alignment: 180 }, { id: '16R/34L', dimension: '9010x150', alignment: 179 }] };
+
+test('a report: every field the watch reads', function () {
+  assert.strictEqual(phone.report(KPAE, FIELD), NOW + '\tKPAE\tPAE\tPAINE\tVFR\t29.95\t220\t9\t\t16R\t179\t7\t6');
+  var gusty = Object.assign({}, KPAE, { wspd: 14, wgst: 22 });
+  assert.strictEqual(phone.report(gusty, FIELD).split('\t').slice(6).join(), '220,14,22,16R,179,11,14'); // across it in the gusts
+  assert.strictEqual(phone.report(Object.assign({}, KPAE, { wdir: 'VRB', wspd: 4 }), FIELD).split('\t').slice(6).join(), ',4,,,,0,4');
+  assert.strictEqual(phone.report(Object.assign({}, KPAE, { wdir: 0, wspd: 0 }), FIELD).split('\t').slice(6).join(), '0,0,,,,0,0');
+  assert.strictEqual(phone.report(KPAE, null).split('\t').slice(6).join(), '220,9,,,,,'); // runways unknown: no guess
+  assert.strictEqual(phone.report(null, null, 'KPAE'), '0\tKPAE\tPAE');
+  assert.strictEqual(phone.report(null, null, ''), '');
+});
+
+test('names, altimeters and categories', function () {
+  assert.deepStrictEqual(['Everett/Paine Fld, WA, US', 'Seattle/Boeing Fld, WA, US', 'Seattle-Tacoma Intl, WA, US', 'Tokyo/Haneda Intl, 13, JP',
+    'Boise Arpt, ID, US', ''].map(function (n) { return metar.name({ name: n }); }), ['PAINE', 'BOEING', 'SEATTLE-TACOMA', 'HANEDA', 'BOISE', '']);
+  assert.deepStrictEqual(['KBOI A3008 RMK', 'RJTT Q0998 NOSIG', 'none'].map(function (r) { return metar.altimeter({ rawOb: r }); }), ['30.08', '998', '']);
+  assert.strictEqual(metar.flight({ clouds: [{ cover: 'OVC', base: 800 }], visib: '10+' }), 'IFR');
+  assert.deepStrictEqual(['kpae', 'PAE', ' rjtt ', 'nope!', ''].map(metar.airport), ['KPAE', 'KPAE', 'RJTT', '', '']);
+});
+
+test('the runway the wind favours is never one with a tailwind', function () {
+  var ends = runways.ends(FIELD);
+  for (var d = 0; d < 360; d += 5) assert.ok(runways.favoured(ends, { direction: d, speed: 20, gust: null }).head >= 0, d);
+});
+
+var FACE = { name: 'Test', sections: [{ title: 'Wind', settings: [phone.AIRPORT, configs.knots('limit', 'Limit', '')] }],
+  needs: { report: true, runways: true }, data: function (got, s) { return s.limit; } };
+
+test('the airport in the settings, or the nearest that reports', function () {
+  place = { latitude: 47.6, longitude: -122.3 };
+  answers = { 'metar?bbox': [Object.assign({}, KPAE, { icaoId: 'KNUW', lat: 48.35 }), KPAE], 'metar?ids=KBOI': [Object.assign({}, KPAE, { icaoId: 'KBOI' })],
+    'airport?ids': [FIELD] };
+  start(FACE);
+  assert.strictEqual(sent[0].REPORT.split('\t')[1], 'KPAE');
+  assert.strictEqual(sent[0].DATA, ''); // no limit until the wearer enters one
+  start(FACE, { airport: 'KBOI', limit: '12' });
+  assert.strictEqual(sent[0].REPORT.split('\t')[1], 'KBOI');
+  assert.strictEqual(sent[0].DATA, '12');
+});
+
+test('no signal: the last answer stands in; with none, the watch keeps what it has', function () {
+  place = { latitude: 47.6, longitude: -122.3 };
+  answers = { 'metar?bbox': [KPAE], 'airport?ids': [FIELD] };
+  start(FACE);
+  answers = {};
+  on.appmessage({ payload: { REFRESH: 1 } });
+  assert.strictEqual(sent[1].REPORT, sent[0].REPORT);
+  start(FACE);
+  assert.ok(!('REPORT' in sent[0]));
+  place = null;
+  start(FACE);
+  assert.ok(!('REPORT' in sent[0]));
+});
+
+test('settings: a limit is a whole number of knots the wearer entered, or nothing', function () {
+  kept = {};
+  var c = configs.config('Test', FACE.sections);
+  assert.strictEqual(c.load().limit, '');
+  [['12', '12'], [' 7 ', '7'], ['0', ''], ['abc', ''], ['120', ''], ['-3', '']].forEach(function (p) {
+    c.save(encodeURIComponent(JSON.stringify({ airport: 'pae', limit: p[0] })));
+    assert.deepStrictEqual(c.load(), { airport: 'KPAE', limit: p[1] });
+  });
+  assert.ok(!c.save('%7Bbroken'));
+  c.note('airport', 'KPAE', { text: 'Everett' });
+  var html = decodeURIComponent(c.url().split(',').slice(1).join(','));
+  assert.ok(html.indexOf('Everett') > 0);
+  assert.doesNotThrow(function () { new Function(html.slice(html.indexOf('<script>') + 8, html.indexOf('</script>'))); });
+});
+
+test('the calendar: the last event begun stays, all-day ones are left out, a cancelled one goes', function () {
+  kept = {};
+  var push, ev = function (t, name, all) { return { properties: { name: { shortText: { text: name } }, starts_at: { timestamp: { value: t } }, all_day: { boolean: { value: !!all } } } }; };
+  Pebble.subscribeToSource = function (s) { push = s.onData; };
+  calendar.subscribe(function () {});
+  assert.strictEqual(calendar.list(100), null);
+  push({ instances: [ev(500, 'Later'), ev(200, 'Coffee'), ev(150, 'Birthday', true)] });
+  assert.deepStrictEqual(calendar.list(100), [[200, 'Coffee'], [500, 'Later']]);
+  push({ instances: [ev(500, 'Later')] }); // over, so the source drops it
+  assert.deepStrictEqual(calendar.list(300), [[200, 'Coffee'], [500, 'Later']]);
+  assert.deepStrictEqual(calendar.list(600), [[500, 'Later']]);
+  push({ instances: [ev(900, 'Dinner')] });
+  assert.deepStrictEqual(calendar.list(700), [[500, 'Later'], [900, 'Dinner']]);
+  push({ instances: [] });
+  assert.deepStrictEqual(calendar.list(1000), [[500, 'Later']]);
+  delete Pebble.subscribeToSource;
+});
+
+process.exit(failed ? 1 : 0);

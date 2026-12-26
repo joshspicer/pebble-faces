@@ -1,0 +1,64 @@
+{
+  "name": "pebble-face-sectional",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Sectional",
+    "uuid": "095763a5-1144-422c-b26c-9da850ed0368",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "location",
+      "configurable"
+    ],
+    "messageKeys": [
+      "REFRESH",
+      "EVENTS",
+      "SUN",
+      "REPORT",
+      "DATA"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "raw",
+          "name": "HOUR",
+          "file": "HOUR.bin"
+        },
+        {
+          "type": "raw",
+          "name": "MINUTE",
+          "file": "MINUTE.bin"
+        }
+      ]
+    },
+    "usesPermissions": [
+      {
+        "name": "Location",
+        "required": false,
+        "reason": "To find the nearest airport"
+      },
+      {
+        "name": "Internet",
+        "required": true,
+        "parameters": {
+          "domains": [
+            "aviationweather.gov"
+          ]
+        },
+        "reason": "To get what the face shows"
+      }
+    ]
+  }
+}
