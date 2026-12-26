@@ -11,16 +11,19 @@ _Static_assert(PBL_DISPLAY_WIDTH == 260 && PBL_DISPLAY_HEIGHT == 260, "the faces
 #define ASK_DUE (5 * 60)       // while the airport's next report is due
 #define REPORT_DUE (62 * 60)
 #define FLICKS_WITHIN_MS 1500
+#define FRAME_MS 70
+#define LOW_PERCENT 20         // no movement on a battery this low
 
 static const Face *s_face;
 static Window *s_window;
 static Layer *s_canvas;
 static time_t s_asked, s_more_until;
-static AppTimer *s_more_timer, *s_flick_timer;
+static AppTimer *s_more_timer, *s_flick_timer, *s_frame_timer;
+static int s_ms;
 
 static void update(Layer *layer, GContext *ctx) {
   time_t now = time(NULL);
-  State st = { .now = now, .t = *localtime(&now), .more = s_more_until > now };
+  State st = { .now = now, .t = *localtime(&now), .more = s_more_until > now, .ms = s_ms };
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, layer_get_bounds(layer), 0, GCornerNone);
   s_face->draw(ctx, &st);
@@ -65,6 +68,23 @@ static void flick(AccelAxisType axis, int32_t direction) {
   if (s_more_timer) app_timer_cancel(s_more_timer);
   s_more_until = time(NULL) + s_face->more_for;
   s_more_timer = app_timer_register(s_face->more_for * 1000 + 100, more_done, NULL);
+  redraw();
+}
+
+// The light comes on as the wrist is raised: a second of movement, then still. The minute's redraws don't move anything.
+static void frame(void *ctx) {
+  s_frame_timer = NULL;
+  s_ms += FRAME_MS;
+  if (s_ms >= MOVE_FOR) s_ms = 0;
+  else s_frame_timer = app_timer_register(FRAME_MS, frame, NULL);
+  redraw();
+}
+
+static void light(bool on) {
+  BatteryChargeState b = battery_state_service_peek();
+  if (!on || s_frame_timer || app_option(OPT_STILL) || quiet_time_is_active() || (b.charge_percent <= LOW_PERCENT && !b.is_plugged)) return;
+  s_ms = 1;
+  s_frame_timer = app_timer_register(FRAME_MS, frame, NULL);
   redraw();
 }
 
@@ -118,6 +138,7 @@ void app_run(const Face *face) {
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
   battery_state_service_subscribe(battery);
   if (face->more_for) accel_tap_service_subscribe(flick);
+  if (face->moves) backlight_service_subscribe(light);
   s_asked = time(NULL); // the phone side sends everything as it starts
 
   app_event_loop();
@@ -126,6 +147,7 @@ void app_run(const Face *face) {
   connection_service_unsubscribe();
   battery_state_service_unsubscribe();
   accel_tap_service_unsubscribe();
+  backlight_service_unsubscribe();
   layer_destroy(s_canvas);
   window_destroy(s_window);
   glyphs_unload();

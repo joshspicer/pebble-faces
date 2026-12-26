@@ -89,7 +89,7 @@ test('new settings reach the watch at once, before anything they need is fetched
   start(FACE);
   sent = [];
   on.webviewclosed({ response: encodeURIComponent(JSON.stringify({ airport: 'KBOI' })) });
-  assert.deepStrictEqual(sent[0], { OPTIONS: '0000' });
+  assert.deepStrictEqual(sent[0], { OPTIONS: '00000' });
   assert.strictEqual(sent[1].REPORT, '0\tKBOI\tBOI');
   sent = [];
   on.webviewclosed({ response: '' }); // closed without saving
@@ -115,32 +115,32 @@ test('the watch gets the style, the icons and the spots in the order it reads th
   kept = {};
   var c = configs.config('Test', [configs.style([['one', 'One'], ['two', 'Two']]), configs.essentials([['Top', 'date'], ['Bottom', 'event']]),
     { title: 'Own', settings: [configs.choice('own', 'Own', [['a', 'A'], ['b', 'B']], { watch: true }), configs.knots('limit', 'Limit', '')] }]);
-  assert.strictEqual(c.options(), '00030');
+  assert.strictEqual(c.options(), '000300');
   c.save(encodeURIComponent(JSON.stringify({ style: 'two', spot1: 'utc', spot2: 'none', icons: 'off', own: 'b' })));
-  assert.strictEqual(c.options(), '12141');
+  assert.strictEqual(c.options(), '121401');
   c.save(encodeURIComponent(JSON.stringify({ style: 'gone', spot1: 7 })));
-  assert.strictEqual(c.options(), '00030');
+  assert.strictEqual(c.options(), '000300');
   // The enums the digits are read as (core/c).
   var fs = require('fs'), c_of = function (n) { return fs.readFileSync(__dirname + '/../core/c/' + n, 'utf8'); };
   assert.ok(/SPOT_DATE, SPOT_UTC, SPOT_DATE_UTC, SPOT_EVENT, SPOT_NOTHING/.test(c_of('spots.h')));
-  assert.ok(/ICONS_PROBLEMS, ICONS_ALL, ICONS_OFF/.test(c_of('app.h')) && /OPT_STYLE, OPT_ICONS, OPT_SPOT_1, OPT_SPOT_2, OPT_OWN/.test(c_of('app.h')));
+  assert.ok(/ICONS_PROBLEMS, ICONS_ALL, ICONS_OFF/.test(c_of('app.h')) && /OPT_STYLE, OPT_ICONS, OPT_SPOT_1, OPT_SPOT_2, OPT_STILL, OPT_OWN/.test(c_of('app.h')));
 });
 
 test('the calendar: the last event begun stays, all-day ones are left out, a cancelled one goes', function () {
   kept = {};
-  var push, ev = function (t, name, all) { return { properties: { name: { shortText: { text: name } }, starts_at: { timestamp: { value: t } }, all_day: { boolean: { value: !!all } } } }; };
+  var push, ev = function (t, name, all) { return { properties: { name: { shortText: { text: name } }, starts_at: { timestamp: { value: t } }, ends_at: { timestamp: { value: t + 60 } }, all_day: { boolean: { value: !!all } } } }; };
   Pebble.subscribeToSource = function (s) { push = s.onData; };
   calendar.subscribe(function () {});
   assert.strictEqual(calendar.list(100), null);
   push({ instances: [ev(500, 'Later'), ev(200, 'Coffee'), ev(150, 'Birthday', true)] });
-  assert.deepStrictEqual(calendar.list(100), [[200, 'Coffee'], [500, 'Later']]);
+  assert.deepStrictEqual(calendar.list(100), [[200, 'Coffee', 260], [500, 'Later', 560]]);
   push({ instances: [ev(500, 'Later')] }); // over, so the source drops it
-  assert.deepStrictEqual(calendar.list(300), [[200, 'Coffee'], [500, 'Later']]);
-  assert.deepStrictEqual(calendar.list(600), [[500, 'Later']]);
+  assert.deepStrictEqual(calendar.list(300), [[200, 'Coffee', 260], [500, 'Later', 560]]);
+  assert.deepStrictEqual(calendar.list(600), [[500, 'Later', 560]]);
   push({ instances: [ev(900, 'Dinner')] });
-  assert.deepStrictEqual(calendar.list(700), [[500, 'Later'], [900, 'Dinner']]);
+  assert.deepStrictEqual(calendar.list(700), [[500, 'Later', 560], [900, 'Dinner', 960]]);
   push({ instances: [] });
-  assert.deepStrictEqual(calendar.list(1000), [[500, 'Later']]);
+  assert.deepStrictEqual(calendar.list(1000), [[500, 'Later', 560]]);
   delete Pebble.subscribeToSource;
 });
 

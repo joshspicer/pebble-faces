@@ -3,7 +3,7 @@
 // (aviationweather.gov: the one in the settings, or the nearest that reports), and sends it as the slots
 // core/c/data.h lists. Sent as it starts, when the calendar changes, and whenever the watch asks (REFRESH).
 //
-// run(face): { name, sections (config.js), needs: { events, sun, weather, report } (or a function of the settings), data(got, settings) → DATA,
+// run(face): { name, sections (config.js), needs: { events, sun, weather, report } (or a function of the settings), data(got, settings, events) → DATA,
 // fetch(ask, settings) for more answers }.
 var calendar = require('./calendar');
 var configs = require('./config');
@@ -55,7 +55,7 @@ function position(done) {
 
 function weatherURL(at) {
   return 'https://api.open-meteo.com/v1/forecast?latitude=' + at.lat + '&longitude=' + at.lon +
-    '&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&past_days=1&forecast_days=7&timezone=auto&timeformat=unixtime';
+    '&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&hourly=temperature_2m,weather_code,is_day&past_days=1&forecast_days=7&timezone=auto&timeformat=unixtime';
 }
 function metarURL(where) { return 'https://aviationweather.gov/api/data/metar?' + where + '&format=json'; }
 
@@ -107,7 +107,7 @@ function run(face) {
       if (needs.sun && last.weather) msg.SUN = sun(last.weather);
       // Nearest to where? Unknown, or no answer: the watch's own report stands until it's old.
       if (needs.report && last.metar !== undefined) msg.REPORT = report(last.metar, last.airport, s.airport);
-      var data = face.data && face.data(last, s);
+      var data = face.data && face.data(last, s, events || []);
       if (data !== undefined) msg.DATA = data;
     }
     send(msg, TRIES);

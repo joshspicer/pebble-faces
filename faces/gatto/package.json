@@ -1,7 +1,7 @@
 {
   "name": "pebble-face-gatto",
   "author": "Josh Spicer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "keywords": [
     "pebble-app"
   ],
@@ -19,6 +19,7 @@
       "watchface": true
     },
     "capabilities": [
+      "location",
       "configurable"
     ],
     "messageKeys": [
@@ -30,9 +31,40 @@
       "OPTIONS"
     ],
     "resources": {
-      "media": []
+      "media": [
+        {
+          "type": "raw",
+          "name": "ALONE",
+          "file": "ALONE.bin"
+        },
+        {
+          "type": "raw",
+          "name": "PICTURES",
+          "file": "PICTURES.bin"
+        },
+        {
+          "type": "raw",
+          "name": "PLACES",
+          "file": "PLACES.bin"
+        }
+      ]
     },
     "usesPermissions": [
+      {
+        "name": "Location",
+        "required": false,
+        "reason": "To find the sun and the weather where you are"
+      },
+      {
+        "name": "Internet",
+        "required": true,
+        "parameters": {
+          "domains": [
+            "api.open-meteo.com"
+          ]
+        },
+        "reason": "To get what the face shows"
+      },
       {
         "name": "Calendar",
         "required": false,

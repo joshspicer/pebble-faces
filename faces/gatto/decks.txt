@@ -1,0 +1,109 @@
+# Which scenes go with what's on, for Il gatto (tools/scenes.py). A deck is a topic of core/js/topics.js and when it is:
+# prima (hours before), poco (about an hour before), durante, dopo (just after). Or a kind of weather, a season, a time of
+# day, or `casa` and `fuori` for when nothing's on. An entry is a prop, a prop.place or a prop.place.pose; #tag is every
+# prop with that tag; +deck is that deck's too. One place left out with a -.
+volo.prima: borsa bagaglio mappa.davanti
+volo.poco: mappa.davanti aereo.dietro ala.sotto borsa.accanto
+volo.durante: aereo.su cielo nuvole
+volo.dopo: aereo.sotto ala.sotto +riposo
+dentista.prima: spazzolino specchio.davanti
+dentista.poco: spazzolino dentista.da
+dentista.durante: dentista.da spazzolino
+dentista.dopo: spazzolino +riposo
+medico.prima: cerotto orologio.accanto
+medico.poco: cerotto medico.da
+medico.durante: medico.da cerotto
+medico.dopo: cerotto +riposo
+veterinario.prima: divano.dietro letto.sotto scatola.in armadio.dietro
+veterinario.poco: trasportino
+veterinario.durante: veterinario.da trasportino.in
+veterinario.dopo: trasportino +riposo
+cena.prima: spesa pentola pizza.dietro
+cena.poco: pentola spaghetti calice cena.su
+cena.durante: cena.su pizza spaghetti calice
+cena.dopo: calice pentola.accanto +riposo
+colazione.prima: caffettiera tazza cornetto
+colazione.poco: caffettiera tazza cornetto
+colazione.durante: tazza cornetto caffettiera.accanto
+colazione.dopo: tazza cornetto finestra
+caffe.prima: caffettiera tazza.accanto
+caffe.poco: caffettiera tazza
+caffe.durante: tazza caffettiera
+caffe.dopo: tazza cuscino.su
+palestra.prima: borsa bicicletta
+palestra.poco: borsa palestra bicicletta
+palestra.durante: panca palestra bicicletta
+palestra.dopo: panca.su.sleep borsa.accanto.sleep +riposo
+piscina.prima: borsa ombrellone
+piscina.poco: borsa piscina
+piscina.durante: piscina
+piscina.dopo: ombrellone.sotto.sleep +riposo
+riunione.prima: lavagna computer scrivania.su
+riunione.poco: lavagna computer orologio riunione
+riunione.durante: riunione lavagna computer
+riunione.dopo: sedia.sotto scrivania.sotto tazza.accanto cuscino.su
+telefonata.prima: telefono computer
+telefonata.poco: telefono
+telefonata.durante: telefono telefono.dietro
+telefonata.dopo: cuscino.su tazza.accanto finestra
+scuola.prima: zaino libri scrivania.su
+scuola.poco: zaino libri lavagna
+scuola.durante: lavagna libri scrivania
+scuola.dopo: zaino libri.su.sleep +riposo
+lavoro.prima: borsa scrivania.su orologio
+lavoro.poco: borsa computer scrivania.su
+lavoro.durante: scrivania computer.dietro
+lavoro.dopo: borsa.dietro +riposo
+festa.prima: regali.tra torta.dietro palloncini
+festa.poco: torta palloncini calice
+festa.durante: torta palloncini calice regali.tra
+festa.dopo: palloncini torta.accanto +riposo
+treno.prima: bagaglio zaino.accanto
+treno.poco: binario bagaglio treno
+treno.durante: treno
+treno.dopo: bagaglio +riposo
+viaggio.prima: bagaglio zaino mappa.davanti
+viaggio.poco: bagaglio macchina.in macchina.su mappa.davanti
+viaggio.durante: macchina.in macchina.su bagaglio.su
+viaggio.dopo: bagaglio +riposo
+cinema.prima: popcorn televisione.davanti
+cinema.poco: popcorn
+cinema.durante: cinema popcorn
+cinema.dopo: popcorn televisione.davanti +riposo
+concerto.prima: spartito chitarra radio
+concerto.poco: spartito chitarra pianoforte.su
+concerto.durante: concerto pianoforte.su chitarra
+concerto.dopo: radio.accanto pianoforte.sotto +riposo
+calcio.prima: pallone borsa.accanto
+calcio.poco: pallone rete
+calcio.durante: rete pallone
+calcio.dopo: pallone.accanto borsa.accanto.sleep +riposo
+parrucchiere.prima: specchio forbici
+parrucchiere.poco: specchio forbici parrucchiere.da
+parrucchiere.durante: parrucchiere.da forbici
+parrucchiere.dopo: specchio +riposo
+spesa.prima: carrello.accanto frigo.davanti
+spesa.poco: carrello
+spesa.durante: carrello
+spesa.dopo: spesa frigo.accanto
+spiaggia.prima: ombrellone borsa
+spiaggia.poco: ombrellone borsa.accanto
+spiaggia.durante: spiaggia ombrellone barca
+spiaggia.dopo: ombrellone.sotto.sleep +riposo
+pulizie.prima: aspirapolvere lavatrice
+pulizie.poco: aspirapolvere
+pulizie.durante: aspirapolvere lavatrice
+pulizie.dopo: lavatrice.su +riposo
+riposo: divano.su.sleep letto.su.sleep cuscino.su.sleep poltrona.su.sleep tappeto.su.sleep cesto.in.sleep
+pioggia: ombrello pozzanghera finestra
+neve: pupazzo slitta finestra
+freddo: camino divano.su.sleep letto.su letto.sotto
+caldo: ombrellone fontana vasca.in frigo.davanti
+primavera: fiori
+autunno: foglie zucca
+natale: natale regali
+notte: letto.su.sleep cuscino.su.sleep lampada.sotto.sleep divano.su.sleep tetto lampione cesto.in.sleep poltrona.su.sleep sedia.su.sleep armadio.su.sleep libreria.su.sleep lavatrice.su.sleep pianoforte.sotto.sleep scrivania.su.sleep camino.davanti.sleep panchina.sotto.sleep muro.su.sleep tappeto.su.sleep scatola.in letto.sotto.sleep tavolo.su.sleep radio.su.sleep pianta.accanto.sleep
+mattina: finestra +colazione.durante
+casa: #casa
+fuori: #fuori -fiori -foglie
+sorpresa: #sorpresa

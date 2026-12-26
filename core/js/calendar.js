@@ -10,13 +10,13 @@ var events = null;
 function text(p) { return p && (p.shortText || p.longText) ? (p.shortText || p.longText).text : null; }
 function time(p) { return p && p.timestamp ? p.timestamp.value : null; }
 
-// The source's instances → [start, title], timed events, soonest first.
+// The source's instances → [start, title, end], timed events, soonest first.
 function timed(instances) {
   var out = [];
   (instances || []).forEach(function (i) {
     var p = i.properties || {}, start = time(p.starts_at);
     if (!start || (p.all_day && p.all_day.boolean && p.all_day.boolean.value)) return;
-    out.push([start, String(text(p.name) || 'Event').replace(/[\t\n]/g, ' ').substring(0, TITLE)]);
+    out.push([start, String(text(p.name) || 'Event').replace(/[\t\n]/g, ' ').substring(0, TITLE), time(p.ends_at) || start]);
   });
   return out.sort(function (a, b) { return a[0] - b[0]; });
 }

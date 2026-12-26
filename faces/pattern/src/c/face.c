@@ -71,4 +71,4 @@ static void draw(GContext *ctx, const State *st) {
   app_icons(ctx, GPoint(130, 82), 100);
 }
 
-int main(void) { app_run(&(Face){ .draw = draw, .options = "0003" }); }
+int main(void) { app_run(&(Face){ .draw = draw, .options = "00030" }); }

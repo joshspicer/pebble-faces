@@ -1,0 +1,264 @@
+# What tools/italian.py found: each part of a line, the pages of Italian Wikipedia that have it and its most in a year of
+# Google Books' Italian corpus; then each noun, and what Wiktionary says it is.
+a tavola	1838	1.1e-05
+agli spaghetti	62	5.3e-08
+ai libri	801	2.1e-06
+ai popcorn	2	1.1e-08
+al binario	374	4.7e-07
+al calice	94	3.6e-07
+al camino	212	3.4e-06
+al carrello	233	2.9e-07
+al cespuglio	40	1.5e-07
+al cesto	56	1.1e-07
+al cinema	14188	7.2e-06
+al computer	2217	5e-06
+al concerto	2407	1.2e-06
+al cornetto	15	2.7e-08
+al dinosauro	39	1.9e-08
+al frigorifero	38	6.6e-07
+al lampione	17	1.3e-07
+al muro	2214	1.3e-05
+al pallone	383	4e-07
+al pupazzo	54	5.1e-08
+al razzo	107	3.5e-08
+al telefono	2494	2e-05
+alla TV	828	9.3e-07
+alla bicicletta	93	2.3e-07
+alla borsa	1664	7.9e-07
+alla chitarra	3491	8.3e-07
+alla finestra	1278	1.9e-05
+alla fontana	822	1.2e-06
+alla lampada	80	3.3e-07
+alla lavagna	99	9.1e-07
+alla lavatrice	7	8.7e-08
+alla libreria	300	9.2e-07
+alla mappa	191	6.4e-07
+alla moka	3	1.6e-08
+alla panchina	237	4.8e-07
+alla pentola	22	1.6e-07
+alla pianta	806	8.8e-07
+alla pizza	47	1.6e-07
+alla porta	5588	5.7e-05
+alla radio	3606	3.7e-06
+alla scala	5438	3.4e-06
+alla sedia	305	2.2e-06
+alla spesa	324	3e-06
+alla tazza	21	4.7e-07
+alla tenda	144	1.5e-06
+alla torre	4290	1.4e-06
+alla torta	71	2.4e-07
+alla valigia	10	2.1e-07
+alla zucca	46	2.3e-07
+alle forbici	14	3.4e-08
+allo spartito	27	6.4e-08
+allo spazzolino	4	2.3e-08
+allo specchio	2022	1.3e-05
+allo zaino	19	2.4e-07
+all’albero	1800	2.9e-06
+all’armadio	36	1.2e-06
+all’orologio	183	2.9e-06
+dal dentista	167	6.4e-07
+dal medico	1775	3.5e-06
+dal parrucchiere	74	9e-07
+dal veterinario	137	6.6e-07
+gli spaghetti	229	1.2e-06
+i fiori	7986	1e-05
+i libri	7743	1.8e-05
+i palloncini	122	3e-07
+i pesi	875	1.5e-06
+i popcorn	35	3.1e-07
+i regali	576	2.5e-06
+i vasi	1342	3.4e-06
+il cerotto	39	3e-07
+il cespuglio	62	4.2e-07
+il computer	3082	7.5e-06
+il cornetto	122	2.2e-07
+il divano	381	3.7e-06
+il lampione	59	3.4e-07
+il letto	2301	1.6e-05
+il muro	5680	1.8e-05
+il pallone	2357	2.8e-06
+il pianoforte	3258	2.4e-06
+il pupazzo	510	4.4e-07
+il razzo	824	3.7e-07
+il tavolo	1036	1.2e-05
+il telefono	2258	3.3e-05
+in cantiere	1534	2e-06
+in mongolfiera	226	1.6e-07
+in piscina	871	3.1e-06
+in porta	1210	8.1e-07
+in riunione	110	6.3e-07
+in spiaggia	1094	3.9e-06
+in volo	9160	6.3e-06
+la bicicletta	752	2.7e-06
+la borsa	3317	1.3e-05
+la chitarra	5112	4.5e-06
+la lampada	1123	3.8e-06
+la macchina	9026	2.8e-05
+la moka	27	3.1e-07
+la panchina	2058	7.5e-07
+la pentola	355	1.6e-06
+la pianta	6531	6.4e-06
+la pizza	456	2.7e-06
+la poltrona	431	2e-06
+la scala	5597	9.1e-06
+la scatola	2076	6.3e-06
+la scrivania	254	5.5e-06
+la sedia	1157	9.5e-06
+la spesa	2002	1.3e-05
+la staccionata	52	5.7e-07
+la tazza	250	8e-06
+la torta	1089	4.6e-06
+la valigia	1118	6e-06
+la vasca	1115	2.2e-06
+la zucca	236	1.1e-06
+le foglie	8188	1e-05
+le nuvole	2961	7.8e-06
+lo zaino	348	5.3e-06
+l’aereo	7409	4.9e-06
+l’ala	7142	2.5e-06
+l’albero	7826	7.8e-06
+l’armadio	674	2.6e-06
+l’aspirapolvere	112	7.2e-07
+l’ombrello	1182	2e-06
+l’ombrellone	152	4.3e-07
+nel carrello	84	4.1e-07
+nel cespuglio	18	1.1e-07
+nel cesto	46	5.9e-07
+nel trasportino	2	8.6e-08
+nella barca	144	8e-07
+nella macchina	787	1.4e-06
+nella pozzanghera	12	8.7e-08
+nella scatola	377	1.6e-06
+nella tazza	71	1.1e-06
+nella tenda	327	3.4e-06
+nella vasca	1018	3.4e-06
+sui libri	597	2.6e-06
+sul cerotto	1	1.1e-08
+sul cuscino	95	3.7e-06
+sul divano	827	2.5e-05
+sul letto	2065	3.4e-05
+sul muro	2265	4.8e-06
+sul pallone	110	1.2e-07
+sul pianoforte	180	3.9e-07
+sul tappeto	320	4.5e-06
+sul tavolo	1462	3.4e-05
+sul tetto	5231	6.7e-06
+sul treno	1605	2.6e-06
+sulla lavatrice	2	6e-08
+sulla libreria	57	1.6e-07
+sulla luna	3851	1.1e-06
+sulla macchina	456	1.1e-06
+sulla panca	96	2.4e-06
+sulla panchina	5019	2.4e-06
+sulla poltrona	138	5.4e-06
+sulla radio	304	1.6e-07
+sulla scrivania	352	1e-05
+sulla sedia	805	1.5e-05
+sulla slitta	77	2.6e-07
+sulla staccionata	6	1.2e-07
+sulla valigia	9	1.2e-07
+sull’aereo	930	1.7e-06
+sull’albero	1076	2e-06
+sull’armadio	12	1.1e-07
+sull’aspirapolvere	1	7e-09
+gli spaghetti	not there
+i fiori	not there
+i libri	not there
+i palloncini	not there
+i pesi	not there
+i popcorn	not there
+i regali	not there
+i vasi	not there
+il binario	masculine
+il calice	masculine
+il camino	masculine
+il cantiere	masculine
+il carrello	masculine
+il cerotto	masculine
+il cespuglio	masculine
+il cesto	masculine
+il cinema	masculine
+il computer	masculine
+il concerto	masculine
+il cornetto	masculine
+il cuscino	masculine
+il dentista	masculine feminine by sense multiple genders
+il dinosauro	masculine
+il divano	masculine
+il frigorifero	masculine
+il lampione	masculine
+il letto	masculine
+il medico	masculine
+il muro	masculine
+il pallone	masculine
+il parrucchiere	masculine
+il pianoforte	masculine
+il pupazzo	masculine
+il razzo	masculine
+il tappeto	masculine
+il tavolo	masculine
+il telefono	masculine
+il tetto	masculine
+il trasportino	masculine
+il treno	masculine
+il veterinario	masculine
+il volo	masculine
+la TV	feminine
+la barca	feminine
+la bicicletta	feminine
+la borsa	feminine
+la chitarra	feminine
+la finestra	feminine
+la fontana	feminine
+la lampada	feminine
+la lavagna	feminine
+la lavatrice	feminine
+la libreria	feminine
+la luna	feminine
+la macchina	feminine
+la mappa	feminine
+la moka	masculine feminine
+la mongolfiera	feminine
+la panca	feminine
+la panchina	feminine
+la pentola	feminine
+la pianta	feminine
+la piscina	feminine
+la pizza	feminine
+la poltrona	feminine
+la porta	feminine
+la pozzanghera	feminine
+la radio	masculine feminine
+la riunione	feminine
+la scala	feminine
+la scatola	feminine
+la scrivania	feminine
+la sedia	feminine
+la slitta	feminine
+la spesa	feminine
+la spiaggia	feminine
+la staccionata	feminine
+la tavola	feminine
+la tazza	feminine
+la tenda	feminine
+la torre	feminine
+la torta	feminine
+la valigia	feminine
+la vasca	feminine
+la zucca	feminine
+le foglie	not there
+le forbici	feminine plural
+le nuvole	not there
+lo spartito	masculine
+lo spazzolino	masculine
+lo specchio	masculine
+lo zaino	masculine
+l’aereo	masculine
+l’ala	feminine
+l’albero	masculine
+l’armadio	masculine
+l’aspirapolvere	masculine
+l’ombrello	masculine
+l’ombrellone	masculine
+l’orologio	masculine

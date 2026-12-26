@@ -7,13 +7,17 @@ typedef struct {
   time_t now;
   struct tm t;      // local time
   bool more;        // the wearer has just asked for more: two wrist flicks (the first lights the screen)
+  int ms;           // into the second of movement as the wrist is raised, up to MOVE_FOR; 0 at rest
 } State;
+
+#define MOVE_FOR 1000
 
 typedef struct {
   void (*init)(void);                              // loads its style's fonts, if it has any (again for a new style)
   void (*draw)(GContext *ctx, const State *st);    // on black, 260 x 260
   int more_for;                                    // seconds `more` lasts; 0 for a face without it
   int (*ask_every)(time_t now);                    // seconds between asking the phone for more, if it isn't the usual
+  bool moves;                                      // has something to move as the wrist is raised
   bool italian;                                    // writes its days in Italian
   const char *options;                             // the settings' defaults (app_option)
 } Face;
@@ -21,9 +25,9 @@ typedef struct {
 // Runs the face until the watch closes it.
 void app_run(const Face *face);
 
-// A setting's value: OPTIONS has a digit each, in the order core/js/config.js sends them, the first three the same in
-// every face: its style, its status icons, then its spots (spots.h).
-typedef enum { OPT_STYLE, OPT_ICONS, OPT_SPOT_1, OPT_SPOT_2, OPT_OWN } Option;
+// A setting's value: OPTIONS has a digit each, in the order core/js/config.js sends them, the first five the same in
+// every face: its style, its status icons, its spots (spots.h), and whether it moves.
+typedef enum { OPT_STYLE, OPT_ICONS, OPT_SPOT_1, OPT_SPOT_2, OPT_STILL, OPT_OWN } Option;
 int app_option(int i);
 bool app_italian(void);
 

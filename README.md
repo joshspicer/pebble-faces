@@ -9,6 +9,12 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `core/js/`: the phone side. `phone.js` gathers what a face needs, from sources that need no account, and sends it.
 - Every face has the same settings for its essentials (`core/js/config.js` `essentials`), with defaults that need no
   setting up. One with more than one style has them first (`style`).
+- `faces/gatto/` keeps its scenes as data. `props.txt` draws each thing and says where the cat can be with it, `decks.txt` says
+  which go with what's on, and `tools/scenes.py` makes the Italian by rule and packs them. A line whose words `tools/italian.py`
+  hasn't confirmed (`italian.txt`) isn't packed. To add a scene, write it there and run both; no code changes.
+- `core/js/moments.js` picks what shows when, for any face: the next event by its topic (`topics.js`, keyword lists to extend),
+  then the weather, the time of day and the season, then wandering, from shuffled decks. Titles are matched on the phone.
+  `node tests/moments.test.js list` prints a month of it.
 - `faces/horizon/` has four styles: `sky.c`, `calipers.c`, `station.c` (Next stop) and `tminus.c`, whose launches are
   `src/pkjs/launches.js`.
 - `faces/lancetta/` has eight styles, a file each (`styles.h`), and Carta's deck: `cards.txt`, packed by `tools/cards.py`.

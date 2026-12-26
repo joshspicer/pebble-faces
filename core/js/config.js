@@ -26,15 +26,16 @@ function knots(id, name, sub) {
 function style(options, own) { return { title: 'Style', settings: [choice('style', '', options, { watch: true })].concat(own || []) }; }
 
 // The essentials (core/c/spots.h): one or two spots, [name, default, extra] each, with those of the options it has room
-// for (all of them, unless extra.only lists some), and the status icons.
+// for (all of them, unless extra.only lists some), the status icons, and whether it moves, if it can.
 var SPOTS = [['date', 'SAT 26'], ['utc', '18:10Z'], ['date_utc', 'SAT 26 \u00b7 18:10Z'], ['event', 'Next event'], ['none', 'Nothing']];
-function essentials(spots) {
+function essentials(spots, moves) {
   return { title: 'On the face', settings: spots.map(function (s, i) {
     return choice('spot' + (i + 1), s[0], SPOTS, add({ watch: true, def: s[1], sub: i ? '' : '18:10Z is the time in UTC' }, s[2]));
   }).concat([choice('icons', 'Status icons', [
     ['problems', 'Problems only', undefined, { means: 'Watch battery low, phone disconnected' }],
     ['all', 'All', undefined, { means: 'Watch battery low, phone disconnected, Quiet Time, alarm, charging' }],
-    ['off', 'Off']], { watch: true })]) };
+    ['off', 'Off']], { watch: true })]).concat(moves ? [choice('still', 'Movement', [['moves', 'As you raise your wrist'], ['still', 'Off']],
+    { watch: true, sub: 'About a second. Never in Quiet Time or on a low battery.' })] : []) };
 }
 
 function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -59,12 +60,12 @@ function config(name, sections) {
     localStorage.setItem(KEY, JSON.stringify(checked(v)));
     return true;
   }
-  // OPTIONS for the watch (core/c/app.h app_option): style, icons, both spots, then the face's own `watch` settings.
+  // OPTIONS for the watch (core/c/app.h app_option): style, icons, both spots, movement, then the face's own `watch` settings.
   function options() {
     var v = load(), digit = function (id) {
       var s = all.filter(function (x) { return x.id === id; })[0];
       return s ? String(s.options.map(function (o) { return o.id; }).indexOf(v[id])) : '0';
-    }, shared = ['style', 'icons', 'spot1', 'spot2'];
+    }, shared = ['style', 'icons', 'spot1', 'spot2', 'still'];
     return shared.concat(all.filter(function (s) { return s.watch && shared.indexOf(s.id) < 0; })
       .map(function (s) { return s.id; })).map(digit).join('');
   }

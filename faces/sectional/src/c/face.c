@@ -80,4 +80,4 @@ static void draw(GContext *ctx, const State *st) {
   if (!app_icons(ctx, GPoint(130, 38), 80)) spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 45, CENTER, 104, INK);
 }
 
-int main(void) { app_run(&(Face){ .init = init, .draw = draw, .options = "0023" }); }
+int main(void) { app_run(&(Face){ .init = init, .draw = draw, .options = "00230" }); }

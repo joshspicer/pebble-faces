@@ -22,5 +22,5 @@ const Glyphs *serif_fit(const char *s, Serif from, int room) {
 }
 
 int main(void) {
-  app_run(&(Face){ .init = init, .draw = draw, .more_for = ANSWER_FOR, .italian = true, .options = "0003" });
+  app_run(&(Face){ .init = init, .draw = draw, .more_for = ANSWER_FOR, .italian = true, .options = "00030" });
 }
