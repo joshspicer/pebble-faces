@@ -4,7 +4,8 @@
 // core/c/data.h lists. Sent as it starts, when the calendar changes, and whenever the watch asks (REFRESH).
 //
 // run(face): { name, sections (config.js), needs: { events, sun, weather, report } (or a function of the settings), data(got, settings, events) → DATA,
-// fetch(ask, settings) for more answers }.
+// fetch(ask, settings) for more answers, place(at, live, get, done) for what a face makes of the position: done({ data, chart }) },
+// where chart is { id, bytes } (core/c/chart.h), sent when the watch hasn't got it.
 var calendar = require('./calendar');
 var configs = require('./config');
 var metar = require('./metar');
@@ -15,14 +16,16 @@ var KEPT_FOR = 24 * 3600;       // seconds an answer stands in for one that didn
 var RUNWAYS_FOR = 7 * KEPT_FOR; // an airport's runways aren't asked for again within this
 var NEAR = 0.8;                 // degrees each way to look for the nearest airport
 var POSITION = 'position';      // localStorage: the last position the phone gave, for when it won't
+var AGE = 30 * 60, AGE_MOVING = 60; // seconds old a position may be, and for a face that follows it
 var TRIES = 3, AGAIN_MS = 4000;
 
-function get(url, done) {
+function get(url, done, binary) {
   var x = new XMLHttpRequest();
   x.open('GET', url, true);
   x.timeout = 20000;
+  if (binary) x.responseType = 'arraybuffer';
   // 204 is aviationweather.gov's "none".
-  x.onload = function () { done(x.status === 200 ? x.responseText : x.status === 204 ? '[]' : null); };
+  x.onload = function () { done(x.status === 200 ? (binary ? new Uint8Array(x.response) : x.responseText) : x.status === 204 ? '[]' : null); };
   x.onerror = x.ontimeout = function () { done(null); };
   x.send();
 }
@@ -44,13 +47,13 @@ function answer(name, url, done, fresh) {
   });
 }
 
-// The phone's position, { lat, lon }; if it won't give one, the last it gave, or null.
-function position(done) {
+// The phone's position, { lat, lon }, no older than `age` seconds, and true; if it won't give one, the last it gave (or null).
+function position(age, done) {
   navigator.geolocation.getCurrentPosition(function (p) {
     var at = { lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 };
     localStorage.setItem(POSITION, JSON.stringify(at));
-    done(at);
-  }, function () { done(configs.parse(localStorage.getItem(POSITION))); }, { timeout: 15000, maximumAge: 30 * 60 * 1000 });
+    done(at, true);
+  }, function () { done(configs.parse(localStorage.getItem(POSITION)), false); }, { timeout: 15000, maximumAge: age * 1000 });
 }
 
 function weatherURL(at) {
@@ -90,27 +93,32 @@ function headingOf(ends, id) { return Math.round(ends.filter(function (e) { retu
 function short(id) { return /^K[A-Z]{3}$/.test(id) ? id.substring(1) : id; }
 
 function run(face) {
-  var config = configs.config(face.name, face.sections || []), last = null, asks = 0;
+  var config = configs.config(face.name, face.sections || []), last = null, asks = 0, holds = null; // the chart the watch has
 
-  function send(msg, tries) {
-    Pebble.sendAppMessage(msg, function () { console.log(face.name + ': sent'); }, function () {
-      if (tries > 1) setTimeout(function () { send(msg, tries - 1); }, AGAIN_MS);
+  function send(msg, tries, sent) {
+    Pebble.sendAppMessage(msg, function () {
+      console.log(face.name + ': sent');
+      if (sent) sent();
+    }, function () {
+      if (tries > 1) setTimeout(function () { send(msg, tries - 1, sent); }, AGAIN_MS);
     });
   }
 
   function wants(s) { return (typeof face.needs === 'function' ? face.needs(s) : face.needs) || {}; }
 
   function message() {
-    var s = config.load(), needs = wants(s), now = Date.now() / 1000, msg = { OPTIONS: config.options() }, events = needs.events ? calendar.list(now) : null;
+    var s = config.load(), needs = wants(s), now = Date.now() / 1000, msg = { OPTIONS: config.options() }, events = needs.events ? calendar.list(now) : null, chart = null;
     if (events) msg.EVENTS = schedule.encode(events);
     if (last) {
       if (needs.sun && last.weather) msg.SUN = sun(last.weather);
       // Nearest to where? Unknown, or no answer: the watch's own report stands until it's old.
       if (needs.report && last.metar !== undefined) msg.REPORT = report(last.metar, last.airport, s.airport);
-      var data = face.data && face.data(last, s, events || []);
+      var data = face.data ? face.data(last, s, events || []) : last.place && last.place.data;
+      chart = last.place && last.place.chart;
+      if (chart && chart.id !== holds) msg.CHART = chart.bytes;
       if (data !== undefined) msg.DATA = data;
     }
-    send(msg, TRIES);
+    send(msg, TRIES, function () { if (msg.CHART) holds = chart.id; });
   }
 
   // Every answer it needs, then the message from them all; only the newest refresh's counts.
@@ -144,9 +152,16 @@ function run(face) {
         airport(got.metar);
       });
     }
-    if (needs.sun || needs.weather || (needs.report && !s.airport)) {
+    if (needs.sun || needs.weather || face.place || (needs.report && !s.airport)) {
       waiting++;
-      position(function (at) {
+      position(face.place ? AGE_MOVING : AGE, function (at, live) {
+        if (face.place) {
+          waiting++;
+          face.place(at, live, function (url, binary, then) { get(url, then, binary); }, function (place) {
+            got.place = place;
+            settle();
+          });
+        }
         if (at && (needs.sun || needs.weather)) ask('weather', weatherURL(at));
         if (at && needs.report && !s.airport) {
           ask('near', metarURL('bbox=' + [at.lat - NEAR, at.lon - NEAR, at.lat + NEAR, at.lon + NEAR]
@@ -167,7 +182,11 @@ function run(face) {
     calendar.subscribe(message);
     refresh();
   });
-  Pebble.addEventListener('appmessage', function (e) { if (e.payload && e.payload.REFRESH) refresh(); });
+  Pebble.addEventListener('appmessage', function (e) {
+    if (!e.payload || e.payload.REFRESH === undefined) return;
+    holds = e.payload.REFRESH;
+    refresh();
+  });
   Pebble.addEventListener('showConfiguration', function () { Pebble.openURL(config.url()); });
   Pebble.addEventListener('webviewclosed', function (e) {
     if (!e || !e.response || !config.save(e.response)) return;

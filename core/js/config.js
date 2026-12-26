@@ -34,8 +34,8 @@ function essentials(spots, moves) {
   }).concat([choice('icons', 'Status icons', [
     ['problems', 'Problems only', undefined, { means: 'Watch battery low, phone disconnected' }],
     ['all', 'All', undefined, { means: 'Watch battery low, phone disconnected, Quiet Time, alarm, charging' }],
-    ['off', 'Off']], { watch: true })]).concat(moves ? [choice('still', 'Movement', [['moves', 'As you raise your wrist'], ['still', 'Off']],
-    { watch: true, sub: 'About a second. Never in Quiet Time or on a low battery.' })] : []) };
+    ['off', 'Off']], { watch: true })]).concat(moves ? [choice('still', 'Movement', [['moves', 'On'], ['still', 'Off']],
+    { watch: true, sub: 'About a second as you raise your wrist. Never in Quiet Time or on a low battery.' })] : []) };
 }
 
 function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -78,7 +78,7 @@ function config(name, sections) {
   function url() {
     var v = load(), notes = parse(localStorage.getItem(NOTES)) || {};
     return page.url(name, v, sections.map(function (sec) {
-      return { title: sec.title, settings: sec.settings.map(function (s) {
+      return { title: sec.title, text: sec.text, settings: sec.settings.map(function (s) {
         return add(add({}, s), notes[s.id] && notes[s.id].value === v[s.id] ? { note: notes[s.id] } : {});
       }) };
     }));

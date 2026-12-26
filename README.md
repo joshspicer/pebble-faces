@@ -15,6 +15,10 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `core/js/moments.js` picks what shows when, for any face: the next event by its topic (`topics.js`, keyword lists to extend),
   then the weather, the time of day and the season, then wandering, from shuffled decks. Titles are matched on the phone.
   `node tests/moments.test.js list` prints a month of it.
+- `core/js/chart.js` draws up a small aeronautical chart of where the wearer is, from open data ([DATA.md](DATA.md)), as outlines in at
+  most 2 KB: `tiles.js` and `png.js` read the sources, `outline.js` traces them. `core/c/chart.c` keeps and draws it.
+  `faces/sectional/src/pkjs/following.js` keeps one under the wearer: a new one only once they've gone some way
+  (`core/js/travel.js` knows how far, how fast and where they stopped).
 - `faces/horizon/` has four styles: `sky.c`, `calipers.c`, `station.c` (Next stop) and `tminus.c`, whose launches are
   `src/pkjs/launches.js`.
 - `faces/lancetta/` has eight styles, a file each (`styles.h`), and Carta's deck: `cards.txt`, packed by `tools/cards.py`.
@@ -33,7 +37,7 @@ or wind limit of its own: only the wearer can enter one.
 ## Work on one
 
 ```bash
-python3 tools/new.py <face> "<Name>" [report] [events] [sun] [weather] [settings] [<domain>]   # start it, or update package.json
+python3 tools/new.py <face> "<Name>" [report] [events] [sun] [weather] [chart] [settings] [<domain>]   # start it, or update package.json
 python3 tools/glyphs.py <face>       # draw its fonts (needs skia-python and numpy)
 python3 tools/pictures.py <face> <style>=<screenshot.png>...   # its styles' pictures, for the settings page (needs Pillow)
 cd faces/<face> && pebble build && pebble install --emulator gabbro

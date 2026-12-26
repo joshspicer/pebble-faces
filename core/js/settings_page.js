@@ -87,6 +87,7 @@ function pageScript(SECTIONS, S) {
   var root = document.getElementById('settings');
   SECTIONS.forEach(function (sec) {
     root.appendChild(el('h2', '', sec.title));
+    if (sec.text) root.appendChild(el('p', 'about', sec.text));
     var group = el('div', 'group');
     sec.settings.forEach(function (s) {
       v[s.id] = S[s.id];

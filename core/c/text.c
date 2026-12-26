@@ -32,10 +32,10 @@ void text_draw(GContext *ctx, const char *s, Font f, int x, int y, Align align, 
                      GTextOverflowModeFill, GTextAlignmentLeft, NULL);
 }
 
-void text_keyed(GContext *ctx, const char *s, Font f, int x, int y, Align align, GColor color) {
+void text_keyed(GContext *ctx, const char *s, Font f, int x, int y, Align align, GColor color, GColor key) {
   for (int dy = -KEYLINE; dy <= KEYLINE; dy += KEYLINE) {
     for (int dx = -KEYLINE; dx <= KEYLINE; dx += KEYLINE) {
-      if (dx || dy) text_draw(ctx, s, f, x + dx, y + dy, align, GColorBlack);
+      if (dx || dy) text_draw(ctx, s, f, x + dx, y + dy, align, key);
     }
   }
   text_draw(ctx, s, f, x, y, align, color);

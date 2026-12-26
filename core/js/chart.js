@@ -1,0 +1,209 @@
+// A small aeronautical chart of the land round a position, as outlines the watch can draw (core/c/chart.c has the layout):
+//   water: OpenStreetMap's, in OpenMapTiles' vector tiles from OpenFreeMap (openfreemap.org; ODbL)
+//   high ground: Terrain Tiles on AWS (registry.opendata.aws/terrain-tiles; credits in DATA.md)
+//   airports: aviationweather.gov/data/api
+//   airspace: the FAA's Class_Airspace (adds-faa.opendata.arcgis.com), the United States only
+// Each layer is left out if its source doesn't answer, but there's no chart without the water's answer.
+var outline = require('./outline');
+var png = require('./png');
+var tiles = require('./tiles');
+
+var NM = 1 / 60;           // of latitude, in degrees
+var HALF = 210;            // px from the chart's middle to its side
+var SCREEN = 130;          // px the scale is given for, half the screen
+var CELLS = 140;           // the grid shapes are traced on
+var HEIGHTS = 36;          // across a chart, each the mean of the ground round it
+var GRID = [1, 0.5, 0.25];   // degrees between the lines drawn, the most that puts two or more on the chart
+var FEET = 3.28084;
+var STEPS = [1000, 2000, 3000, 5000, 7000, 9000, 12000]; // ft, where charts change the ground's tint; two of them do here
+var OVER = [0.5, 0.15];    // about how much of the land is over each of the two
+var BYTES = 2000;          // what the watch keeps
+var AIRPORTS = 14, APART = 26; // the most shown, and the px between them
+var TILES_KEPT = 8;        // the next chart along uses most of the same ones
+var KIND = { WATER: 0, HIGH: 1, HIGHER: 2, B: 3, C: 4, D: 5, AIRPORT: 6, LINE: 7 };
+
+// A chart's square: `radius` NM reach half the screen from its middle.
+function square(middle, radius) {
+  var tall = radius * NM * HALF / SCREEN, wide = tall / Math.cos(middle.lat * Math.PI / 180);
+  return {
+    middle: middle, radius: radius, west: middle.lon - wide, east: middle.lon + wide, south: middle.lat - tall, north: middle.lat + tall,
+    // A position on it, 0 to 1 from its northwest corner.
+    place: function (lat, lon) { return [(lon - middle.lon) / wide / 2 + 0.5, (middle.lat - lat) / tall / 2 + 0.5]; }
+  };
+}
+
+// The tiles that cover it, at a zoom where that takes one to four; `less` a zoom or two for fewer and coarser ones.
+function sheets(sq, less) {
+  var zoom = Math.max(0, Math.min(14, Math.floor(Math.log(360 / (sq.east - sq.west)) / Math.LN2)) - less), out = [];
+  var a = tiles.at(sq.north, sq.west, zoom), b = tiles.at(sq.south, sq.east, zoom), n = Math.pow(2, zoom);
+  for (var y = Math.floor(a.y); y <= Math.floor(b.y); y++) {
+    for (var x = Math.floor(a.x); x <= Math.floor(b.x); x++) {
+      if (y >= 0 && y < n) out.push({ zoom: zoom, x: (x + n) % n, y: y, left: (x - a.x) / (b.x - a.x), top: (y - a.y) / (b.y - a.y), wide: 1 / (b.x - a.x), tall: 1 / (b.y - a.y) });
+    }
+  }
+  return out;
+}
+
+function water(sheet, bytes) {
+  return tiles.polygons(bytes, 'water').map(function (rings) {
+    return rings.map(function (ring) {
+      return ring.map(function (p) { return [sheet.left + p[0] * sheet.wide, sheet.top + p[1] * sheet.tall]; });
+    });
+  });
+}
+
+// Adds a terrain tile's heights to the sums for the parts of the chart it covers. A pixel's is red * 256 + green + blue / 256
+// - 32768 m (github.com/tilezen/joerd/blob/master/docs/formats.md).
+function climb(sheet, picture, sums, counts) {
+  for (var i = 0; i < picture.width * picture.height; i++) {
+    var x = Math.floor((sheet.left + (i % picture.width + 0.5) / picture.width * sheet.wide) * HEIGHTS);
+    var y = Math.floor((sheet.top + (Math.floor(i / picture.width) + 0.5) / picture.height * sheet.tall) * HEIGHTS);
+    if (x < 0 || y < 0 || x >= HEIGHTS || y >= HEIGHTS) continue;
+    sums[y * HEIGHTS + x] += picture.rgb[3 * i] * 256 + picture.rgb[3 * i + 1] + picture.rgb[3 * i + 2] / 256 - 32768;
+    counts[y * HEIGHTS + x]++;
+  }
+}
+
+// One outline round all of an airport's airspace, and one round the part that reaches the ground.
+function airspace(sq, features) {
+  var by = {}, out = [];
+  features.forEach(function (f) {
+    var a = f.attributes, key = a.IDENT + a.CLASS, shape = f.geometry.rings.map(function (r) { return r.map(function (p) { return sq.place(p[1], p[0]); }); });
+    if (!KIND[a.CLASS]) return;
+    by[key] = by[key] || { kind: KIND[a.CLASS], all: [], ground: [] };
+    by[key].all.push(shape);
+    if (a.LOWER_VAL === 0) by[key].ground.push(shape);
+  });
+  Object.keys(by).forEach(function (key) {
+    var one = by[key];
+    [one.all, one.ground.length < one.all.length ? one.ground : []].forEach(function (shapes) {
+      if (shapes.length) out.push({ kind: one.kind, rings: outline.trace(outline.cover(shapes, CELLS), CELLS, 0.5) });
+    });
+  });
+  return out;
+}
+
+// The airports to show, the busiest first and none on top of another: [x, y, has a tower, its longest runway's heading].
+function airports(sq, list) {
+  var shown = [];
+  list.map(function (a) {
+    var runway = (a.runways || []).slice().sort(function (p, q) { return parseInt(q.dimension, 10) - parseInt(p.dimension, 10); })[0];
+    return { at: sq.place(a.lat, a.lon), tower: a.tower === 'T', order: Number(a.priority) - (a.tower === 'T' ? 10 : 0), heading: runway && runway.alignment };
+  }).filter(function (a) {
+    return a.heading > 0 && a.at[0] > 0 && a.at[0] < 1 && a.at[1] > 0 && a.at[1] < 1;
+  }).sort(function (a, b) { return a.order - b.order; }).forEach(function (a) {
+    var clear = shown.every(function (b) { return Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) * 2 * HALF >= APART; });
+    if (clear && shown.length < AIRPORTS) shown.push(a);
+  });
+  return shown;
+}
+
+// The two steps that show this ground's shape best: the one with nearest half of it above, then a higher one for the tops. Flat
+// ground has only the first, over all of it or none.
+function steps(heights) {
+  function above(feet) { return heights.filter(function (h) { return h * FEET > feet; }).length / heights.length; }
+  var low = STEPS[0], out = [];
+  OVER.forEach(function (want, i) {
+    var best = STEPS.filter(function (s) { var a = above(s); return a > 0.03 && a < 0.97 && (!i || s > low); })
+      .sort(function (a, b) { return Math.abs(above(a) - want) - Math.abs(above(b) - want); })[0];
+    if (!i) low = best || low;
+    out.push(i ? best : low);
+  });
+  return out.filter(Boolean);
+}
+
+// The meridians and parallels that cross it: [0 for a meridian or 1, where].
+function lines(sq) {
+  var out = [];
+  GRID.some(function (every) {
+    out = [];
+    for (var lon = Math.ceil(sq.west / every) * every; lon < sq.east; lon += every) out.push([0, sq.place(0, lon)[0]]);
+    for (var lat = Math.ceil(sq.south / every) * every; lat < sq.north; lat += every) out.push([1, sq.place(lat, 0)[1]]);
+    return out.length > 3;
+  });
+  return out;
+}
+
+// A tile's bytes, from the last few or from get.
+var tilesKept = [];
+function tile(get, url, then) {
+  var had = tilesKept.filter(function (k) { return k.url === url; })[0];
+  if (had) { then(had.bytes); return; }
+  get(url, true, function (bytes) {
+    if (bytes) tilesKept = [{ url: url, bytes: bytes }].concat(tilesKept).slice(0, TILES_KEPT);
+    then(bytes);
+  });
+}
+
+function byte(n) { return Math.max(0, Math.min(255, Math.round(n * 255))); }
+
+// The chart's bytes: each outline simplified as little as makes them all fit.
+function encode(id, layers, fields, grid) {
+  var head = [id >>> 24, id >>> 16 & 255, id >>> 8 & 255, id & 255], tail = [];
+  fields.forEach(function (a) { tail.push(KIND.AIRPORT, 0, 2, byte(a.at[0]), byte(a.at[1]), Math.round(a.heading) % 180, a.tower ? 1 : 0); });
+  grid.forEach(function (l) { tail.push(KIND.LINE, 0, 1, l[0], byte(l[1])); });
+  for (var least = 3; ; least *= 1.4) { // px²
+    var body = [], unit = 1 / (4 * HALF * HALF);
+    layers.forEach(function (layer) {
+      layer.rings.forEach(function (ring) {
+        if (Math.abs(outline.area(ring)) < 60 * unit) return;
+        var points = outline.simplify(ring, least * unit);
+        if (points.length > 2) body.push(layer.kind, points.length >> 8, points.length & 255);
+        points.forEach(function (p) { body.push(byte(p[0]), byte(p[1])); });
+      });
+    });
+    if (head.length + body.length + tail.length <= BYTES) return head.concat(body, tail);
+  }
+}
+
+// Gathers a chart round `middle` and gives done(its bytes, or null; whether every source answered). get(url, binary, then) fetches: then(text or bytes, or null).
+function build(get, id, middle, radius, done) {
+  var sq = square(middle, radius), got = { water: [], air: null, airports: null }, waiting = 1, failed = false;
+  var sums = new Float64Array(HEIGHTS * HEIGHTS), counts = new Uint16Array(HEIGHTS * HEIGHTS);
+  function settle() {
+    if (--waiting) return;
+    if (failed) { done(null); return; }
+    var layers = [], step = HEIGHTS / CELLS, way = { from: step / 2 - 0.5, step: step }, heights = counts.every(Boolean) &&
+      outline.smooth(sums.map(function (h, i) { return h / counts[i]; }), HEIGHTS, CELLS, way, way);
+    if (heights) steps(heights).forEach(function (feet, i) { layers.push({ kind: KIND.HIGH + i, rings: outline.trace(heights, CELLS, feet / FEET) }); });
+    layers.push({ kind: KIND.WATER, rings: outline.trace(outline.cover(got.water, CELLS), CELLS, 0.5) });
+    done(encode(id, layers.concat(airspace(sq, got.air || [])), airports(sq, got.airports || []), lines(sq)), Boolean(heights && got.airports && got.air));
+  }
+  function ask(url, binary, then) {
+    function answered(body) { then(body); settle(); }
+    waiting++;
+    if (binary) tile(get, url, answered);
+    else get(url, false, answered);
+  }
+  function json(text) { try { return JSON.parse(text); } catch (e) { return null; } }
+
+  waiting++;
+  get('https://tiles.openfreemap.org/planet', false, function (text) { // where this week's tiles are
+    var about = json(text);
+    if (!about || !about.tiles) failed = true;
+    else sheets(sq, 0).forEach(function (s) {
+      ask(about.tiles[0].replace('{z}', s.zoom).replace('{x}', s.x).replace('{y}', s.y), true, function (bytes) {
+        if (bytes) got.water = got.water.concat(water(s, bytes));
+        else failed = true;
+      });
+    });
+    settle();
+  });
+  sheets(sq, 1).forEach(function (s) {
+    ask('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + [s.zoom, s.x, s.y].join('/') + '.png', true, function (bytes) {
+      var picture = bytes && png.read(bytes);
+      if (picture) climb(s, picture, sums, counts);
+    });
+  });
+  ask('https://aviationweather.gov/api/data/airport?format=json&zoom=9&bbox=' + [sq.south, sq.west, sq.north, sq.east].map(function (n) { return n.toFixed(2); }), false, function (text) {
+    got.airports = json(text);
+  });
+  ask('https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Class_Airspace/FeatureServer/0/query?f=json&where=' +
+    encodeURIComponent("CLASS IN ('B','C','D')") + '&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&outFields=IDENT,CLASS,LOWER_VAL&geometryPrecision=3&maxAllowableOffset=0.002&geometry=' +
+    [sq.west, sq.south, sq.east, sq.north].map(function (n) { return n.toFixed(2); }), false, function (text) {
+    got.air = (json(text) || {}).features;
+  });
+  settle();
+}
+
+module.exports = { build: build, square: square, encode: encode, airports: airports, steps: steps, HALF: HALF, SCREEN: SCREEN };

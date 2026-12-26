@@ -1,4 +1,5 @@
 #include "app.h"
+#include "chart.h"
 #include "data.h"
 #include "glyphs.h"
 #include "icons.h"
@@ -20,6 +21,7 @@ static Layer *s_canvas;
 static time_t s_asked, s_more_until;
 static AppTimer *s_more_timer, *s_flick_timer, *s_frame_timer;
 static int s_ms;
+static uint16_t s_frame_at; // the last frame's milliseconds into its second
 
 static void update(Layer *layer, GContext *ctx) {
   time_t now = time(NULL);
@@ -31,11 +33,11 @@ static void update(Layer *layer, GContext *ctx) {
 
 static void redraw(void) { layer_mark_dirty(s_canvas); }
 
-// Asks the phone for fresh data (core/js/phone.js).
+// Asks the phone for fresh data (core/js/phone.js), saying which chart it has.
 static void ask(void) {
   DictionaryIterator *out;
   if (app_message_outbox_begin(&out) != APP_MSG_OK) return;
-  dict_write_uint8(out, MESSAGE_KEY_REFRESH, 1);
+  dict_write_uint32(out, MESSAGE_KEY_REFRESH, chart_id());
   if (app_message_outbox_send() == APP_MSG_OK) s_asked = time(NULL);
 }
 
@@ -74,9 +76,11 @@ static void flick(AccelAxisType axis, int32_t direction) {
 // The light comes on as the wrist is raised: a second of movement, then still. The minute's redraws don't move anything.
 static void frame(void *ctx) {
   s_frame_timer = NULL;
-  s_ms += FRAME_MS;
+  uint16_t at = time_ms(NULL, NULL);
+  s_ms += (at + 1000 - s_frame_at) % 1000; // as long as frames really take, always under a second
+  s_frame_at = at;
   if (s_ms >= MOVE_FOR) s_ms = 0;
-  else s_frame_timer = app_timer_register(FRAME_MS, frame, NULL);
+  if (s_ms) s_frame_timer = app_timer_register(FRAME_MS, frame, NULL);
   redraw();
 }
 
@@ -84,13 +88,15 @@ static void light(bool on) {
   BatteryChargeState b = battery_state_service_peek();
   if (!on || s_frame_timer || app_option(OPT_STILL) || quiet_time_is_active() || (b.charge_percent <= LOW_PERCENT && !b.is_plugged)) return;
   s_ms = 1;
+  s_frame_at = time_ms(NULL, NULL);
   s_frame_timer = app_timer_register(FRAME_MS, frame, NULL);
   redraw();
 }
 
 static void inbox(DictionaryIterator *iter, void *ctx) {
   int style = app_option(OPT_STYLE);
-  if (!data_receive(iter)) return;
+  bool any = data_receive(iter);
+  if (!chart_receive(iter) && !any) return;
   if (app_option(OPT_STYLE) != style) { // another style's fonts take the place of this one's
     glyphs_unload();
     if (s_face->init) s_face->init();
@@ -123,6 +129,7 @@ bool app_icons(GContext *ctx, GPoint top, int room) {
 void app_run(const Face *face) {
   s_face = face;
   data_load();
+  chart_load();
   if (face->init) face->init();
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
@@ -133,7 +140,7 @@ void app_run(const Face *face) {
   layer_add_child(root, s_canvas);
 
   app_message_register_inbox_received(inbox);
-  app_message_open(SLOT_COUNT * (SLOT_LEN + 8), 64);
+  app_message_open(SLOT_COUNT * (SLOT_LEN + 8) + CHART_LEN + 8, 64);
   tick_timer_service_subscribe(MINUTE_UNIT, tick);
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
   battery_state_service_subscribe(battery);

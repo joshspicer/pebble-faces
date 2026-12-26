@@ -16,6 +16,8 @@ Pt paint_polar(Pt c, int32_t r, int32_t angle);
 Pt paint_turn(Pt p, Pt c, int32_t angle);
 
 void paint_fill(GContext *ctx, const Pt *pts, int n, GColor color);
+// Several closed rings as one shape, one after the other in `pts`, each up to its `ends`; a hole goes the other way round.
+void paint_rings(GContext *ctx, const Pt *pts, const uint16_t *ends, int rings, GColor color);
 void paint_line(GContext *ctx, Pt a, Pt b, int32_t width, GColor color);
 void paint_disc(GContext *ctx, Pt c, int32_t r, GColor color);
 // An oval, rx by ry, turned about its middle.

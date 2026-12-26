@@ -14,7 +14,7 @@ struct Glyphs {
 };
 #define MAX_FONTS 16
 #define MAX_TEXT 24
-#define KEYLINE 2
+#define KEYLINE 3
 
 static Glyphs *s_fonts[MAX_FONTS];
 static int s_count;
@@ -81,29 +81,33 @@ static void draw(GContext *ctx, const Glyphs *g, const Layout *l, int left, int 
   Canvas cv = paint_begin(ctx);
   for (int i = 0; i < l->count; i++) {
     const Placed *p = &l->glyph[i];
-    for (int y = 0; y < p->g->h; y++) {
+    for (int y = 0; cv.fb && y < p->g->h; y++) {
+      int at = top + p->y - l->y0 + y, from = left + p->x - l->x0;
+      if (at < 0 || at >= PBL_DISPLAY_HEIGHT) continue;
+      GBitmapDataRowInfo row = gbitmap_get_data_row_info(cv.fb, at);
       for (int x = 0; x < p->g->w; x++) {
-        if (ink(g, p->g, x, y)) paint_dot(&cv, left + p->x - l->x0 + x, top + p->y - l->y0 + y, 16, color);
+        if (from + x >= row.min_x && from + x <= row.max_x && ink(g, p->g, x, y)) row.data[from + x] = color.argb;
       }
     }
   }
   paint_end(ctx, &cv);
 }
 
-static void place(GContext *ctx, const Glyphs *g, const char *s, int x, int y, Align align, GColor color, bool keyed) {
+static void place(GContext *ctx, const Glyphs *g, const char *s, int x, int y, Align align, GColor color, const GColor *key) {
   Layout l = lay_out(g, s);
   if (!l.count) return;
   int w = l.x1 - l.x0, left = align == LEFT ? x : align == CENTER ? x - w / 2 : x - w, top = y - (l.y1 - l.y0) / 2;
-  for (int dy = -KEYLINE; keyed && dy <= KEYLINE; dy++) {
+  for (int dy = -KEYLINE; key && dy <= KEYLINE; dy++) {
     for (int dx = -KEYLINE; dx <= KEYLINE; dx++) {
-      if (dx * dx + dy * dy <= KEYLINE * KEYLINE + 1) draw(ctx, g, &l, left + dx, top + dy, GColorBlack);
+      int far = dx * dx + dy * dy; // only the rim: strokes are thicker than what's inside it
+      if (far <= KEYLINE * KEYLINE + 1 && far > (KEYLINE - 1) * (KEYLINE - 1)) draw(ctx, g, &l, left + dx, top + dy, *key);
     }
   }
   draw(ctx, g, &l, left, top, color);
 }
 
 void glyphs_draw(GContext *ctx, const Glyphs *g, const char *s, int x, int y, Align align, GColor color) {
-  place(ctx, g, s, x, y, align, color, false);
+  place(ctx, g, s, x, y, align, color, NULL);
 }
 
 void glyphs_on(GContext *ctx, const Glyphs *g, const char *s, int x, int baseline, Align align, GColor color) {
@@ -111,8 +115,8 @@ void glyphs_on(GContext *ctx, const Glyphs *g, const char *s, int x, int baselin
   if (l.count) glyphs_draw(ctx, g, s, x, baseline + l.y0 + (l.y1 - l.y0) / 2, align, color);
 }
 
-void glyphs_keyed(GContext *ctx, const Glyphs *g, const char *s, int x, int y, Align align, GColor color) {
-  place(ctx, g, s, x, y, align, color, true);
+void glyphs_keyed(GContext *ctx, const Glyphs *g, const char *s, int x, int y, Align align, GColor color, GColor key) {
+  place(ctx, g, s, x, y, align, color, &key);
 }
 
 // Each pixel it may reach, turned back to the text and sampled 4 x 4.

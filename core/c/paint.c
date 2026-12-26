@@ -2,7 +2,8 @@
 
 #define SUB 4                    // samples across a pixel, and down it
 #define STEP (PX / SUB)
-#define MAX_CROSS 24             // edges a scanline may cross
+#define MAX_CROSS 40             // edges a scanline may cross
+#define MAX_NEAR 160             // edges a row of pixels may meet
 #define MAX_PTS 64               // a turned shape's points
 #define DISC_PTS 32
 #define ARC_STEP DEG(4)
@@ -43,7 +44,10 @@ static void span(uint8_t *cover, int32_t from, int32_t to) {
   while (a < b) cover[a++ / SUB]++;
 }
 
-void paint_fill(GContext *ctx, const Pt *pts, int n, GColor color) {
+void paint_fill(GContext *ctx, const Pt *pts, int n, GColor color) { paint_rings(ctx, pts, &(uint16_t){ n }, 1, color); }
+
+void paint_rings(GContext *ctx, const Pt *pts, const uint16_t *ends, int rings, GColor color) {
+  int n = ends[rings - 1];
   int32_t top = INT32_MAX, bottom = INT32_MIN;
   for (int i = 0; i < n; i++) {
     if (pts[i].y < top) top = pts[i].y;
@@ -55,12 +59,23 @@ void paint_fill(GContext *ctx, const Pt *pts, int n, GColor color) {
   if (!cv.fb) return;
   for (int y = y0; y <= y1; y++) {
     uint8_t cover[PBL_DISPLAY_WIDTH] = { 0 };
+    struct { uint16_t a, b; } near[MAX_NEAR]; // the edges this row meets, so its four lines needn't look at them all
+    int some = 0;
+    for (int i = 0, ring = 0, first = 0; i < n && some < MAX_NEAR; i++) {
+      int then = i + 1 < ends[ring] ? i + 1 : first;
+      if (i + 1 == ends[ring]) first = ends[ring++];
+      int32_t a = pts[i].y, b = pts[then].y;
+      if ((a < y * PX && b < y * PX) || (a >= (y + 1) * PX && b >= (y + 1) * PX)) continue;
+      near[some].a = i;
+      near[some++].b = then;
+    }
+    if (!some) continue;
     for (int s = 0; s < SUB; s++) {
       int32_t line = y * PX + s * STEP + STEP / 2;
       struct { int32_t x; int8_t way; } cross[MAX_CROSS];
       int found = 0;
-      for (int i = 0; i < n && found < MAX_CROSS; i++) {
-        Pt a = pts[i], b = pts[(i + 1) % n];
+      for (int i = 0; i < some && found < MAX_CROSS; i++) {
+        Pt a = pts[near[i].a], b = pts[near[i].b];
         if ((a.y <= line) == (b.y <= line)) continue;
         int32_t x = a.x + (int32_t)((int64_t)(line - a.y) * (b.x - a.x) / (b.y - a.y));
         int at = found++;

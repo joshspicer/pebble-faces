@@ -28,7 +28,8 @@
       "SUN",
       "REPORT",
       "DATA",
-      "OPTIONS"
+      "OPTIONS",
+      "CHART"
     ],
     "resources": {
       "media": [
@@ -48,14 +49,17 @@
       {
         "name": "Location",
         "required": false,
-        "reason": "To find the nearest airport"
+        "reason": "To find where you are on the chart and the nearest airport"
       },
       {
         "name": "Internet",
         "required": true,
         "parameters": {
           "domains": [
-            "aviationweather.gov"
+            "aviationweather.gov",
+            "tiles.openfreemap.org",
+            "s3.amazonaws.com",
+            "services6.arcgis.com"
           ]
         },
         "reason": "To get what the face shows"

@@ -16,7 +16,7 @@ GSize glyphs_size(const Glyphs *g, const char *s); // of the ink
 void glyphs_draw(GContext *ctx, const Glyphs *g, const char *s, int x, int y, Align align, GColor color);
 // The same, sitting on a baseline.
 void glyphs_on(GContext *ctx, const Glyphs *g, const char *s, int x, int baseline, Align align, GColor color);
-// Centred on y, with a black keyline.
-void glyphs_keyed(GContext *ctx, const Glyphs *g, const char *s, int x, int y, Align align, GColor color);
+// Centred on y, with a keyline.
+void glyphs_keyed(GContext *ctx, const Glyphs *g, const char *s, int x, int y, Align align, GColor color, GColor key);
 // Text centred on c and turned, its edges smooth.
 void glyphs_turned(GContext *ctx, const Glyphs *g, const char *s, Pt c, int32_t angle, GColor color);

@@ -65,12 +65,12 @@ static void draw(GContext *ctx, const State *st) {
   int y = horizon / PX + 44 < TIME_MOST ? horizon / PX + 44 : TIME_MOST;
   if (y < 128) y = 128;
   text_clock(st->now, clock, sizeof(clock));
-  text_keyed(ctx, clock, F_LECO_60, 130, y, CENTER, GColorWhite);
+  text_keyed(ctx, clock, F_LECO_60, 130, y, CENTER, GColorWhite, GColorBlack);
   bool up = known && s.last_rise > s.last_set;
   if (known && (up ? s.set : s.rise)) {
     text_clock(up ? s.set : s.rise, clock, sizeof(clock));
     snprintf(line, sizeof(line), "%s %s", up ? "SUNSET" : "SUNRISE", clock);
-    text_keyed(ctx, line, F_GOTHIC_24B, 130, y + 43, CENTER, GColorWhite);
+    text_keyed(ctx, line, F_GOTHIC_24B, 130, y + 43, CENTER, GColorWhite, GColorBlack);
   }
   // The event under the sun, the date under that.
   spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, y + 66, CENTER, 164, GColorLightGray);

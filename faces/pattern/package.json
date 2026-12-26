@@ -27,7 +27,8 @@
       "SUN",
       "REPORT",
       "DATA",
-      "OPTIONS"
+      "OPTIONS",
+      "CHART"
     ],
     "resources": {
       "media": []

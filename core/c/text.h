@@ -12,8 +12,8 @@ typedef enum { LEFT, CENTER, RIGHT } Align; // what x is of the text
 int text_w(const char *s, GFont f); // icons.c measures with this
 int text_width(const char *s, Font f);
 void text_draw(GContext *ctx, const char *s, Font f, int x, int y, Align align, GColor color);
-// The same with a black keyline, for text in front of something.
-void text_keyed(GContext *ctx, const char *s, Font f, int x, int y, Align align, GColor color);
+// The same with a keyline, for text in front of something.
+void text_keyed(GContext *ctx, const char *s, Font f, int x, int y, Align align, GColor color, GColor key);
 // Cuts s, in a buffer of `size`, to `room` px: at a word if it can, ending in "…".
 void text_cut(char *s, size_t size, Font f, int room);
 

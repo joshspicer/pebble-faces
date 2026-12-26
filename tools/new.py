@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KEYS = ['REFRESH', 'EVENTS', 'SUN', 'REPORT', 'DATA', 'OPTIONS']
+KEYS = ['REFRESH', 'EVENTS', 'SUN', 'REPORT', 'DATA', 'OPTIONS', 'CHART']
 folder, name, needs = ROOT / 'faces' / sys.argv[1], sys.argv[2], sys.argv[3:]
 (folder / 'src/c').mkdir(parents=True, exist_ok=True)
 links = [('wscript', '../../wscript'), ('src/c/core', '../../../../core/c')]
@@ -27,11 +27,13 @@ if 'report' in needs:
     domains.append('aviationweather.gov')
 if {'sun', 'weather'} & set(needs):
     domains.append('api.open-meteo.com')
-place = bool({'report', 'sun', 'weather'} & set(needs))
+if 'chart' in needs:
+    domains += ['tiles.openfreemap.org', 's3.amazonaws.com', 'services6.arcgis.com']
+place = bool({'report', 'sun', 'weather', 'chart'} & set(needs))
 permissions = []
 if place:
     permissions.append({'name': 'Location', 'required': False, 'reason': 'To find ' + ' and '.join(
-        (['the nearest airport'] if 'report' in needs else []) + (['the sun and the weather where you are'] if 'weather' in needs
+        (['where you are on the chart'] if 'chart' in needs else []) + (['the nearest airport'] if 'report' in needs else []) + (['the sun and the weather where you are'] if 'weather' in needs
          else ['when the sun rises and sets where you are'] if 'sun' in needs else []))})
 if domains:
     permissions.append({'name': 'Internet', 'required': True, 'parameters': {'domains': domains},

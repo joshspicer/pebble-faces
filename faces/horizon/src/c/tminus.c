@@ -97,7 +97,7 @@ static void draw(GContext *ctx, const State *st) {
   fill(ctx, 0, 231, 260, 233, GColorLightGray);
   rocket(ctx, flown);
   text_clock(st->now, clock, sizeof(clock));
-  text_keyed(ctx, clock, F_LECO_42, 150, 58, CENTER, GColorWhite);
+  text_keyed(ctx, clock, F_LECO_42, 150, 58, CENTER, GColorWhite, GColorBlack);
 
   if (found) {
     const char *label = "LIFTOFF IN";
