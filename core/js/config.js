@@ -22,8 +22,8 @@ function knots(id, name, sub) {
 
 // What the watch gets of a choice is its option's place in the list, so these lists are in the watch's order.
 
-// A face's styles, first of all its settings: [id, name, sub, { picture }] each.
-function style(options) { return { title: 'Style', settings: [choice('style', '', options, { watch: true })] }; }
+// A face's styles, first of all its settings: [id, name, sub, { picture }] each, then what only one of them needs.
+function style(options, own) { return { title: 'Style', settings: [choice('style', '', options, { watch: true })].concat(own || []) }; }
 
 // The essentials (core/c/spots.h): one or two spots, [name, default, extra] each, with those of the options it has room
 // for (all of them, unless extra.only lists some), and the status icons.

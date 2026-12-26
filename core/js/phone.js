@@ -107,7 +107,8 @@ function run(face) {
       if (needs.sun && last.weather) msg.SUN = sun(last.weather);
       // Nearest to where? Unknown, or no answer: the watch's own report stands until it's old.
       if (needs.report && last.metar !== undefined) msg.REPORT = report(last.metar, last.airport, s.airport);
-      if (face.data) msg.DATA = face.data(last, s);
+      var data = face.data && face.data(last, s);
+      if (data !== undefined) msg.DATA = data;
     }
     send(msg, TRIES);
   }

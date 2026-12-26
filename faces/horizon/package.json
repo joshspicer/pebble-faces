@@ -1,0 +1,81 @@
+{
+  "name": "pebble-face-horizon",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Horizon",
+    "uuid": "2df7f730-1b8e-4638-a2d7-3dd924e2ce96",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "location",
+      "configurable"
+    ],
+    "messageKeys": [
+      "REFRESH",
+      "EVENTS",
+      "SUN",
+      "REPORT",
+      "DATA",
+      "OPTIONS"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "raw",
+          "name": "KANJI_30",
+          "file": "KANJI_30.bin"
+        },
+        {
+          "type": "raw",
+          "name": "KANJI_22",
+          "file": "KANJI_22.bin"
+        },
+        {
+          "type": "raw",
+          "name": "KANJI_20",
+          "file": "KANJI_20.bin"
+        },
+        {
+          "type": "raw",
+          "name": "COUNT",
+          "file": "COUNT.bin"
+        }
+      ]
+    },
+    "usesPermissions": [
+      {
+        "name": "Location",
+        "required": false,
+        "reason": "To find when the sun rises and sets where you are"
+      },
+      {
+        "name": "Internet",
+        "required": true,
+        "parameters": {
+          "domains": [
+            "ll.thespacedevs.com",
+            "api.open-meteo.com"
+          ]
+        },
+        "reason": "To get what the face shows"
+      },
+      {
+        "name": "Calendar",
+        "required": false,
+        "reason": "To show your events"
+      }
+    ]
+  }
+}

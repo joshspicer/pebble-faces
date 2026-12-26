@@ -1,0 +1,4 @@
+KANJI_30 noto-sans-jp-700-clock 30+2 零一二三四五六七八九十時分
+KANJI_22 noto-sans-jp-700-clock 22+2 零一二三四五六七八九十時分
+KANJI_20 noto-sans-jp-700-clock 20+2 零一二三四五六七八九十時分
+COUNT oswald-600 32 |0123456789:+ dABCDEFGHJLMNOPQRSTUVWY-|

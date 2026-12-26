@@ -9,6 +9,8 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `core/js/`: the phone side. `phone.js` gathers what a face needs, from sources that need no account, and sends it.
 - Every face has the same settings for its essentials (`core/js/config.js` `essentials`), with defaults that need no
   setting up. One with more than one style has them first (`style`).
+- `faces/horizon/` has four styles: `sky.c`, `calipers.c`, `station.c` (Next stop) and `tminus.c`, whose launches are
+  `src/pkjs/launches.js`.
 - `faces/lancetta/` has eight styles, a file each (`styles.h`), and Carta's deck: `cards.txt`, packed by `tools/cards.py`.
 - Each face links to both (`src/c/core`, `src/pkjs/core`).
 
