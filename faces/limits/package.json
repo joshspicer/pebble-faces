@@ -1,7 +1,7 @@
 {
   "name": "pebble-face-limits",
   "author": "Josh Spicer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "keywords": [
     "pebble-app"
   ],
@@ -27,7 +27,8 @@
       "EVENTS",
       "SUN",
       "REPORT",
-      "DATA"
+      "DATA",
+      "OPTIONS"
     ],
     "resources": {
       "media": []
@@ -47,6 +48,11 @@
           ]
         },
         "reason": "To get what the face shows"
+      },
+      {
+        "name": "Calendar",
+        "required": false,
+        "reason": "To show your events"
       }
     ]
   }

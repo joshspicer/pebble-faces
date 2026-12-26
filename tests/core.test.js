@@ -84,6 +84,18 @@ test('no signal: the last answer stands in; with none, the watch keeps what it h
   assert.ok(!('REPORT' in sent[0]));
 });
 
+test('new settings reach the watch at once, before anything they need is fetched', function () {
+  place = null; answers = {};
+  start(FACE);
+  sent = [];
+  on.webviewclosed({ response: encodeURIComponent(JSON.stringify({ airport: 'KBOI' })) });
+  assert.deepStrictEqual(sent[0], { OPTIONS: '0000' });
+  assert.strictEqual(sent[1].REPORT, '0\tKBOI\tBOI');
+  sent = [];
+  on.webviewclosed({ response: '' }); // closed without saving
+  assert.strictEqual(sent.length, 0);
+});
+
 test('settings: a limit is a whole number of knots the wearer entered, or nothing', function () {
   kept = {};
   var c = configs.config('Test', FACE.sections);

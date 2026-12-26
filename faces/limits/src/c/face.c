@@ -1,6 +1,6 @@
 #include "core/app.h"
 #include "core/data.h"
-#include "core/text.h"
+#include "core/spots.h"
 #include <stdlib.h>
 
 // Solo limits: the airport's wind, its crosswind and its gusts, each against the wearer's own limit (DATA, from the
@@ -63,7 +63,8 @@ static void draw(GContext *ctx, const State *st) {
   else if (minutes < 48 * 60) snprintf(s, sizeof(s), "%s %d HR AGO", r.id, minutes / 60);
   else snprintf(s, sizeof(s), "%s %d DAYS AGO", r.id, minutes / (24 * 60));
   text_draw(ctx, s, F_GOTHIC_14B, 130, 228, CENTER, GColorLightGray);
-  app_problems(ctx, GPoint(130, 237));
+  spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_14B, 130, 19, CENTER, 86, GColorLightGray);
+  if (!app_icons(ctx, GPoint(130, 237), 70)) spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_14, 130, 244, CENTER, 84, GColorLightGray);
 }
 
-int main(void) { app_run(&(Face){ .draw = draw }); }
+int main(void) { app_run(&(Face){ .draw = draw, .options = "0003" }); }

@@ -169,7 +169,11 @@ function run(face) {
   });
   Pebble.addEventListener('appmessage', function (e) { if (e.payload && e.payload.REFRESH) refresh(); });
   Pebble.addEventListener('showConfiguration', function () { Pebble.openURL(config.url()); });
-  Pebble.addEventListener('webviewclosed', function (e) { if (e && e.response && config.save(e.response)) refresh(); });
+  Pebble.addEventListener('webviewclosed', function (e) {
+    if (!e || !e.response || !config.save(e.response)) return;
+    send({ OPTIONS: config.options() }, TRIES); // at once; what it needs for them follows
+    refresh();
+  });
 }
 
 // The airport setting, the same in every face that has one.

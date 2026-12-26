@@ -1,7 +1,7 @@
 {
   "name": "pebble-face-pattern",
   "author": "Josh Spicer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "keywords": [
     "pebble-app"
   ],
@@ -18,17 +18,26 @@
     "watchapp": {
       "watchface": true
     },
-    "capabilities": [],
+    "capabilities": [
+      "configurable"
+    ],
     "messageKeys": [
       "REFRESH",
       "EVENTS",
       "SUN",
       "REPORT",
-      "DATA"
+      "DATA",
+      "OPTIONS"
     ],
     "resources": {
       "media": []
     },
-    "usesPermissions": []
+    "usesPermissions": [
+      {
+        "name": "Calendar",
+        "required": false,
+        "reason": "To show your events"
+      }
+    ]
   }
 }

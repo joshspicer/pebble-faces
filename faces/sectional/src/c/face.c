@@ -2,10 +2,12 @@
 #include "core/data.h"
 #include "core/glyphs.h"
 #include "core/paint.h"
+#include "core/spots.h"
 
 // Sectional: the time set as a chart's maximum elevation figure, big hours and small raised minutes, in a ring of 60
 // dashes that thicken as the minutes go. Under it a field as charts draw one, then the airport and its flight category
-// (while its report is fresh), the date and the time in UTC. The shores are only decoration.
+// (while its report is fresh), and a spot for the date and the time in UTC. The other's over the figure. The shores are only
+// decoration.
 #define INK GColorDukeBlue
 #define RING (117 * PX)
 #define FIGURE_TOP 65
@@ -55,11 +57,9 @@ static void airport(GContext *ctx, const Report *r) {
 
 static void draw(GContext *ctx, const State *st) {
   Report r = data_report(st->now);
-  char hour[4], minute[4], line[24], date[8], zulu[8];
+  char hour[4], minute[4];
   text_hour(&st->t, hour, sizeof(hour));
   text_minute(&st->t, minute, sizeof(minute));
-  text_date(&st->t, date, sizeof(date));
-  strftime(zulu, sizeof(zulu), "%H:%MZ", gmtime(&st->now));
 
   box(ctx, 0, 0, 260, 260, GColorPastelYellow);
   paint_fill(ctx, kWater, ARRAY_LENGTH(kWater), GColorCeleste);
@@ -76,9 +76,8 @@ static void draw(GContext *ctx, const State *st) {
   glyphs_draw(ctx, s_minute, minute, left + big.w + FIGURE_GAP, FIGURE_TOP + small.h / 2, LEFT, INK);
   field(ctx);
   if (r.known) airport(ctx, &r);
-  snprintf(line, sizeof(line), "%s · %s", date, zulu);
-  text_draw(ctx, line, F_GOTHIC_18B, 130, 222, CENTER, INK);
-  app_problems(ctx, GPoint(130, 38));
+  spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 130, 222, CENTER, 106, INK);
+  if (!app_icons(ctx, GPoint(130, 38), 80)) spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 45, CENTER, 104, INK);
 }
 
-int main(void) { app_run(&(Face){ .init = init, .draw = draw }); }
+int main(void) { app_run(&(Face){ .init = init, .draw = draw, .options = "0023" }); }

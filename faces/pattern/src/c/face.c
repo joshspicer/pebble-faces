@@ -1,10 +1,10 @@
 #include "core/app.h"
 #include "core/paint.h"
 #include "core/plane.h"
-#include "core/text.h"
+#include "core/spots.h"
 
 // Pattern: one lap of a traffic pattern every hour. It takes off on the hour, and lands on the next; the leg it's on is
-// under the time. Nothing in it is live.
+// under the time. One spot is under that, and one outside the pattern.
 #define HALF_W (103 * PX)
 #define HALF_H (73 * PX)
 #define TURN (46 * PX)      // the corners' radius
@@ -66,9 +66,9 @@ static void draw(GContext *ctx, const State *st) {
   text_clock(st->now, s, sizeof(s));
   text_draw(ctx, s, F_LECO_42, 130, 122, CENTER, GColorWhite);
   text_draw(ctx, kLegs[now.leg], F_GOTHIC_18B, 130, 152, CENTER, GColorWhite);
-  text_date(&st->t, s, sizeof(s));
-  text_draw(ctx, s, F_GOTHIC_18, 130, 170, CENTER, GColorLightGray);
-  app_problems(ctx, GPoint(130, 82));
+  spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 170, CENTER, 120, GColorLightGray);
+  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 235, CENTER, 118, GColorLightGray);
+  app_icons(ctx, GPoint(130, 82), 100);
 }
 
-int main(void) { app_run(&(Face){ .draw = draw, .alone = true }); }
+int main(void) { app_run(&(Face){ .draw = draw, .options = "0003" }); }
