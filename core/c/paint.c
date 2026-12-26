@@ -94,10 +94,10 @@ void paint_disc(GContext *ctx, Pt c, int32_t r, GColor color) {
 
 void paint_arc(GContext *ctx, Pt c, int32_t r, int32_t from, int32_t to, int32_t width, GColor color) {
   while (from < to) {
-    int32_t end = from + ARC_STEP * 7 < to ? from + ARC_STEP * 7 : to;
+    int32_t end = from + ARC_STEP * 7 < to ? from + ARC_STEP * 7 : to, over = end < to ? ARC_STEP / 8 : 0; // no seams
     Pt pts[16];
     for (int i = 0; i < 8; i++) {
-      int32_t a = from + (end - from) * i / 7;
+      int32_t a = from + (end + over - from) * i / 7;
       pts[i] = paint_polar(c, r + width / 2, a);
       pts[15 - i] = paint_polar(c, r - width / 2, a);
     }

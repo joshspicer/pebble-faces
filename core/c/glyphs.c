@@ -12,7 +12,7 @@ struct Glyphs {
     uint16_t at;        // the bitmap, from the end of the glyphs
   } glyph[];
 };
-#define MAX_FONTS 12
+#define MAX_FONTS 16
 #define MAX_TEXT 24
 #define KEYLINE 2
 

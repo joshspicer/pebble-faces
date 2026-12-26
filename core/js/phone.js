@@ -55,7 +55,7 @@ function position(done) {
 
 function weatherURL(at) {
   return 'https://api.open-meteo.com/v1/forecast?latitude=' + at.lat + '&longitude=' + at.lon +
-    '&current=temperature_2m,weather_code&daily=sunrise,sunset&past_days=1&forecast_days=3&timezone=auto&timeformat=unixtime';
+    '&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&past_days=1&forecast_days=7&timezone=auto&timeformat=unixtime';
 }
 function metarURL(where) { return 'https://aviationweather.gov/api/data/metar?' + where + '&format=json'; }
 
