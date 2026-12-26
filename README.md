@@ -32,7 +32,14 @@ python3 tools/glyphs.py <face>       # draw its fonts (needs skia-python and num
 python3 tools/pictures.py <face> <style>=<screenshot.png>...   # its styles' pictures, for the settings page (needs Pillow)
 cd faces/<face> && pebble build && pebble install --emulator gabbro
 for t in tests/*.test.js; do node $t; done
-python3 tools/release.py <face>      # to the store, signed in with `pebble login`
 ```
+
+## Releases
+
+Bump `version` in a face's `package.json` (`major.minor.0`) and push to main: the workflow
+(`.github/workflows/publish.yml`) puts it on the Pebble appstore and tags it `<face>-<version>`, with a GitHub release. It signs
+in with GitHub's OIDC token, which the appstore trusts once an app has "Publish from GitHub Actions" turned on in the
+[dashboard](https://developer.repebble.com/dashboard) for this repo, `publish.yml` and main. Nothing is stored. A workflow can't
+make a listing, so a new face's first release is by hand, signed in with `pebble login`: `python3 tools/release.py first <face>`.
 
 The fonts in `fonts/` are under the SIL Open Font License, each beside its licence.

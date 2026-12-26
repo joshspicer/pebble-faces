@@ -1,0 +1,74 @@
+# Tests and builds every face, and publishes those whose version is new.
+#   - A push to main whose faces/<face>/package.json has a "version" with no tag yet (<face>-<version>) uploads it to the
+#     Pebble appstore, then tags it with a GitHub release (tools/release.py). One face failing doesn't hold up the rest.
+#   - Pull requests test and build only: they never get the release job, or the right to sign in to the store.
+# The appstore trusts this file on main (each app's "Publish from GitHub Actions" setting on its dashboard page), so there's
+# no stored credential: the release job signs in with GitHub's own short-lived OIDC token. Only that job may ask for one.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PEBBLE_TOOL_VERSION: "5.5.0"
+  PEBBLE_SDK_VERSION: "4.44"
+  PEBBLE_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - name: Cache the Pebble SDK
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.local/share/pebble-sdk
+          key: pebble-sdk-${{ env.PEBBLE_SDK_VERSION }}-${{ runner.os }}
+      - name: Install the Pebble CLI and SDK
+        run: |
+          uv tool install --python 3.13 "pebble-tool==$PEBBLE_TOOL_VERSION"
+          pebble sdk activate "$PEBBLE_SDK_VERSION" < /dev/null || pebble sdk install "$PEBBLE_SDK_VERSION" < /dev/null
+      - name: Test, and build every face
+        run: python3 tools/release.py build out
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: faces
+          path: out/*.pbw
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the tag and its GitHub release
+      id-token: write # signing in to the appstore
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: faces
+          path: out
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - name: Publish the new versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv tool install --python 3.13 "pebble-tool==$PEBBLE_TOOL_VERSION"
+          python3 tools/release.py publish out
