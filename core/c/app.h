@@ -10,7 +10,7 @@ typedef struct {
 } State;
 
 typedef struct {
-  void (*init)(void);                              // loads its fonts, if it has any
+  void (*init)(void);                              // loads its style's fonts, if it has any (again for a new style)
   void (*draw)(GContext *ctx, const State *st);    // on black, 260 x 260
   int more_for;                                    // seconds `more` lasts; 0 for a face without it
   int (*ask_every)(time_t now);                    // seconds between asking the phone for more, if it isn't the usual

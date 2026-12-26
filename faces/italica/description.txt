@@ -1,9 +1,0 @@
-Italian hours, the way clocks in Italy once counted them: twenty-four from one sunset to the next. Built for Pebble Round 2.
-
-- The sun points at the hour on the ring. XXIV, at the bottom, is sunset.
-- The dark part of the ring is the night, so it grows and shrinks with the seasons.
-- The middle has the clock time, and how much light is left ("di luce"), or how long until dawn ("all'alba").
-
-The big dial isn't clock time: that's the small one in the middle.
-
-Sunrise and sunset are from Open-Meteo, for where you are, and it keeps a week of them for when your phone is away.

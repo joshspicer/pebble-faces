@@ -1,12 +1,18 @@
 #include "spots.h"
 #include "data.h"
 
-static void event(const State *st, char *out, size_t size) {
+#define TITLE_ROOM 80
+
+static void event(const State *st, int room, char *out, size_t size) {
   Event e;
   char clock[8], day[8] = "";
   if (!data_next_event(st->now, &e)) return;
   struct tm at = *localtime(&e.start);
   text_clock(e.start, clock, sizeof(clock));
+  if (room < TITLE_ROOM) { // no room to say what
+    snprintf(out, size, app_italian() ? "alle %s" : "at %s", clock);
+    return;
+  }
   if (at.tm_yday != st->t.tm_yday) text_day(&at, day, sizeof(day));
   snprintf(out, size, "%s%s%s %s", day, day[0] ? " " : "", clock, e.title);
 }
@@ -24,7 +30,7 @@ void spots_text(const State *st, Option spot, Font f, int room, char *out, size_
       snprintf(out, size, "%s · %s", date, utc);
       if (text_width(out, f) > room) snprintf(out, size, "%s", date);
       break;
-    case SPOT_EVENT: event(st, out, size); break;
+    case SPOT_EVENT: event(st, room, out, size); break;
     default: break;
   }
   if (what == SPOT_EVENT) text_cut(out, size, f, room);

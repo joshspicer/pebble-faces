@@ -106,6 +106,11 @@ void glyphs_draw(GContext *ctx, const Glyphs *g, const char *s, int x, int y, Al
   place(ctx, g, s, x, y, align, color, false);
 }
 
+void glyphs_on(GContext *ctx, const Glyphs *g, const char *s, int x, int baseline, Align align, GColor color) {
+  Layout l = lay_out(g, s);
+  if (l.count) glyphs_draw(ctx, g, s, x, baseline + l.y0 + (l.y1 - l.y0) / 2, align, color);
+}
+
 void glyphs_keyed(GContext *ctx, const Glyphs *g, const char *s, int x, int y, Align align, GColor color) {
   place(ctx, g, s, x, y, align, color, true);
 }

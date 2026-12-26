@@ -87,8 +87,15 @@ void paint_line(GContext *ctx, Pt a, Pt b, int32_t width, GColor color) {
 }
 
 void paint_disc(GContext *ctx, Pt c, int32_t r, GColor color) {
+  paint_oval(ctx, c, r, r, 0, color);
+}
+
+void paint_oval(GContext *ctx, Pt c, int32_t rx, int32_t ry, int32_t angle, GColor color) {
   Pt pts[DISC_PTS];
-  for (int i = 0; i < DISC_PTS; i++) pts[i] = paint_polar(c, r, TRIG_MAX_ANGLE * i / DISC_PTS);
+  for (int i = 0; i < DISC_PTS; i++) {
+    int32_t a = TRIG_MAX_ANGLE * i / DISC_PTS;
+    pts[i] = paint_turn((Pt){ mul(rx, sin_lookup(a)), -mul(ry, cos_lookup(a)) }, c, angle);
+  }
   paint_fill(ctx, pts, DISC_PTS, color);
 }
 

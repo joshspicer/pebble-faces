@@ -18,6 +18,8 @@ Pt paint_turn(Pt p, Pt c, int32_t angle);
 void paint_fill(GContext *ctx, const Pt *pts, int n, GColor color);
 void paint_line(GContext *ctx, Pt a, Pt b, int32_t width, GColor color);
 void paint_disc(GContext *ctx, Pt c, int32_t r, GColor color);
+// An oval, rx by ry, turned about its middle.
+void paint_oval(GContext *ctx, Pt c, int32_t rx, int32_t ry, int32_t angle, GColor color);
 // Part of a ring round c, `width` wide and centred on r, from one angle on to a later one.
 void paint_arc(GContext *ctx, Pt c, int32_t r, int32_t from, int32_t to, int32_t width, GColor color);
 // A shape's points turned and moved, over a keyline of `key` units (0 for none) that parts it from what's behind.

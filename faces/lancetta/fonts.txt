@@ -9,3 +9,24 @@ WORD_19 dm-serif-display-400 19 mezzogiorno
 ARTICLE dm-serif-display-400 22 le
 JOIN dm-serif-display-400 32 meno
 SHARP dm-serif-display-400 26 |in punto|
+HOUR_78 dm-serif-display-400 78 unadetrsiovc
+HOUR_76 dm-serif-display-400 76 cinque
+HOUR_68 dm-serif-display-400 68 quattro
+HOUR_44 dm-serif-display-400 44 mezzanotte
+HOUR_38 dm-serif-display-400 38 mezzogiorno
+INTRO dm-serif-display-400 30 |Sono le È l’|
+MINUTE_40 dm-serif-display-400 40 |in punto e cinque dieci venti mezza meno|
+MINUTE_38 dm-serif-display-400 38 |e un quarto meno venti|
+MINUTE_34 dm-serif-display-400 34 |meno cinque|
+MINUTE_32 dm-serif-display-400 32 |e venticinque|
+MINUTE_26 dm-serif-display-400 26 |meno un quarto|
+MINUTE_24 dm-serif-display-400 24 |abcdefghilmnopqrstuvzéù |
+NUMERAL cinzel-700 21 IVX
+SERIF_50 dm-serif-display-400 50 abcdefghilmnopqrstuvzàèéìòù
+SERIF_44 dm-serif-display-400 44 abcdefghilmnopqrstuvzàèéìòù
+SERIF_38 dm-serif-display-400 38 |abcdefghilmnopqrstuvzàèéìòù|
+SERIF_34 dm-serif-display-400 34 |abcdefghilmnopqrstuvzàèéìòù’ IMSANCG|
+SERIF_30 dm-serif-display-400 30 |abcdefghilmnopqrstuvzàèéìòù’ IMSANCG|
+SERIF_26 dm-serif-display-400 26 |abcdefghilmnopqrstuvzàèéìòù’ IMSANCG|
+SERIF_22 dm-serif-display-400 22 |abcdefghilmnopqrstuvzàèéìòù’ IMSANCG|
+BALL inter-700 52 0123456789

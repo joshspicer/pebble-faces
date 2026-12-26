@@ -9,6 +9,7 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `core/js/`: the phone side. `phone.js` gathers what a face needs, from sources that need no account, and sends it.
 - Every face has the same settings for its essentials (`core/js/config.js` `essentials`), with defaults that need no
   setting up. One with more than one style has them first (`style`).
+- `faces/lancetta/` has eight styles, a file each (`styles.h`), and Carta's deck: `cards.txt`, packed by `tools/cards.py`.
 - Each face links to both (`src/c/core`, `src/pkjs/core`).
 
 `icons.c` and `icons.h` are the same files as in [Pilot Briefing GMT](https://github.com/joshspicer/pebble-round-pilot-gmt)
@@ -26,6 +27,7 @@ or wind limit of its own: only the wearer can enter one.
 ```bash
 python3 tools/new.py <face> "<Name>" [report] [events] [sun] [weather] [settings] [<domain>]   # start it, or update package.json
 python3 tools/glyphs.py <face>       # draw its fonts (needs skia-python and numpy)
+python3 tools/pictures.py <face> <style>=<screenshot.png>...   # its styles' pictures, for the settings page (needs Pillow)
 cd faces/<face> && pebble build && pebble install --emulator gabbro
 for t in tests/*.test.js; do node $t; done
 python3 tools/release.py <face>      # to the store, signed in with `pebble login`

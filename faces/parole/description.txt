@@ -1,7 +1,0 @@
-The time in Italian, in words, the way people say it. Built for Pebble Round 2.
-
-Sono le dieci e un quarto. È l'una meno venti. È mezzanotte in punto.
-
-It's to the nearest five minutes. Flick your wrist twice for the exact time, in words and in digits (the first flick lights the screen, as usual).
-
-It needs nothing from your phone.

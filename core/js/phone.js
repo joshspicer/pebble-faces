@@ -3,7 +3,7 @@
 // (aviationweather.gov: the one in the settings, or the nearest that reports), and sends it as the slots
 // core/c/data.h lists. Sent as it starts, when the calendar changes, and whenever the watch asks (REFRESH).
 //
-// run(face): { name, sections (config.js), needs: { events, sun, weather, report }, data(got, settings) → DATA,
+// run(face): { name, sections (config.js), needs: { events, sun, weather, report } (or a function of the settings), data(got, settings) → DATA,
 // fetch(ask, settings) for more answers }.
 var calendar = require('./calendar');
 var configs = require('./config');
@@ -90,7 +90,7 @@ function headingOf(ends, id) { return Math.round(ends.filter(function (e) { retu
 function short(id) { return /^K[A-Z]{3}$/.test(id) ? id.substring(1) : id; }
 
 function run(face) {
-  var config = configs.config(face.name, face.sections || []), needs = face.needs || {}, last = null, asks = 0;
+  var config = configs.config(face.name, face.sections || []), last = null, asks = 0;
 
   function send(msg, tries) {
     Pebble.sendAppMessage(msg, function () { console.log(face.name + ': sent'); }, function () {
@@ -98,8 +98,10 @@ function run(face) {
     });
   }
 
+  function wants(s) { return (typeof face.needs === 'function' ? face.needs(s) : face.needs) || {}; }
+
   function message() {
-    var s = config.load(), now = Date.now() / 1000, msg = { OPTIONS: config.options() }, events = needs.events ? calendar.list(now) : null;
+    var s = config.load(), needs = wants(s), now = Date.now() / 1000, msg = { OPTIONS: config.options() }, events = needs.events ? calendar.list(now) : null;
     if (events) msg.EVENTS = schedule.encode(events);
     if (last) {
       if (needs.sun && last.weather) msg.SUN = sun(last.weather);
@@ -112,7 +114,7 @@ function run(face) {
 
   // Every answer it needs, then the message from them all; only the newest refresh's counts.
   function refresh() {
-    var s = config.load(), got = {}, waiting = 1, mine = ++asks;
+    var s = config.load(), needs = wants(s), got = {}, waiting = 1, mine = ++asks;
     function settle() {
       if (--waiting || mine !== asks) return;
       last = got;
@@ -161,7 +163,7 @@ function run(face) {
   }
 
   Pebble.addEventListener('ready', function () {
-    if (needs.events) calendar.subscribe(message);
+    calendar.subscribe(message);
     refresh();
   });
   Pebble.addEventListener('appmessage', function (e) { if (e.payload && e.payload.REFRESH) refresh(); });

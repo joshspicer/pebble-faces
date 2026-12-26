@@ -48,7 +48,11 @@ static void tick(struct tm *t, TimeUnits changed) {
   if (now - s_asked >= ask_every(now)) ask();
 }
 
-static void more_done(void *ctx) { s_more_timer = NULL; redraw(); }
+static void more_done(void *ctx) {
+  s_more_timer = NULL;
+  s_more_until = 0; // whatever the clock was set to meanwhile
+  redraw();
+}
 static void flick_late(void *ctx) { s_flick_timer = NULL; }
 
 static void flick(AccelAxisType axis, int32_t direction) {
@@ -64,7 +68,15 @@ static void flick(AccelAxisType axis, int32_t direction) {
   redraw();
 }
 
-static void inbox(DictionaryIterator *iter, void *ctx) { if (data_receive(iter)) redraw(); }
+static void inbox(DictionaryIterator *iter, void *ctx) {
+  int style = app_option(OPT_STYLE);
+  if (!data_receive(iter)) return;
+  if (app_option(OPT_STYLE) != style) { // another style's fonts take the place of this one's
+    glyphs_unload();
+    if (s_face->init) s_face->init();
+  }
+  redraw();
+}
 
 static void connection(bool connected) {
   redraw();

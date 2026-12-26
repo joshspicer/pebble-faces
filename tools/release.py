@@ -75,6 +75,8 @@ for face in faces:
             continue
         run('pebble', 'publish', '--pbw', str(pbw), '--non-interactive', '--is-published', '--no-gif-all-platforms',
             '--name', name, '--version', version, '--description', about, '--replace-screenshots', '--screenshots', *map(str, shots), cwd=temp)
+    if live:  # publishing only writes a new listing's description
+        run('pebble', 'app-update', '--uuid', uuid, '--description', about)
     now, address = listed(uuid)
     if now != version:
         sys.exit(f'{name} {version} was sent, but the store does not list it')

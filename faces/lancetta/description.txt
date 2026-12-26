@@ -1,7 +1,16 @@
-A dial that teaches how Italian tells the time. Built for Pebble Round 2.
+Learn Italian from the time, eight ways. Built for Pebble Round 2.
 
-Down the right side it's the hour "e" so many minutes: le dieci e venti. Up the left side it's the next hour "meno" so many: l'una meno un quarto. The hand points at how many, and the words in the middle give you the rest.
+Pick a style in the settings, each with its picture:
 
-Read it out loud a few times a day and it sticks.
+- La lancetta: a dial that teaches "e" and "meno". Le dieci e venti, down the right. L'una meno un quarto, up the left.
+- A parole: the time in words, the way people say it. Flick your wrist twice for the exact minute.
+- Una frase: the time, the weather and your next event as short sentences. The temperature is in Celsius.
+- Carta: a card to fill in every hour, 180 of them (A1 to A2). Flick twice for the answer and the reason.
+- Ora italica: hours counted from sunset, as clocks in Italy once did, with the daylight left.
+- Coniugazione: a verb every hour, and the minutes pick the person. Io vado, tu vai, lei va.
+- Al mercato: the hour is how many you bought, in the right plural. The food changes every day.
+- Tombola: the minute is the number drawn, with what it means in Naples. Quarantadue, il caffè.
 
-It needs nothing from your phone.
+Every style has quiet spots for the date, the time in UTC and your next calendar event, and icons for a low watch battery or a disconnected phone. Choose what's in each, or nothing.
+
+The weather and the sunset come from Open-Meteo, for where you are.

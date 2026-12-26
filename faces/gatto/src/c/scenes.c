@@ -36,12 +36,7 @@ static void cat(GContext *ctx, int x, int y, int size) {
     paint_disc(ctx, at, 40 * size / 100, GColorBlack);
     if (i) paint_line(ctx, sized(tail[i - 1], x, y, size), at, 80 * size / 100, GColorBlack);
   }
-  Pt head[24], c = sized(PT(3, -39.5), x, y, size);
-  for (int i = 0; i < 24; i++) {
-    int32_t a = TRIG_MAX_ANGLE * i / 24;
-    head[i] = (Pt){ c.x + sin_lookup(a) * 12 * PX / TRIG_MAX_RATIO * size / 100, c.y - cos_lookup(a) * 168 / TRIG_MAX_RATIO * size / 100 };
-  }
-  paint_fill(ctx, head, 24, GColorBlack);
+  paint_oval(ctx, sized(PT(3, -39.5), x, y, size), 12 * PX * size / 100, 168 * size / 100, 0, GColorBlack);
   part(ctx, left_ear, 3, x, y, size, GColorBlack);
   part(ctx, right_ear, 3, x, y, size, GColorBlack);
   paint_disc(ctx, sized(PT(-1.5, -41), x, y, size), 35 * size / 100, GColorYellow);
