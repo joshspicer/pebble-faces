@@ -37,8 +37,14 @@ void spots_text(const State *st, Option spot, Font f, int room, char *out, size_
 }
 
 bool spots_draw(GContext *ctx, const State *st, Option spot, Font f, int x, int y, Align align, int room, GColor color) {
-  char s[64];
+  char s[64], small[64];
+  Font less = f == F_GOTHIC_24 ? F_GOTHIC_18 : f == F_GOTHIC_18 ? F_GOTHIC_14 : f;
   spots_text(st, spot, f, room, s, sizeof(s));
+  spots_text(st, spot, less, room, small, sizeof(small));
+  if (strcmp(s, small)) {
+    f = less;
+    snprintf(s, sizeof(s), "%s", small);
+  }
   if (s[0]) text_draw(ctx, s, f, x, y, align, color);
   return s[0];
 }

@@ -1,7 +1,7 @@
 {
   "name": "pebble-face-pattern",
   "author": "Josh Spicer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "keywords": [
     "pebble-app"
   ],
@@ -19,6 +19,7 @@
       "watchface": true
     },
     "capabilities": [
+      "location",
       "configurable"
     ],
     "messageKeys": [
@@ -34,6 +35,22 @@
       "media": []
     },
     "usesPermissions": [
+      {
+        "name": "Location",
+        "required": false,
+        "reason": "To find the nearest airport and when the sun rises and sets where you are"
+      },
+      {
+        "name": "Internet",
+        "required": true,
+        "parameters": {
+          "domains": [
+            "aviationweather.gov",
+            "api.open-meteo.com"
+          ]
+        },
+        "reason": "To get what the face shows"
+      },
       {
         "name": "Calendar",
         "required": false,
