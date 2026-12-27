@@ -6,6 +6,7 @@
 #define BAR '\1'            // in the words: a gap's bar; and where an answer begins and ends
 #define FROM '\2'
 #define TO '\3'
+#define MORE "\xe2\x80\xa6" // …
 #define WORD 48             // bytes of one, at most
 
 typedef struct { Font f; int line, bar, bar_h; } Size;
@@ -42,7 +43,21 @@ static int word(Pen *p, const char *s, size_t n, int x, int y) {
   return w;
 }
 
-// One line of at most `room`, from *s on, which it moves to the next; how wide it is, whether or not that's too much.
+// How much of a word that's too long, like an address, has room: up to a / or the like if there's one late in it.
+static size_t piece(Pen *measure, const char *s, size_t n, int room) {
+  size_t least = 1, most = n;
+  while (least < most) {
+    size_t half = (least + most + 1) / 2;
+    if (word(measure, s, half, 0, 0) <= room) least = half; else most = half - 1;
+  }
+  while (least > 1 && (s[least] & 0xC0) == 0x80) least--;
+  if (mark(s[least])) return least + 1;
+  for (size_t k = least; k > least / 2; k--) if (strchr("/-_.?&=", s[k - 1])) return k;
+  return least;
+}
+
+// One line of at most `room`, from *s on, which it moves to the next; how wide it is, whether or not that's too much. At the smallest
+// size it never is.
 static int line(Pen *p, const char **s, int room, int x, int y) {
   int space = text_width("a a", p->size->f) - 2 * text_width("a", p->size->f), w = 0;
   const char *at = *s;
@@ -51,6 +66,12 @@ static int line(Pen *p, const char **s, int room, int x, int y) {
     Pen measure = { .size = p->size };
     int more = word(&measure, at, n, 0, 0);
     if (w && w + space + more > room) break;
+    if (!w && more > room && p->size == &kSizes[ARRAY_LENGTH(kSizes) - 1]) {
+      n = piece(&measure, at, n, room);
+      if (p->ctx) word(p, at, n, x, y);
+      *s = at + n;
+      return word(&measure, at, n, 0, 0);
+    }
     if (w) w += space;
     if (p->ctx) word(p, at, n, x + w, y);
     w += more;
@@ -83,11 +104,13 @@ static void flow(GContext *ctx, const char *s, unsigned from, GRect box, GColor 
   int y = box.origin.y + (box.size.h - shown * z->line) / 2 + z->line / 2, middle = box.origin.x + box.size.w / 2;
   Pen pen = { .ctx = ctx, .size = z, .color = color, .answer = answer };
   for (int k = 0; k < shown; k++, y += z->line) {
-    const char *start = s;
+    const char *start = s, *end = s;
     Pen measure = { .size = z };
-    int w = line(&measure, &s, box.size.w, 0, 0), x = middle - w / 2;
-    line(&pen, &start, box.size.w, x, y);
-    if (k == shown - 1 && *s) text_draw(ctx, "\xe2\x80\xa6", z->f, x + w, y, LEFT, color);
+    int w = line(&measure, &s, box.size.w, 0, 0), more = k == shown - 1 && *s ? text_width(MORE, z->f) : 0;
+    if (more) w = line(&measure, &end, box.size.w - more, 0, 0);
+    int x = middle - (w + more) / 2;
+    line(&pen, &start, box.size.w - more, x, y);
+    if (more) text_draw(ctx, MORE, z->f, x + w, y, LEFT, pen.in ? answer : color);
   }
 }
 

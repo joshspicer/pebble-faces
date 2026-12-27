@@ -30,6 +30,9 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `tests/deck.test.js` compares the plugin with Anki: `tests/decks/make.py` has Anki make the packages, and say what's in them and what it
   does with hundreds of answers.
 
+- `tests/looks/` has pictures of the cards that are hardest to show (`node tests/anki.js 8767 signs`, or `long`), in the review app and each
+  of the face's styles: words longer than a line, signs the watch's fonts don't have, and more lines than fit.
+
   ![A question](plugins/anki/screenshots/gabbro_1.png) ![Its answer](plugins/anki/screenshots/gabbro_2.png)
   ![Easy and Hard](plugins/anki/screenshots/gabbro_3.png) ![Done](plugins/anki/screenshots/gabbro_4.png)
 - `core/js/airport.js` is an airport's weather: its report, the worst of each hour of its forecast, and the reports near it. A face

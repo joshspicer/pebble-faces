@@ -106,7 +106,12 @@ if (require.main === module) {
   var SCENES = { done: CARDS.map(function (c) { return c.slice(0, 3).concat('known', c[4]); }),
     long: [['A', LONG, LONG, 'review', 9], ['A', 'precipitevolissimevolmente', 'come si dice?<br>perché, più, così, è', 'review', 9], ['A', 'W', 'M', 'review', 9],
       ['A', 'Name the five hazardous attitudes', '<ul><li>Anti-authority</li><li>Impulsivity</li><li>Invulnerability</li><li>Macho</li><li>Resignation</li></ul>', 'review', 9],
-      ['A', 'https://example.com/averyverylongaddress/withoutspaces', '2<sup>10</sup> &lt; 1,025 &amp; so on', 'review', 9]] };
+      ['A', 'https://example.com/averyverylongaddress/withoutspaces', '2<sup>10</sup> &lt; 1,025 &amp; so on', 'review', 9],
+      ['A', 'Count to twelve', 'one<br>two<br>three<br>four<br>five<br>six<br>seven<br>eight<br>nine<br>ten<br>eleven<br>twelve', 'review', 9]],
+    signs: [['A', 'Buongiorno 😀 a tutti 👩‍🚀', 'Good morning 🎉 everyone', 'review', 9], ['A', 'Area of a 3×4 room, in m²', '12 ⇒ 2₂ α ✓', 'review', 9],
+      ['A', 'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW', 'Donaudampfschifffahrtsgesellschaftskapitänsmütze', 'review', 9],
+      ['A', 'Where are the charts?', 'https://example.com/a-very-long/address?of=something&that=goes_on/and/on', 'review', 9],
+      ['A', 'The word {Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz} is long', null, 'review', 9]] };
   var there = anki({ addon: true, key: scene === 'key' ? 'test' : '', cards: SCENES[scene] });
   require('http').createServer(function (request, response) {
     var body = '';

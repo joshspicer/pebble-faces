@@ -47,7 +47,7 @@ function each(list, fn) { return list.reduce(function (before, x) { return befor
       if (t.memory) assert.ok(Math.abs(c.s - t.memory[0]) < 0.001 && Math.abs(c.d - t.memory[1]) < 0.001 && c.last === t.last);
       left--;
     });
-    assert.deepStrictEqual([left, file.skipped], [4, 4], 'those with only a picture');
+    assert.deepStrictEqual([left, file.skipped], [5, 5], 'those with only a picture or an emoji');
     var meteo = file.decks.filter(function (d) { return d.name === 'Meteo'; })[0].preset;
     assert.deepStrictEqual([meteo.fresh, meteo.learn, meteo.retention], [7, [2, 20], 0.85]);
   });
@@ -77,12 +77,12 @@ test('a deck is added, studied and counted, with no computer', function () {
     assert.ok(/Choose a deck/.test(p.problem));
     return add(bytes('new.apkg'));
   }).then(function (button) {
-    assert.strictEqual(button.note.text, '68 cards added. 4 cards without words on both sides left out');
-    assert.ok(/^68 cards in Italiano, Meteo$/.test(button.sub), button.sub);
+    assert.strictEqual(button.note.text, '67 cards added. 5 cards without words on both sides left out');
+    assert.ok(/^67 cards in Italiano, Meteo$/.test(button.sub), button.sub);
     return read('progress');
   }).then(function (p) {
     due = p.due;
-    assert.deepStrictEqual([p.problem, p.total, p.today], ['', 65, 0], 'the three suspended don\'t count');
+    assert.deepStrictEqual([p.problem, p.total, p.today], ['', 64, 0], 'the three suspended don\'t count');
     return read('card');
   }).then(function (l) {
     assert.ok(l.length <= 30 && l.length > 10);
@@ -125,7 +125,7 @@ test('a newer file takes the place of the old, but not of what was graded since'
     return add(bytes('new.apkg'));
   }).then(function () {
     var after = store.cards().filter(function (x) { return String(x.id) === c.id; });
-    assert.deepStrictEqual([after.length, after[0].due, after[0].reps, store.deck().count, store.log().length], [1, before.due, before.reps, 68, 1]);
+    assert.deepStrictEqual([after.length, after[0].due, after[0].reps, store.deck().count, store.log().length], [1, before.due, before.reps, 67, 1]);
   });
 });
 
@@ -192,7 +192,7 @@ test('without our add-on, or without those cards in Anki, it stays and says so',
 test('a file that isn\'t a deck, is damaged or is too big says so, and what was there stays', function () {
   var good = bytes('new.apkg'), n;
   begin();
-  function says(file, what, size) { return add(file, size).then(function (b) { assert.ok(b.note.warn && what.test(b.note.text), b.note.text); assert.strictEqual(store.deck().count, 68); }); }
+  function says(file, what, size) { return add(file, size).then(function (b) { assert.ok(b.note.warn && what.test(b.note.text), b.note.text); assert.strictEqual(store.deck().count, 67); }); }
   return add(good).then(function () { return says(new Uint8Array(500), /isn't a deck/); }).then(function () { return says(good.slice(0, 9000), /isn't a deck/); })
     .then(function () { return says(good, /84 MB, too big.*without media/, 84e6); }).then(function () {
       return each([1, 2, 3, 4, 5, 6, 7, 8], function (k) { // scrambled inside: it may still be read, but never hangs or loses the rest

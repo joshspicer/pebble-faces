@@ -4,15 +4,29 @@ var NAMED = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', hell
 
 var PICTURE = '(picture)';
 
+// What the watch's fonts would show as a box, or too dark to see, as what they have. An emoji goes: most aren't there. Other alphabets stay, as a watch can
+// have them with its language; but a Greek letter by itself is a sign, and has its name.
+var SIGNS = { '×': 'x', '✕': 'x', '✖': 'x', '←': '<-', '↔': '<->', '→': '->', '⇒': '->', '⇔': '<->', '⟶': '->', '↑': 'up', '↓': 'down', '′': '\'', '″': '"', '\u2011': '-', '\u2010': '-', '−': '-',
+  '✓': 'yes', '✔': 'yes', '✅': 'yes', '✗': 'no', '✘': 'no', '❌': 'no', '☆': '★', '■': '•', '□': '•', '●': '•', '○': '•', '▪': '•', '◦': '•', '▲': '•', '►': '>', '▶': '>', '♠': ' spade', '♥': ' heart', '♦': ' diamond', '♣': ' club', '₹': 'Rs ' };
+var GREEK = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', ζ: 'zeta', η: 'eta', θ: 'theta', κ: 'kappa', λ: 'lambda', μ: 'µ', ν: 'nu', ξ: 'xi', ρ: 'rho', σ: 'sigma',
+  τ: 'tau', φ: 'phi', χ: 'chi', ψ: 'psi', ω: 'omega', Γ: 'Gamma', Δ: '∆', Θ: 'Theta', Λ: 'Lambda', Σ: '∑', Φ: 'Phi', Ψ: 'Psi', Ω: 'Omega' };
+var UNSEEN = /[\u00ad\u200b-\u200f\u202a-\u202e\u2060\ufe0e\ufe0f\ufeff]/g, EMOJI = /[\ud83c-\ud83e][\udc00-\udfff]|[\u2600-\u2604\u2607-\u265f\u2667-\u27bf]/g;
+
+function shown(s) {
+  return s.normalize('NFC').replace(UNSEEN, '').replace(/[₀-₉]/g, function (c) { return c.charCodeAt(0) - 0x2080; })
+    .replace(/[\u0370-\u03ff\u1f00-\u1fff]+/g, function (w) { return GREEK[w] || w; })
+    .replace(/[^\0-ÿ]/g, function (c) { return SIGNS[c] || c; }).replace(/×/g, SIGNS['×']).replace(EMOJI, '');
+}
+
 function plain(html) {
-  return html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/\[sound:[^\]]*\]|\[anki:[^\]]*\]/g, '')
+  return shown(html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/\[sound:[^\]]*\]|\[anki:[^\]]*\]/g, '')
     .replace(/<a\b[^>]*\bclass=["']?hint\b[\s\S]*?<\/a>/gi, '') // what's there to press for a hint
     .replace(/<img\b[^>]*>/gi, ' ' + PICTURE + ' ').replace(/<rt\b[^>]*>([\s\S]*?)<\/rt>/gi, '[$1]')
     .replace(/\\[()[\]]/g, '') // MathJax's marks
     .replace(/<sup\b[^>]*>/gi, '^').replace(/<(br|hr|\/?(div|p|li|tr|h\d|ul|ol|table))\b[^>]*>/gi, '\n').replace(/<\/t[dh]>/gi, ' ').replace(/<[^>]*>/g, '')
     .replace(/&#x([0-9a-f]+);/gi, function (all, n) { return String.fromCodePoint(parseInt(n, 16)); })
     .replace(/&#(\d+);/g, function (all, n) { return String.fromCodePoint(Number(n)); })
-    .replace(/&([a-z]+);/gi, function (all, n) { return NAMED[n.toLowerCase()] || all; })
+    .replace(/&([a-z]+);/gi, function (all, n) { return NAMED[n.toLowerCase()] || all; }))
     .replace(/[ \t\u00a0]+/g, ' ').replace(/ ?[\r\n]+ ?/g, '\n').replace(/\n{2,}/g, '\n').trim();
 }
 

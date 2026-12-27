@@ -133,10 +133,12 @@ test('nothing set up, the wrong key, Anki closed: it says which', function () {
     return run('config', { save: { from: 'anki', address: 'mac.local', key: '' } });
   }).then(function (now) { assert.strictEqual(now.sections[2].settings[0].note.text, 'No answer from mac.local'); });
 });
-test('what the watch can\'t show doesn\'t reach it', function () {
-  function line(front, back) { return Buffer.from(cards.encode([{ id: '1', reviews: 0, deck: 'A', front: front, back: back }], ['A']).bytes.slice(4)).toString().trim().split('\t').slice(3); }
-  assert.deepStrictEqual(line('ciao 😀 bella 👩‍🚀', '😀'), ['ciao bella', '😀'], 'an emoji, unless it\'s all there is');
-  assert.deepStrictEqual(line('precipitevolissimevolmente', 'https://example.com/a-very-long/address'), ['precipitevolissimevolmente', 'https://example.com/a- very-long/ address']);
+test('what the watch\'s fonts don\'t have is said with what they do', function () {
+  function front(s) { return (words.sides(s, s + '<hr id=answer>x') || {}).front; }
+  assert.strictEqual(front('ciao 😀 bella 👩\u200d🚀!'), 'ciao bella !');
+  assert.strictEqual(front('😀 ❤️‍🔥'), undefined, 'one with nothing else is as one with only a picture');
+  assert.strictEqual(front('e\u0300 cosi\u0300, a\u200bb, H₂O, 2&times;3×4, 5′ ⇒ α, μ, ν &amp; ✓'), 'è così, ab, H2O, 2x3x4, 5\' -> alpha, µ, nu & yes');
+  assert.strictEqual(front('το νερό, вода, 水, ★ 7♠ →'), 'το νερό, вода, 水, ★ 7 spade ->', 'words stay');
 });
 test('it says no to what it doesn\'t know', function () {
   begin();

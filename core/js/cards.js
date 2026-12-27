@@ -53,15 +53,10 @@ function read(item, list) {
 // The cards for the watch (core/c/cards.c), as many as fit: a line each of id, reviews, its deck's place in `names`, front and back. In
 // the words a \r is a new line. The four bytes before them tell one lot from another.
 var MOST = 2000; // bytes
-var LONG = /[!-\u024f]{27,}/g; // a word no line has room for, like an address
-var EMOJI = /(?:[\ud83c-\ud83e][\udc00-\udfff]|[\u2600-\u27bf]\ufe0f)[\u200d\ufe0f]*/g;
 function encode(cards, names) {
   var text = '', id = 5381, bytes;
   function utf8(s) { return unescape(encodeURIComponent(s)); }
-  function words(s) {
-    var plain = s.replace(EMOJI, '').replace(/ +/g, ' ').trim(); // the watch has no emoji: they go, if there's more
-    return (plain || s).replace(LONG, function (w) { return w.replace(/(.{8,25}[\/.?&=_-]|.{26})(?=.)/g, '$1 '); }).replace(/\t/g, ' ').replace(/\n/g, '\r');
-  }
+  function words(s) { return s.replace(/\t/g, ' ').replace(/\n/g, '\r'); }
   cards.forEach(function (c) {
     var line = utf8([c.id, c.reviews, Math.max(0, names.indexOf(c.deck)), words(c.front), words(c.back)].join('\t') + '\n');
     if (text.length + line.length <= MOST) text += line;
