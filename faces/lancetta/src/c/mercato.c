@@ -42,10 +42,10 @@ static void egg(GContext *ctx, Pt c) {
   paint_oval(ctx, by(c, 0, -1), 10 * PX, 15 * PX, 0, GColorWhite);
 }
 static void aubergine(GContext *ctx, Pt c) {
-  paint_oval(ctx, by(c, -4, 4), 11 * PX, 12 * PX, DEG(45), GColorPurpureus);
-  paint_oval(ctx, by(c, 4, -4), 7 * PX, 12 * PX, DEG(45), GColorPurpureus);
-  paint_oval(ctx, by(c, 11, -11), 6 * PX, 5 * PX, DEG(45), GColorIslamicGreen);
-  paint_line(ctx, by(c, 12, -12), by(c, 16, -17), 48, GColorIslamicGreen);
+  paint_oval(ctx, by(c, -5, 6), 11 * PX, 12 * PX, DEG(45), GColorPurpureus);
+  paint_oval(ctx, by(c, 3, -2), 7 * PX, 12 * PX, DEG(45), GColorPurpureus);
+  paint_oval(ctx, by(c, 10, -9), 6 * PX, 5 * PX, DEG(45), GColorIslamicGreen);
+  paint_line(ctx, by(c, 11, -10), by(c, 15, -15), 48, GColorIslamicGreen);
 }
 static void mushroom(GContext *ctx, Pt c) {
   static const Pt stem[] = { PT(-5, 0), PT(5, 0), PT(7, 15), PT(-7, 15) };
@@ -100,7 +100,7 @@ static void draw(GContext *ctx, const State *st) {
   glyphs_on(ctx, serif_fit(many, SERIF_34, 140), many, 130, 143, CENTER, GColorWhite);
   glyphs_on(ctx, serif_fit(what, SERIF_34, 140), what, 130, 175, CENTER, GColorYellow);
   if (!app_icons(ctx, GPoint(130, 53), 84)) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 62, CENTER, ROOM, GColorLightGray);
-  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 196, CENTER, ROOM, GColorLightGray);
+  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 194, CENTER, ROOM, GColorLightGray);
 }
 
 const Style kMercato = { init, draw };

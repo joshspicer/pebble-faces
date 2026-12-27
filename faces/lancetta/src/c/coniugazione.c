@@ -89,6 +89,7 @@ static const char *const kVerbs[] = {
   "spendere|spendo|spendi|spende|spendiamo|spendete|spendono",
   "decidere|decido|decidi|decide|decidiamo|decidete|decidono",
 };
+#define VERB_ROOM 118       // px for the form, clear of the hand on either side
 #define INSIDE 106          // px between the people, at the spots
 #define STRIDE 17           // from one hour's verb to the next, so alike ones aren't together
 
@@ -119,7 +120,7 @@ static void draw(GContext *ctx, const State *st) {
   text_clock(st->now, s, sizeof(s));
   text_draw(ctx, s, F_LECO_32, 130, 92, CENTER, GColorWhite);
   word(verb, person + 1, s, sizeof(s));
-  glyphs_on(ctx, serif_fit(s, SERIF_50, 134), s, 130, 146, CENTER, GColorYellow);
+  glyphs_on(ctx, serif_fit(s, SERIF_50, VERB_ROOM), s, 130, 146, CENTER, GColorYellow);
   word(verb, 0, s, sizeof(s));
   text_draw(ctx, s, F_GOTHIC_24, 130, 172, CENTER, GColorLightGray);
 
