@@ -102,10 +102,11 @@ function state(r, begun, set, last) {
   return c;
 }
 
-// Everything in the file: { decks: [{ name, preset }], cards: [its scheduling, with deck (its place in decks), front and back], days: { day's
+// Everything in the file: { decks: [{ name, preset }], with or without cards, cards: [its scheduling, with deck (its place in decks), front and back], days: { day's
 // number: reviews }, skipped: how many cards have no words }.
 function read(file) {
-  var db = collection(file), all = setup(db), out = { decks: [], cards: [], days: {}, skipped: 0 }, notes = {}, places = {}, last = {}, begun = start(db);
+  var db = collection(file), all = setup(db), out = { decks: [], cards: [], days: {}, skipped: 0 }, notes = {}, places = {}, last = {}, begun = start(db), i;
+  for (i in all.decks) places[i] = out.decks.push(all.decks[i]) - 1;
   db.rows('revlog', function (r) {
     var day = schedule.day(r.id / 1000);
     if (!r.ease) return; // moved by hand

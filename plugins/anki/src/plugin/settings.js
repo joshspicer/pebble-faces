@@ -33,10 +33,11 @@ module.exports = function (hasKey) {
   return configs.config('Cards for Anki', [
     { title: 'Your cards', settings: [configs.choice('from', '', [['file', 'A deck on this phone', 'Import it once, and study without a computer'],
       ['anki', 'Anki on your computer', 'In step with Anki, and with your other devices through AnkiWeb']])] },
-    { title: 'Deck', when: file, text: 'In Anki, choose File, Export, and leave out media. With "Include scheduling information", it goes on from where you are. ' +
-      'Get the .apkg file to this phone, and add it here. The newer file wins, except for cards you\'ve graded since.', settings: [
+    { title: 'Deck', when: file, text: 'In Anki, choose File, Export. Tick "Include scheduling information" to go on from where you are, and "Include deck presets" to keep ' +
+      'your limits and steps. Leave out media. Get the .apkg file to this phone, and add it here. The newer file wins, except for cards you\'ve graded since.\n\n' +
+      'This phone schedules with FSRS, Anki\'s newer method, whichever your decks use.', settings: [
       configs.button('file', 'Add a deck', deck ? many(deck.count, 'card') + ' in ' + names.join(', ') : 'An .apkg file', { pick: true })]
-      .concat(deck ? [configs.button('remove', 'Remove the cards', 'What you\'ve studied is kept for Anki')] : []) },
+      .concat(deck ? [configs.button('remove', 'Remove the cards', 'What you\'ve studied is kept for Anki', { sure: 'Remove ' + many(deck.count, 'card') + '? Press again' })] : []) },
     { title: 'Your computer', when: there, text: state() + 'Anki has to be open, and in reach of your phone. Grades you give elsewhere are kept until then.\n\n' +
       '1. In Anki, choose Tools, Add-ons, Get Add-ons, and enter 2055492159 (AnkiConnect).\n2. Select it, choose Config, ' +
       'and set webBindAddress to "0.0.0.0" and apiKey to a password you make up, in quotes. It keeps others on your network out.\n' +

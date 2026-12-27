@@ -1,0 +1,133 @@
+// node tests/grades.test.js — what can go wrong with a grade on its way from the watch: a read under way, a time that isn't one, a call that
+// fails; and taking the last one back.
+var assert = require('assert'), path = require('path');
+var stand = require('./anki'), rig = require('./plugin'), test = rig.test, read = rig.read, grade = rig.grade, named = rig.named, P = '../plugins/anki/src/plugin/';
+var phone = require(P + 'phone'), schedule = require(P + 'schedule'), store = require(P + 'store'), there;
+function begin(options) {
+  there = rig.there = stand(options);
+  rig.empty();
+  rig.kept.settings = JSON.stringify({ from: 'anki', address: 'mac.local' });
+}
+function secs() { return Math.floor(Date.now() / 1000); }
+function old() { var all = JSON.parse(rig.kept.kept); all.at -= 3600; rig.kept.kept = JSON.stringify(all); }
+function ids(l) { return l.map(function (c) { return c.id; }); }
+// A deck kept on the phone.
+function deck() {
+  rig.empty();
+  rig.kept.settings = JSON.stringify({ from: 'file' });
+  var list = [];
+  for (var i = 0; i < 40; i++) list.push({ id: 1000 + i, note: 1000 + i, deck: 0, type: i % 2 * 2, due: i % 2 ? schedule.day(secs()) - 1 : i, left: 0, s: 9, d: 5, last: secs() - 864000, reps: i % 2 * 3, lapses: 0, ivl: 9, off: 0, front: 'f' + i, back: 'b' });
+  phone.add({ decks: [{ name: 'A', preset: schedule.PRESET }], cards: list, days: {}, skipped: 0 });
+}
+
+[['with our add-on', { addon: true }], ['without it', {}]].forEach(function (how) {
+  test('a card graded while Anki is being read doesn\'t come back, ' + how[0], function () {
+    var first, post, going, reading;
+    begin(how[1]);
+    return read('card').then(function (l) {
+      first = named(l, 'cavarsela');
+      old();
+      post = there.post;
+      var held = new Promise(function (go) { going = go; });
+      there.post = function (b) { // what it says of the cards is from before the grade, and arrives after it
+        return post(b).then(function (a) { return b.action === 'cardsInfo' && b.params.cards.length > 1 ? held.then(function () { return a; }) : a; });
+      };
+      reading = read('card');
+      return new Promise(function (go) { setTimeout(go, 20).ref(); });
+    }).then(function () { return grade(first, 'good', secs()); }).then(function () { going(); return reading; }).then(function (l) {
+      assert.ok(ids(l).indexOf(first.id) < 0, 'not in what was read');
+      return read('progress');
+    }).then(function (p) {
+      assert.strictEqual(p.today, 1);
+      return grade(first, 'good', secs() + 1);
+    }).then(function () { assert.strictEqual(there.graded.length, 1, 'nor is it graded twice'); });
+  });
+});
+test('a time that isn\'t one is now, and holds nothing up', function () {
+  begin({ addon: true });
+  var l;
+  return read('card').then(function (all) { l = all; return grade(l[0], 'good', NaN); }).then(function () { return grade(l[1], 'good', 'soon'); })
+    .then(function () { return grade(l[2], 'good', secs() * 1000); }).then(function () { return grade(l[3], 'good', 0); }).then(function () { return rig.act('grade', l[4], { rating: 'good', at: secs() - 60, took: 'long' }); })
+    .then(function () {
+      assert.strictEqual(there.graded.length, 5);
+      there.log.forEach(function (g) { assert.ok(Math.abs(g[2] - Date.now()) < 70000, g[2]); });
+      deck();
+      return read('card');
+    }).then(function (all) { return grade(all[0], 'good', NaN); }).then(function () {
+      var g = store.log()[0], c = store.cards().filter(function (x) { return String(x.id) === g.card; })[0];
+      assert.ok(Math.abs(g.at - Date.now()) < 2000 && c.last && c.due, JSON.stringify(c));
+    });
+});
+test('one Anki can\'t take doesn\'t hold up those after it', function () {
+  begin({ addon: true });
+  return read('card').then(function (l) {
+    rig.kept.grades = JSON.stringify([{ card: l[0].id, reviews: l[0].reviews, rating: 'good', at: null, took: 0 }]);
+    return grade(l[1], 'good', secs());
+  }).then(function () { assert.deepStrictEqual([there.graded.length, rig.kept.grades], [1, '[]']); });
+});
+test('a call to the plugin that fails doesn\'t stop the next', function () {
+  var said = [], tried = [], hear, main = path.join(__dirname, '../plugins/anki/src/pkjs/index.js'), log = console.log, was = Pebble;
+  rig.empty();
+  global.Pebble = Object.assign({}, was, { addEventListener: function (n, f) { if (n === 'appmessage') hear = f; }, subscribeToSource: function () {}, sendAppMessage: function (m) { said.push(m); },
+    invokeAction: function (a) {
+      tried.push(a.args.card);
+      if (tried.length === 1) return Promise.reject(new Error('no plugin yet'));
+      if (tried.length === 2) throw new Error('nor now');
+      return Promise.resolve(a.args.card === '4' ? { ok: false, code: 'INVALID_ARGS' } : { ok: true, text: 'Graded.' });
+    } });
+  console.log = function () {};
+  delete require.cache[require.resolve(main)];
+  require(main);
+  ['1', '2', '3', '4'].forEach(function (c) { hear({ payload: { CARD: c, REVIEWS: 2, GRADE: 'good', AT: secs(), TOOK: 9 } }); });
+  return new Promise(function (go) { setTimeout(go, 30).ref(); }).then(function () {
+    console.log = log;
+    global.Pebble = was;
+    assert.deepStrictEqual(tried, ['1', '2', '3', '4']);
+    assert.deepStrictEqual(said.filter(function (m) { return m.CARD; }), [{ CARD: '3', REVIEWS: 2, GRADE: 'good' }, { CARD: '4', REVIEWS: 2, GRADE: 'good' }], 'one it will never take isn\'t kept either');
+  });
+});
+
+function undo(c, at) { return rig.act('undo', c, { at: at }); }
+test('the last grade taken back on the phone: the card, the counts and the log are as before', function () {
+  var before, at = secs(), c;
+  deck();
+  function all() { var d = store.deck(); return JSON.stringify([store.cards(), d.days, store.log()]); }
+  before = all();
+  return rig.each(['good', 'again', 'easy'], function (rating) {
+    return read('card').then(function (l) { c = l[0]; return grade(c, rating, at); }).then(function () { assert.notStrictEqual(all(), before); return undo(c, at); })
+      .then(function (r) { assert.ok(!r.error); assert.strictEqual(all(), before); return undo(c, at); })
+      .then(function (r) { assert.ok(!r.error, 'twice is as once'); assert.strictEqual(all(), before); return read('card'); })
+      .then(function (l) { assert.strictEqual(l[0].id, c.id); return read('progress'); })
+      .then(function (p) { assert.deepStrictEqual([p.today, p.due], [0, 40]); });
+  }).then(function () { return grade(c, 'hard', at + 5); }).then(function () { assert.strictEqual(store.log().length, 1); });
+});
+test('taken back before Anki has it: Anki never does', function () {
+  var c, at = secs();
+  begin({ addon: true });
+  return read('card').then(function (l) { c = named(l, 'cavarsela'); there.close(true); return grade(c, 'good', at); }).then(function () { return read('card'); })
+    .then(function (l) { assert.ok(ids(l).indexOf(c.id) < 0); return undo(c, at); }).then(function (r) { assert.ok(!r.error); return read('card'); })
+    .then(function (l) { assert.deepStrictEqual([l[0].id, l[0].reviews], [c.id, c.reviews]); return read('progress'); })
+    .then(function (p) { assert.deepStrictEqual([p.today, p.due], [0, 13]); there.close(false); return grade(c, 'easy', at + 3); })
+    .then(function () { rig.kept.missed = '0'; old(); return read('card'); }).then(function () { assert.deepStrictEqual(there.graded, [['cavarsela', 4]]); });
+});
+test('taken back from Anki by our add-on, and graded again', function () {
+  var c, at = secs();
+  begin({ addon: true });
+  return read('card').then(function (l) { c = named(l, 'cavarsela'); return grade(c, 'good', at); }).then(function () { assert.strictEqual(there.graded.length, 1); return undo(c, at); })
+    .then(function (r) { assert.ok(!r.error); assert.deepStrictEqual([there.graded, there.log], [[], []]); return read('card'); })
+    .then(function (l) { assert.ok(ids(l).indexOf(c.id) >= 0); return grade(c, 'again', at + 3); })
+    .then(function () { assert.deepStrictEqual(there.graded, [['cavarsela', 1]]); return undo(c, at); }).then(function (r) {
+      assert.strictEqual(r.error, 'TOO_LATE');
+      assert.deepStrictEqual(there.graded, [['cavarsela', 1]], 'the one before that is over');
+    });
+});
+test('without our add-on, what Anki has can\'t be taken back, and it says so', function () {
+  var c, at = secs();
+  begin();
+  return read('card').then(function (l) { c = named(l, 'cavarsela'); return grade(c, 'good', at); }).then(function () { return undo(c, at); }).then(function (r) {
+    assert.strictEqual(r.error, 'TOO_LATE');
+    assert.strictEqual(there.graded.length, 1);
+    return read('card');
+  }).then(function (l) { assert.ok(ids(l).indexOf(c.id) < 0); });
+});
+rig.start();

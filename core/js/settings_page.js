@@ -81,7 +81,15 @@ function pageScript(SECTIONS, S) {
     var row = el('button', 'row press');
     label(row, s.name, s.sub);
     if (s.note && s.note.text) row.firstChild.appendChild(el('div', s.note.warn ? 'warn' : 'note', s.note.text));
-    row.onclick = function () { press(s, v, row.querySelector('.sub')); };
+    row.onclick = function () {
+      var name = row.querySelector('.text').firstChild;
+      if (s.sure && name.textContent !== s.sure) {
+        name.textContent = s.sure;
+        setTimeout(function () { name.textContent = s.name; }, 5000);
+        return;
+      }
+      press(s, v, row.querySelector('.sub'));
+    };
     group.appendChild(row);
   }
   // Settings shown only while another choice is at one of some options: `when: [id, [options]]`.

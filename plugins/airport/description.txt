@@ -1,0 +1,5 @@
+An airport's weather for any Pebble face or app that asks for it: the latest report, the forecast hour by hour, and the reports nearby, with the wind across the runway.
+
+It uses the nearest airport that reports, or the one you pick. You can also enter your own wind limits, so faces that show them all use the same ones.
+
+It has nothing to show by itself. The weather is from aviationweather.gov. Not for navigation or flight planning.

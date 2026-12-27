@@ -22,10 +22,14 @@ var before = Promise.resolve();
 Pebble.addEventListener('appmessage', function (e) {
   var g = e.payload;
   if (!g || !g.GRADE) return;
+  var args = { card: g.CARD, reviews: g.REVIEWS, at: g.AT }, undo = g.GRADE === cards.UNDO;
+  if (!undo) { args.rating = g.GRADE; args.took = g.TOOK; }
   before = before.then(function () {
-    return Pebble.invokeAction({ plugin: PLUGIN, action: cards.GRADE, args: { card: g.CARD, reviews: g.REVIEWS, rating: g.GRADE, at: g.AT, took: g.TOOK } });
+    return Pebble.invokeAction({ plugin: PLUGIN, action: undo ? cards.UNDO : cards.GRADE, args: args });
   }).then(function (r) {
     console.log(g.GRADE + ': ' + (r.ok ? r.text : r.code));
-    if (r.ok) Pebble.sendAppMessage({ CARD: g.CARD, REVIEWS: g.REVIEWS });
-  });
+    // One it will never take isn't sent again either.
+    if (r.ok || r.code === 'INVALID_ARGS') Pebble.sendAppMessage({ CARD: g.CARD, REVIEWS: g.REVIEWS, GRADE: g.GRADE });
+    else if (r.code === cards.TOO_LATE) Pebble.sendAppMessage({ CARD: g.CARD, REVIEWS: g.REVIEWS, GRADE: 'late' });
+  }).then(null, function (e) { console.log(g.GRADE + ': ' + (e && e.message || e)); }); // the watch sends it again
 });

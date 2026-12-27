@@ -7,7 +7,7 @@ var READ_BY = 17000, GRADE_BY = 6000, SAVE_BY = 120000; // ms for all of it: Peb
 var SYNC_BY = 9000;     // of READ_BY
 var FRESH = 60;         // seconds what it read needs no asking again
 var FEW = 5;            // cards left, when there are more to get
-var SYNC = 'sync', KEY = 'key'; // in localStorage; in secureStorage
+var SYNC = 'sync', HELPED = 'helped', KEY = 'key'; // in localStorage, whether Anki had our add-on; in secureStorage
 var OFTEN = 60, OLD = 1800;     // seconds between syncs: at least, and with nothing new here
 
 function synced() { return parse(localStorage.getItem(SYNC)) || { at: 0, tried: 0, changed: false, problem: '' }; }
@@ -30,8 +30,9 @@ function reach(address, by) {
   });
 }
 
-// Syncs, if there's something new here (not after every grade: once in a while, and after the last), `soon` something may be elsewhere, or it's been a while. An Anki that's not signed in to AnkiWeb is
-// no problem: it has the cards. `must` is however short ago the last was.
+// Syncs, if there's something new here (not after every grade: once in a while, and after the last), if `soon`, as something may be
+// new elsewhere, or if it's been a while; `must` is however short ago the last was. An Anki that's not signed in to AnkiWeb is no
+// problem: it has the cards.
 function sync(there, soon, must) {
   var s = synced(), now = Date.now() / 1000, all = grades.kept(), done = s.changed && all && !all.cards.length;
   if ((now - s.tried < OFTEN && !done && !must) || !(s.changed || soon || now - s.at > OLD)) return Promise.resolve();
@@ -47,14 +48,16 @@ function sync(there, soon, must) {
   });
 }
 function send(there) {
-  return grades.send(there, Date.now()).then(function (n) {
+  return grades.send(there, Date.now()).then(function (sent) {
     var s = synced();
-    if (n) { s.changed = true; saveSync(s); }
+    if (sent.length) { s.changed = true; saveSync(s); }
+    return sent;
   });
 }
 
 // What Anki has: first what other devices did, then the grades that are waiting, then everything.
 function refresh(address, chosen, soon, saving) {
+  var began;
   return reach(address, saving ? SAVE_BY : READ_BY).then(function (there) {
     return sync(there, soon || grades.waiting().length > 0).then(function () { return send(there); })
       .then(function () { return saving || !grades.brought() ? grades.bring(there) : null; })
@@ -63,9 +66,20 @@ function refresh(address, chosen, soon, saving) {
         if (how && how.sent) { s.changed = true; saveSync(s); }
         return saving ? sync(there, false, true) : null;
       }).then(function () {
-        return there.read(chosen, Date.now() / 1000);
+        return there.helped();
+      }).then(function (yes) {
+        localStorage.setItem(HELPED, yes ? 1 : 0);
+        began = Date.now();
+        return there.read(chosen, began / 1000);
+      }).then(function (all) {
+        grades.keep(all, began);
+        return saving ? there.open() : false;
       });
-  }).then(function (all) { grades.keep(all); return grades.kept(); });
+  }).then(function (open) {
+    var all = grades.kept();
+    all.open = open;
+    return all;
+  });
 }
 
 // Resolves to all there is to show; with a `problem` if that's not what Anki has now.
@@ -88,4 +102,11 @@ function grade(address, g) {
     .then(function () { return !grades.waiting().length; }, function () { return false; });
 }
 
-module.exports = { read: read, grade: grade, refresh: refresh, synced: synced, FRESH: FRESH, KEY: KEY };
+// Takes the last grade back. Resolves to whether that's done, or will be; Anki itself needs our add-on for it.
+function undo(address, g) {
+  if (grades.undo(g, localStorage.getItem(HELPED) === '1', Date.now())) return Promise.resolve(true);
+  if (!grades.waiting().some(function (x) { return x.rating === grades.UNDO; })) return Promise.resolve(false);
+  return reach(address, GRADE_BY).then(send).then(function (sent) { return sent.indexOf('late') < 0; }, function () { return true; });
+}
+
+module.exports = { read: read, grade: grade, undo: undo, refresh: refresh, synced: synced, FRESH: FRESH, KEY: KEY };

@@ -1,6 +1,28 @@
 // A card's HTML as a watch can show it: plain text, a line for each of its lines.
 var MOST = 160; // letters of a side
-var NAMED = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', hellip: '…', ndash: '–', mdash: '—', deg: '°', times: '×', rarr: '→' };
+
+// HTML's names for signs (html.spec.whatwg.org/multipage/named-characters.html, those of HTML 4): Latin-1 from 160 on in order, the Greek
+// alphabet from 913 on, and the rest.
+var NAMED = { quot: '"', amp: '&', lt: '<', gt: '>', apos: '\'', OElig: 'Œ', oelig: 'œ', Scaron: 'Š', scaron: 'š', Yuml: 'Ÿ', fnof: 'ƒ', circ: 'ˆ', tilde: '˜', ensp: ' ', emsp: ' ', thinsp: ' ',
+  zwnj: '', zwj: '', lrm: '', rlm: '', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', sbquo: '‚', ldquo: '“', rdquo: '”', bdquo: '„', dagger: '†', Dagger: '‡', bull: '•', hellip: '…', permil: '‰',
+  prime: '′', Prime: '″', lsaquo: '‹', rsaquo: '›', euro: '€', trade: '™', larr: '←', uarr: '↑', rarr: '→', darr: '↓', harr: '↔', rArr: '⇒', hArr: '⇔', part: '∂', prod: '∏', sum: '∑',
+  minus: '−', radic: '√', infin: '∞', int: '∫', asymp: '≈', ne: '≠', le: '≤', ge: '≥', loz: '◊', spades: '♠', clubs: '♣', hearts: '♥', diams: '♦' };
+('nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest ' +
+  'Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute ' +
+  'THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc ' +
+  'uuml yacute thorn yuml').split(' ').forEach(function (n, i) { NAMED[n] = String.fromCharCode(160 + i); });
+'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi Rho - Sigma Tau Upsilon Phi Chi Psi Omega'.split(' ').forEach(function (n, i) {
+  NAMED[n] = String.fromCharCode(913 + i);
+  NAMED[n.toLowerCase()] = String.fromCharCode(945 + i);
+});
+NAMED.sigmaf = 'ς';
+
+// What an &…; stands for; one that's no letter, as a number too large, is nothing, and a name that isn't one stays.
+function sign(all, name) {
+  if (name[0] !== '#') return NAMED.hasOwnProperty(name) ? NAMED[name] : NAMED.hasOwnProperty(name.toLowerCase()) ? NAMED[name.toLowerCase()] : all;
+  var n = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+  return n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff) ? String.fromCodePoint(n) : '';
+}
 
 var PICTURE = '(picture)';
 
@@ -24,9 +46,7 @@ function plain(html) {
     .replace(/<img\b[^>]*>/gi, ' ' + PICTURE + ' ').replace(/<rt\b[^>]*>([\s\S]*?)<\/rt>/gi, '[$1]')
     .replace(/\\[()[\]]/g, '') // MathJax's marks
     .replace(/<sup\b[^>]*>/gi, '^').replace(/<(br|hr|\/?(div|p|li|tr|h\d|ul|ol|table))\b[^>]*>/gi, '\n').replace(/<\/t[dh]>/gi, ' ').replace(/<[^>]*>/g, '')
-    .replace(/&#x([0-9a-f]+);/gi, function (all, n) { return String.fromCodePoint(parseInt(n, 16)); })
-    .replace(/&#(\d+);/g, function (all, n) { return String.fromCodePoint(Number(n)); })
-    .replace(/&([a-z]+);/gi, function (all, n) { return NAMED[n.toLowerCase()] || all; }))
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, sign))
     .replace(/[ \t\u00a0]+/g, ' ').replace(/ ?[\r\n]+ ?/g, '\n').replace(/\n{2,}/g, '\n').trim();
 }
 

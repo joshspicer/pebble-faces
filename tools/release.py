@@ -1,11 +1,13 @@
-"""Publishes faces to the Pebble store. .github/workflows/publish.yml runs it for every face whose version is new:
+"""Publishes faces and plugins to the Pebble store. .github/workflows/publish.yml runs it for every one whose version is new; a plugin's
+name is plugin-<its folder>:
 
-    release.py build <folder>       runs the tests and builds every face into <folder>, a .pbw each
-    release.py publish <folder>     uploads those whose version has no tag yet, and tags each <face>-<version>
+    release.py build <folder>       runs the tests and builds every one into <folder>, a .pbw each
+    release.py publish <folder>     uploads those on the store whose version has no tag yet, and tags each <name>-<version>
 
-By hand, `release.py first <face>` does both for one that isn't on the store: a workflow may add releases to a listing
+By hand, `release.py first <name>` does both for one that isn't on the store: a workflow may add releases to a listing
 but not make one, so the first is published signed in (`pebble login`), from a clean checkout of main.
-A release is the version in the face's package.json, its screenshots/gabbro_*.png and its description.txt.
+A release is the version in its package.json, its screenshots/gabbro_*.png and its description.txt. A plugin with nothing on the watch has
+no screenshots.
 """
 import json
 import os
@@ -17,7 +19,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FACES = ROOT / 'faces'
+FOLDERS = {**{p.parent.name: p.parent for p in sorted(ROOT.glob('faces/*/package.json'))},
+           **{'plugin-' + p.parent.name: p.parent for p in sorted(ROOT.glob('plugins/*/package.json'))}}
 SOURCE = 'https://github.com/joshspicer/pebble-faces'
 STORE = 'https://appstore-api.repebble.com/api/v1/apps/uuid/'
 
@@ -50,13 +53,13 @@ def token():
     return {'PEBBLE_FIREBASE_ID_TOKEN': json.loads(answer)['value']}
 
 
-def package(face, to):
+def package(name, to):
     """The built .pbw, without the source map: it isn't used, and has this machine's folders in it."""
-    folder = FACES / face
+    folder = FOLDERS[name]
     shutil.rmtree(folder / 'build', ignore_errors=True)
     if 'warning: ' in (log := run('pebble', 'build', cwd=folder)).replace('ld: warning', ''):
         sys.exit(log)
-    with zipfile.ZipFile(folder / 'build' / f'{face}.pbw') as built, zipfile.ZipFile(to, 'w', zipfile.ZIP_DEFLATED) as out:
+    with zipfile.ZipFile(folder / 'build' / f'{folder.name}.pbw') as built, zipfile.ZipFile(to, 'w', zipfile.ZIP_DEFLATED) as out:
         for item in built.infolist():
             data = built.read(item)
             if item.filename.endswith('.js.map'):
@@ -66,70 +69,81 @@ def package(face, to):
             out.writestr(item, data)
 
 
-def details(face):
-    folder, info = FACES / face, json.loads((FACES / face / 'package.json').read_text())
-    shots, about = sorted(folder.glob('screenshots/gabbro_*.png')), (folder / 'description.txt').read_text().strip()
-    if not shots or not about:
-        sys.exit(f'{face} needs screenshots and a description')
+def details(name):
+    folder = FOLDERS[name]
+    info, shots, about = json.loads((folder / 'package.json').read_text()), sorted(folder.glob('screenshots/gabbro_*.png')), folder / 'description.txt'
+    about = about.read_text().strip() if about.exists() else ''
+    if not about or bool(shots) != (folder / 'src/c').exists():
+        sys.exit(f'{name} needs a description, and screenshots if it has something on the watch')
     return info['pebble']['displayName'], info['version'], info['pebble']['uuid'], shots, about
 
 
-def build(faces, out):
+def build(names, out):
     for test in sorted((ROOT / 'tests').glob('*.test.js')):
         run('node', str(test))
     out.mkdir(parents=True, exist_ok=True)
-    for face in faces:
-        name, version = details(face)[:2]
-        package(face, out / f'{face}.pbw')
-        print(f'{name} {version}: built')
+    for name in names:
+        title, version = details(name)[:2]
+        package(name, out / f'{name}.pbw')
+        print(f'{title} {version}: built')
 
 
-def publish(face, pbw, first=False):
-    name, version, uuid, shots, about = details(face)
-    tag, (live, _) = f'{face}-{version}', listed(uuid)
+def upload(name, pbw):
+    """The store tool's own command for one: replacing screenshots needs some."""
+    title, version, _, shots, about = details(name)
+    return ['pebble', 'publish', '--pbw', str(pbw.resolve()), '--non-interactive', '--is-published', '--no-gif-all-platforms',
+            '--name', title, '--version', version, '--description', about, '--source', SOURCE,
+            '--release-notes', f'{SOURCE}/releases/tag/{name}-{version}', *(['--replace-screenshots', '--screenshots', *map(str, shots)] if shots else [])]
+
+
+def publish(name, pbw, first=False):
+    title, version, uuid, shots, about = details(name)
+    tag, (live, _) = f'{name}-{version}', listed(uuid)
     if live == version:
-        sys.exit(f'{name} {version} is on the store already, without its tag {tag}')
+        sys.exit(f'{title} {version} is on the store already, without its tag {tag}')
     if not live and not first:
-        sys.exit(f'{name} has no listing yet: publish the first release by hand (release.py first {face})')
+        print(f'{title} has no listing yet: publish the first release by hand (release.py first {name})')
+        return
     # From a folder of its own: the store tool wants a project, and takes nothing else from this one.
     with tempfile.TemporaryDirectory() as temp:
         for needed in ('package.json', 'wscript'):
-            shutil.copy(FACES / face / needed, temp)
+            shutil.copy(FOLDERS[name] / needed, temp)
         (Path(temp) / 'src').mkdir()
-        run('pebble', 'publish', '--pbw', str(pbw.resolve()), '--non-interactive', '--is-published', '--no-gif-all-platforms',
-            '--name', name, '--version', version, '--description', about, '--source', SOURCE,
-            '--release-notes', f'{SOURCE}/releases/tag/{tag}', '--replace-screenshots', '--screenshots', *map(str, shots), cwd=temp)
+        run(*upload(name, pbw), cwd=temp)
     if live:  # publishing only writes a new listing's description
         run('pebble', 'app-update', '--uuid', uuid, '--description', about, '--source', SOURCE, env=token())
     now, address = listed(uuid)
     if now != version:
-        sys.exit(f'{name} {version} was sent, but the store does not list it')
+        sys.exit(f'{title} {version} was sent, but the store does not list it')
     run('gh', 'release', 'create', tag, str(pbw), *map(str, shots), '--target', run('git', 'rev-parse', 'HEAD').strip(),
-        '--title', f'{name} {version}', '--notes', f'On the Pebble store: {address}')
-    print(f'{name} {version} is live: {address}')
+        '--title', f'{title} {version}', '--notes', f'On the Pebble store: {address}')
+    print(f'{title} {version} is live: {address}')
 
 
-command, argument = (sys.argv + ['', ''])[1:3]
-every = sorted(p.parent.name for p in FACES.glob('*/package.json'))
-if command == 'build':
-    build(every, Path(argument))
-elif command == 'publish':
-    tags = run('git', 'ls-remote', '--tags', 'origin')
-    new = [f for f in every if f'refs/tags/{f}-{details(f)[1]}\n' not in tags]
-    print('New versions:', ', '.join(new) or 'none')
-    failed = []
-    for face in new: # one that fails doesn't hold the others up
-        try:
-            publish(face, Path(argument) / f'{face}.pbw')
-        except SystemExit as e:
-            failed.append(face)
-            print(f'::error::{e}')
-    sys.exit(1 if failed else 0)
-elif command == 'first' and argument in every:
-    if run('git', 'status', '--porcelain'):
-        sys.exit('commit first')
-    with tempfile.TemporaryDirectory() as temp:
-        build([argument], Path(temp))
-        publish(argument, Path(temp) / f'{argument}.pbw', first=True)
-else:
-    sys.exit(__doc__)
+def main(command, argument):
+    if command == 'build':
+        build(FOLDERS, Path(argument))
+    elif command == 'publish':
+        tags = run('git', 'ls-remote', '--tags', 'origin')
+        new = [n for n in FOLDERS if f'refs/tags/{n}-{details(n)[1]}\n' not in tags]
+        print('New versions:', ', '.join(new) or 'none')
+        failed = []
+        for name in new:  # one that fails doesn't hold the others up
+            try:
+                publish(name, Path(argument) / f'{name}.pbw')
+            except SystemExit as e:
+                failed.append(name)
+                print(f'::error::{e}')
+        sys.exit(1 if failed else 0)
+    elif command == 'first' and argument in FOLDERS:
+        if run('git', 'status', '--porcelain'):
+            sys.exit('commit first')
+        with tempfile.TemporaryDirectory() as temp:
+            build([argument], Path(temp))
+            publish(argument, Path(temp) / f'{argument}.pbw', first=True)
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == '__main__':
+    main(*(sys.argv + ['', ''])[1:3])

@@ -2,7 +2,7 @@
 // next, and how it's going. plugins/anki/package.json declares the same names; another plugin could serve them from somewhere else.
 var shape = require('./source').shape;
 
-var CATEGORY = 'flashcards', DECK = 'deck', CARD = 'card', PROGRESS = 'progress', GRADE = 'grade';
+var CATEGORY = 'flashcards', DECK = 'deck', CARD = 'card', PROGRESS = 'progress', GRADE = 'grade', UNDO = 'undo', TOO_LATE = 'TOO_LATE';
 var DAY = 24 * 3600;
 
 // Each property's name, its shape and what it is of a deck, a card or the progress.
@@ -79,4 +79,4 @@ function follow(items, plugin, changed) {
   });
 }
 
-module.exports = { encode: encode, follow: follow, CATEGORY: CATEGORY, DECK: DECK, CARD: CARD, PROGRESS: PROGRESS, GRADE: GRADE, SHAPES: SHAPES, instances: instances, read: read, due: due };
+module.exports = { encode: encode, follow: follow, CATEGORY: CATEGORY, DECK: DECK, CARD: CARD, PROGRESS: PROGRESS, GRADE: GRADE, UNDO: UNDO, TOO_LATE: TOO_LATE, SHAPES: SHAPES, instances: instances, read: read, due: due };

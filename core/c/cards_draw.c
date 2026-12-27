@@ -93,14 +93,21 @@ static int lines(const char *s, const Size *size, int room, bool *wide) {
   return n;
 }
 
-// The words in the middle of a box, as large as they fit, from a size on. What doesn't fit at the smallest is cut.
-static void flow(GContext *ctx, const char *s, unsigned from, GRect box, GColor color, GColor answer) {
+// The largest size, from one on, that words fit a box in, or the smallest; and how many of their lines do.
+static const Size *fitting(const char *s, unsigned from, GSize box, int *shown) {
   unsigned i = from;
   bool wide;
-  int n = lines(s, &kSizes[i], box.size.w, &wide);
-  while ((wide || n * kSizes[i].line > box.size.h) && i + 1 < ARRAY_LENGTH(kSizes)) n = lines(s, &kSizes[++i], box.size.w, &wide);
-  const Size *z = &kSizes[i];
-  int fit = box.size.h / z->line, shown = n < fit ? n : fit;
+  int n = lines(s, &kSizes[i], box.w, &wide);
+  while ((wide || n * kSizes[i].line > box.h) && i + 1 < ARRAY_LENGTH(kSizes)) n = lines(s, &kSizes[++i], box.w, &wide);
+  int fit = box.h / kSizes[i].line;
+  *shown = n < fit ? n : fit;
+  return &kSizes[i];
+}
+
+// The words in the middle of a box, as large as they fit, from a size on. What doesn't fit at the smallest is cut.
+static void flow(GContext *ctx, const char *s, unsigned from, GRect box, GColor color, GColor answer) {
+  int shown;
+  const Size *z = fitting(s, from, box.size, &shown);
   int y = box.origin.y + (box.size.h - shown * z->line) / 2 + z->line / 2, middle = box.origin.x + box.size.w / 2;
   Pen pen = { .ctx = ctx, .size = z, .color = color, .answer = answer };
   for (int k = 0; k < shown; k++, y += z->line) {
@@ -139,8 +146,16 @@ void cards_words(GContext *ctx, const char *s, Font f, GRect box, GColor color) 
   flow(ctx, s, i, box, color, color);
 }
 
+static char words[3 * CARD_SIDE]; // of the card being drawn or measured
+
+int cards_height(const Card *card, GSize box) {
+  int shown;
+  fill(card, false, words, sizeof(words));
+  const Size *z = fitting(words, 0, box, &shown);
+  return shown * z->line;
+}
+
 void cards_draw(GContext *ctx, const Card *card, bool turned, GRect box, GColor color, GColor answer) {
-  static char words[3 * CARD_SIDE];
   fill(card, turned, words, sizeof(words));
   if (!turned || strstr(card->front, GAP)) {
     flow(ctx, words, 0, box, color, answer);

@@ -5,14 +5,20 @@
 #define TOOK_MOST 60000   // ms, as Anki comes set
 #define KEY(i) (0x67720000 + (i))
 #define AGAIN_MS 20000     // for the phone to say it has one
+#define UNDO "undo"        // the rating of one that takes back the one given at the same time
+#define LATE "late"        // what the phone says it is when that can't be done
 
 typedef struct { char id[16]; int16_t reviews; char rating[6]; uint32_t at; uint16_t took; } Grade; // at a time, in as many ms
 _Static_assert(sizeof(Grade) * EACH <= PERSIST_DATA_MAX_LENGTH, "a stored value holds EACH");
 
 static Grade s_grades[MOST]; // the oldest first; the phone has the first s_had, and has been sent the first s_sent
-static int s_count, s_had, s_sent;
-static bool s_there, s_sending; // whether the phone has spoken: before that, a message to it is lost
+static int s_count, s_had, s_sent, s_told; // it may have heard of the first s_told: those sent, though it hasn't answered
+static Grade s_last;                 // the last given, while it can be taken back
+static bool s_there, s_sending, s_late; // whether the phone has spoken: before that, a message to it is lost
 static AppTimer *s_again;
+
+static bool is(const Grade *g, const char *id, int reviews) { return !strcmp(g->id, id) && g->reviews == reviews; }
+static bool undoes(const Grade *g) { return !strcmp(g->rating, UNDO); }
 
 // Stores what the phone hasn't got: the rest is only of use until the app closes.
 static void store(void) {
@@ -62,39 +68,75 @@ void grades_send(void) {
   dict_write_uint32(out, MESSAGE_KEY_AT, g->at);
   dict_write_uint32(out, MESSAGE_KEY_TOOK, g->took);
   s_sending = app_message_outbox_send() == APP_MSG_OK;
+  if (s_sending && s_told <= s_sent) s_told = s_sent + 1;
 }
 
 static void forget(int i) {
   memmove(&s_grades[i], &s_grades[i + 1], (--s_count - i) * sizeof(Grade));
   s_had--;
   s_sent--;
+  s_told--;
+}
+
+static bool add(const Grade *g) {
+  if (s_count == MOST && s_had) forget(0);
+  if (s_count == MOST) return false;
+  s_grades[s_count++] = *g;
+  store();
+  grades_send();
+  return true;
 }
 
 void grades_add(const Card *card, const char *rating, int took) {
-  if (s_count == MOST && s_had) forget(0);
-  if (s_count == MOST) return;
-  Grade *g = &s_grades[s_count++];
-  *g = (Grade){ .reviews = card->reviews, .at = time(NULL), .took = took < TOOK_MOST ? took : TOOK_MOST };
-  strncpy(g->id, card->id, sizeof(g->id) - 1);
-  strncpy(g->rating, rating, sizeof(g->rating) - 1);
-  store();
-  grades_send();
+  Grade g = { .reviews = card->reviews, .at = time(NULL), .took = took < TOOK_MOST ? took : TOOK_MOST };
+  strncpy(g.id, card->id, sizeof(g.id) - 1);
+  strncpy(g.rating, rating, sizeof(g.rating) - 1);
+  s_last = add(&g) ? g : (Grade){ .at = 0 };
 }
 
-static bool is(const Grade *g, const char *id, int reviews) { return !strcmp(g->id, id) && g->reviews == reviews; }
+bool grades_undo(void) {
+  Grade g = s_last;
+  s_last.at = 0;
+  if (!g.at) return false;
+  if (s_count > s_told) { // the phone hasn't heard of it
+    s_count--;
+    store();
+    return true;
+  }
+  strcpy(g.rating, UNDO);
+  return add(&g);
+}
+
+bool grades_late(void) {
+  bool late = s_late;
+  s_late = false;
+  return late;
+}
 
 bool grades_has(const Card *card) {
-  for (int i = 0; i < s_count; i++) if (is(&s_grades[i], card->id, card->reviews)) return true;
-  return false;
+  bool has = false;
+  for (int i = 0; i < s_count; i++) if (is(&s_grades[i], card->id, card->reviews)) has = !undoes(&s_grades[i]);
+  return has;
 }
-int grades_waiting(void) { return s_count; }
+int grades_waiting(void) {
+  int n = 0;
+  for (int i = 0; i < s_count; i++) n += undoes(&s_grades[i]) ? -1 : 1;
+  return n;
+}
 
 void grades_receive(DictionaryIterator *iter) {
-  Tuple *id = dict_find(iter, MESSAGE_KEY_CARD), *reviews = dict_find(iter, MESSAGE_KEY_REVIEWS);
+  Tuple *id = dict_find(iter, MESSAGE_KEY_CARD), *reviews = dict_find(iter, MESSAGE_KEY_REVIEWS), *what = dict_find(iter, MESSAGE_KEY_GRADE);
+  const Grade *next = &s_grades[s_had];
+  const char *rating = what ? what->value->cstring : next->rating;
   s_there = true;
   // They're answered in the order they're sent; one that's skipped goes again.
-  if (id && reviews && s_had < s_sent && is(&s_grades[s_had], id->value->cstring, reviews->value->int32)) {
+  if (id && reviews && s_had < s_sent && is(next, id->value->cstring, reviews->value->int32) && (!strcmp(rating, next->rating) || !strcmp(rating, LATE))) {
+    Grade g = *next;
     s_had++;
+    if (undoes(&g)) { // done with, and the one it took back
+      s_late = !strcmp(rating, LATE);
+      for (int i = s_had - 1; i >= 0; i--) if (is(&s_grades[i], g.id, g.reviews) && s_grades[i].at == g.at && (undoes(&s_grades[i]) || !s_late)) forget(i);
+    }
     store();
     if (s_again) app_timer_cancel(s_again);
     s_again = NULL;

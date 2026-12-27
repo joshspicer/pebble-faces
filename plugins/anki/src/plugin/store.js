@@ -8,7 +8,12 @@ var FIELDS = ['id', 'note', 'deck', 'type', 'due', 'left', 's', 'd', 'last', 're
 
 function put(name, value) { localStorage.setItem(name, typeof value === 'string' ? value : JSON.stringify(value)); }
 function chunk(name, i) { return parse(localStorage.getItem(name + i)) || []; }
-function drop(name) { for (var i = 0; localStorage.getItem(name + i) !== null; i++) localStorage.removeItem(name + i); }
+// Removes a list's chunks, and returns them.
+function drop(name) {
+  var had = [];
+  for (var i = 0, s; (s = localStorage.getItem(name + i)) !== null; i++) { had.push([name + i, s]); localStorage.removeItem(name + i); }
+  return had;
+}
 function chunks(list, make) {
   var out = [];
   for (var i = 0; i < list.length; i += EACH) out.push(JSON.stringify(list.slice(i, i + EACH).map(make)));
@@ -26,23 +31,31 @@ function card(values) {
 function deck() { return parse(localStorage.getItem(DECK)); }
 function saveDeck(d) { put(DECK, d); }
 
-// Replaces all the cards; each has its words too, as front and back.
+// Replaces all the cards; each has its words too, as front and back. If they turn out not to fit, what there was is put back: there's
+// seldom room for both at once.
 function save(d, all) {
   var words = chunks(all, function (c) { return [c.front, c.back]; }), rest = chunks(all, packed);
   var bytes = words.concat(rest).reduce(function (n, s) { return n + unescape(encodeURIComponent(s)).length; }, 0);
   if (bytes > MOST) {
     throw new Error('That\'s ' + all.length + ' cards, more than the phone can keep. In Anki, export fewer decks');
   }
-  clear();
-  words.forEach(function (s, i) { put(WORDS + i, s); });
-  rest.forEach(function (s, i) { put(CARDS + i, s); });
   d.count = all.length;
-  saveDeck(d);
+  var had = clear();
+  try {
+    words.forEach(function (s, i) { put(WORDS + i, s); });
+    rest.forEach(function (s, i) { put(CARDS + i, s); });
+    saveDeck(d);
+  } catch (e) {
+    clear();
+    had.forEach(function (x) { put(x[0], x[1]); });
+    throw new Error('This phone has no room for that deck. What was here is still here');
+  }
 }
+// Removes the cards, and returns what was kept of them.
 function clear() {
-  drop(WORDS);
-  drop(CARDS);
+  var had = drop(WORDS).concat(drop(CARDS)), d = localStorage.getItem(DECK);
   localStorage.removeItem(DECK);
+  return d === null ? had : had.concat([[DECK, d]]);
 }
 
 function cards() {
@@ -76,9 +89,15 @@ function addLog(grade) {
   if (chunk(LOG, i).length >= EACH) i++;
   put(LOG + i, chunk(LOG, i).concat(grade));
 }
+function dropLog(grade) {
+  for (var i = 0; localStorage.getItem(LOG + i) !== null; i++) {
+    var some = chunk(LOG, i), left = some.filter(function (g) { return g.card !== grade.card || g.at !== grade.at; });
+    if (left.length < some.length) { if (left.length || i) put(LOG + i, left); else localStorage.removeItem(LOG + i); }
+  }
+}
 function saveLog(all) {
   drop(LOG);
   chunks(all, function (g) { return g; }).forEach(function (s, i) { put(LOG + i, s); });
 }
 
-module.exports = { deck: deck, saveDeck: saveDeck, save: save, clear: clear, cards: cards, words: words, saveCard: saveCard, log: log, addLog: addLog, saveLog: saveLog };
+module.exports = { deck: deck, saveDeck: saveDeck, save: save, clear: clear, cards: cards, words: words, saveCard: saveCard, log: log, addLog: addLog, dropLog: dropLog, saveLog: saveLog };

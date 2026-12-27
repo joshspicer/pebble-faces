@@ -1,6 +1,6 @@
-# Tests and builds every face, and publishes those whose version is new.
-#   - A push to main whose faces/<face>/package.json has a "version" with no tag yet (<face>-<version>) uploads it to the
-#     Pebble appstore, then tags it with a GitHub release (tools/release.py). One face failing doesn't hold up the rest.
+# Tests and builds every face and plugin, and publishes those on the store whose version is new.
+#   - A push to main whose package.json has a "version" with no tag yet (<face>-<version>, plugin-<plugin>-<version>) uploads it
+#     to the Pebble appstore, then tags it with a GitHub release (tools/release.py). One failing doesn't hold up the rest.
 #   - Pull requests test and build only: they never get the release job, or the right to sign in to the store.
 # The appstore trusts this file on main (each app's "Publish from GitHub Actions" setting on its dashboard page), so there's
 # no stored credential: the release job signs in with GitHub's own short-lived OIDC token. Only that job may ask for one.
@@ -44,7 +44,7 @@ jobs:
         run: |
           uv tool install --python 3.13 "pebble-tool==$PEBBLE_TOOL_VERSION"
           pebble sdk activate "$PEBBLE_SDK_VERSION" < /dev/null || pebble sdk install "$PEBBLE_SDK_VERSION" < /dev/null
-      - name: Test, and build every face
+      - name: Test, and build every face and plugin
         run: python3 tools/release.py build out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

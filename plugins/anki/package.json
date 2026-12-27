@@ -226,6 +226,40 @@
               "rating"
             ]
           }
+        },
+        {
+          "name": "undo",
+          "description": "Take back the last grade given, if it isn't too late. The card is as it was before it.",
+          "callerPermissions": [
+            "GradeCards"
+          ],
+          "targets": [
+            "flashcards/card",
+            "flashcards/deck",
+            "flashcards/progress"
+          ],
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "card": {
+                "type": "string",
+                "description": "The card's instanceId"
+              },
+              "reviews": {
+                "type": "number",
+                "description": "Its reviews, as given with the grade"
+              },
+              "at": {
+                "type": "number",
+                "description": "When it was graded, as given with the grade"
+              }
+            },
+            "required": [
+              "card",
+              "reviews",
+              "at"
+            ]
+          }
         }
       ]
     }

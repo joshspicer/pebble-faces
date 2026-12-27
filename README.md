@@ -26,15 +26,22 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   gives it the grades and reads what's due, through [AnkiConnect](https://git.sr.ht/~foosoft/anki-connect) (`connect.js`). What was studied on the
   phone before goes to Anki too, each review once and at its own time.
 - `plugins/anki/addon/` is a small add-on for Anki, to copy into its add-ons folder (Tools, Add-ons, View Files) as `cards_for_anki`.
-  With it, a grade given away from the computer counts from when it was given; without it, from when it arrives.
+  With it, the cards come in the order Anki itself would show them, a grade given away from the computer counts from when it was
+  given, and one Anki already has can be taken back. Without it, `connect.js` works the order out from each deck's own counts, and a
+  grade counts from when it arrives.
 - `tests/deck.test.js` compares the plugin with Anki: `tests/decks/make.py` has Anki make the packages, and say what's in them and what it
-  does with hundreds of answers.
-
+  does with hundreds of answers. `tests/tree.test.js` does the same for decks inside decks (`tree.py`), and `tests/grades.test.js` is
+  what becomes of a grade: sent once, held, refused or taken back. `tests/plugin.js` is the phone they run on, `tests/anki.js` the
+  computer. `tests/addon_test.py` tests the add-on, with the Python inside Anki and collections of its own.
 - `tests/looks/` has pictures of the cards that are hardest to show (`node tests/anki.js 8767 signs`, or `long`), in the review app and each
   of the face's styles: words longer than a line, signs the watch's fonts don't have, and more lines than fit.
 
+  In the review app, the middle button shows the answer; then up is Good, down is Again, and the middle one swaps in Easy and Hard.
+  After a grade, up on the next question takes it back.
+
   ![A question](plugins/anki/screenshots/gabbro_1.png) ![Its answer](plugins/anki/screenshots/gabbro_2.png)
-  ![Easy and Hard](plugins/anki/screenshots/gabbro_3.png) ![Done](plugins/anki/screenshots/gabbro_4.png)
+  ![Easy and Hard](plugins/anki/screenshots/gabbro_3.png) ![The next, with Undo](plugins/anki/screenshots/gabbro_4.png)
+  ![Done](plugins/anki/screenshots/gabbro_5.png)
 - `core/js/airport.js` is an airport's weather: its report, the worst of each hour of its forecast, and the reports near it. A face
   runs it itself, or reads the same from `plugins/airport/` if the wearer has that (`core/js/source.js` is how it looks on the way);
   the airport and the limits in the face's own settings come first.
@@ -78,10 +85,11 @@ for t in tests/*.test.js; do node $t; done
 
 ## Releases
 
-Bump `version` in a face's `package.json` (`major.minor.0`) and push to main: the workflow
-(`.github/workflows/publish.yml`) puts it on the Pebble appstore and tags it `<face>-<version>`, with a GitHub release. It signs
-in with GitHub's OIDC token, which the appstore trusts once an app has "Publish from GitHub Actions" turned on in the
+Bump `version` in a face's or plugin's `package.json` (`major.minor.0`) and push to main: the workflow
+(`.github/workflows/publish.yml`) puts it on the Pebble appstore and tags it `<face>-<version>`, or `plugin-<plugin>-<version>`, with a
+GitHub release. It signs in with GitHub's OIDC token, which the appstore trusts once an app has "Publish from GitHub Actions" turned on in the
 [dashboard](https://developer.repebble.com/dashboard) for this repo, `publish.yml` and main. Nothing is stored. A workflow can't
-make a listing, so a new face's first release is by hand, signed in with `pebble login`: `python3 tools/release.py first <face>`.
+make a listing, so a new one's first release is by hand, signed in with `pebble login`: `python3 tools/release.py first <face>`
+(or `plugin-<plugin>`). `tests/release_test.py` checks what would be sent, and sends nothing.
 
 The fonts in `fonts/` are under the SIL Open Font License, each beside its licence.

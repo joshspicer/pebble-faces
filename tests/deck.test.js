@@ -1,39 +1,16 @@
 // node tests/deck.test.js — an Anki package (decks/, made by Anki itself) imported to the phone, studied there, and then handed to Anki.
 var assert = require('assert'), fs = require('fs'), path = require('path');
-var stand = require('./anki'), cards = require('../core/js/cards'), P = '../plugins/anki/src/plugin/';
+var stand = require('./anki'), P = '../plugins/anki/src/plugin/';
 var open = require(P + 'package'), phone = require(P + 'phone'), schedule = require(P + 'schedule'), store = require(P + 'store'), words = require(P + 'words');
-var truth = JSON.parse(fs.readFileSync(path.join(__dirname, 'decks/anki.json'))), failed = 0, tests = [];
-function test(name, fn) { tests.push([name, fn]); }
+var rig = require('./plugin'), test = rig.test, read = rig.read, add = rig.add, each = rig.each, run = rig.run;
+var truth = JSON.parse(fs.readFileSync(path.join(__dirname, 'decks/anki.json'))), there, clock = Date.now;
 function bytes(name) { return new Uint8Array(fs.readFileSync(path.join(__dirname, 'decks', name))); }
+function grade(c, rating) { return rig.grade(c, rating, Math.floor(Date.now() / 1000)); }
 
-var kept = {}, secret = {}, on, picked, there, clock = Date.now, wait = global.setTimeout, log = console.log;
-global.localStorage = { getItem: function (k) { return k in kept ? kept[k] : null; }, setItem: function (k, v) { kept[k] = String(v); }, removeItem: function (k) { delete kept[k]; } };
-global.setTimeout = function (f, ms) { var t = wait(f, ms); if (t.unref) t.unref(); return t; };
-global.fetch = function (url, o) { return there.post(JSON.parse(o.body)).then(function (a) { return { json: function () { return a; } }; }); };
-global.Pebble = { secureStorage: { getItem: function (k) { return Promise.resolve(secret[k]); }, setItem: function (k, v) { secret[k] = v; return Promise.resolve(); } },
-  fileSystem: { getHandle: function () { return Promise.resolve({ getFile: function () { return Promise.resolve(picked); } }); } },
-  refreshSources: function () {}, registerSourceHandler: function (f) { on.source = f; }, registerActionHandler: function (f) { on.action = f; }, registerConfigHandler: function (f) { on.config = f; } };
-function run(what, message) {
-  on = {};
-  delete require.cache[require.resolve(P + 'index')];
-  console.log = function () {};
-  require(P + 'index');
-  return new Promise(function (done) {
-    if (what === 'config') on.config(message, done);
-    else on[what](message, { data: done, ok: done, error: function (code, text) { done({ error: code, text: text }); } });
-  }).then(function (r) { console.log = log; return r; });
-}
-function read(item) { return run('source', { category: 'flashcards', item: item }).then(function (d) { return cards.read(item, d.instances); }); }
-function grade(c, rating) { return run('action', { action: 'grade', args: { card: c.id, reviews: c.reviews, rating: rating, at: Math.floor(Date.now() / 1000), took: 4000 } }); }
-function add(file, size) {
-  picked = { size: size || file.length, arrayBuffer: function () { return Promise.resolve(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)); } };
-  return run('config', { save: { from: 'file' }, press: 'file', file: 'x' }).then(function (now) { return now.sections[1].settings[0]; });
-}
 // The day after the packages were made, whenever this runs.
 var MADE = Math.max.apply(null, Object.keys(truth.cards).map(function (i) { return truth.cards[i].last || 0; }));
-function begin() { var by = (MADE + 86400) * 1000 - clock(); kept = {}; secret = {}; Date.now = function () { return clock() + by; }; }
+function begin() { var by = (MADE + 86400) * 1000 - clock(); rig.empty(); Date.now = function () { return clock() + by; }; }
 function later(days) { var by = days * 86400000, was = Date.now; Date.now = function () { return was() + by; }; }
-function each(list, fn) { return list.reduce(function (before, x) { return before.then(function () { return fn(x); }); }, Promise.resolve()); }
 
 ['new', 'old', 'older'].forEach(function (name) {
   test(name + '.apkg has the cards, words and scheduling Anki has', function () {
@@ -131,7 +108,7 @@ test('a newer file takes the place of the old, but not of what was graded since'
 
 // Anki with the same cards, as if the same file had been imported there.
 function same(options) {
-  there = stand(Object.assign({ addon: true, cards: [] }, options));
+  there = rig.there = stand(Object.assign({ addon: true, cards: [] }, options));
   if (!options.empty) store.cards().forEach(function (c) { there.cards.push({ id: c.id, note: c.note, deck: 'Italiano', front: 'a', back: 'b', gap: 0, kind: 'known', days: 1, reps: 0, due: 0 }); });
 }
 function study(days) { // some cards every day
@@ -219,6 +196,4 @@ test('a big deck fits, and one that\'s too big is refused', function () {
   assert.strictEqual(store.deck().count, 15000);
 });
 
-tests.reduce(function (before, t) {
-  return before.then(function () { return t[1](); }).then(function () { log('ok ' + t[0]); }, function (e) { console.log = log; failed++; log('not ok ' + t[0] + '\n  ' + (e.stack || e)); });
-}, Promise.resolve()).then(function () { process.exitCode = failed ? 1 : 0; });
+rig.start();

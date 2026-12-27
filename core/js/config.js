@@ -18,7 +18,7 @@ function text(id, name, sub, clean, extra) {
 function many(id, name, names) {
   return { id: id, kind: 'many', name: name, def: [], options: names.map(function (n) { return { id: n, name: n }; }) };
 }
-// Something to press, on a plugin's page; `pick` has the wearer pick a file for it.
+// Something to press, on a plugin's page; `pick` has the wearer pick a file for it, and `sure` is what it asks before it's pressed again.
 function button(id, name, sub, extra) { return add({ id: id, kind: 'button', name: name, sub: sub, def: '' }, extra); }
 // A whole number of knots the wearer enters; there's no default, as only they know it.
 function knots(id, name, sub) {

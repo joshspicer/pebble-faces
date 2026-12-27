@@ -3,16 +3,17 @@
 // Heatmap: a square for each day of three months, larger the more was reviewed, a week to a column. Today's has a frame, and pops
 // as the wrist is raised.
 #define WEEKS 13
-#define PITCH 15
-#define LEFT 40             // px, the middle of the first column; and of the first row
-#define TOP 112
+#define PITCH 14
+#define LEFT 46             // px, the middle of the first column; and of the first row
+#define TOP 113
+#define FRAME 7             // px from the middle of today's
 
 void heatmap_draw(GContext *ctx, const State *st, const Study *s) {
   Card card;
   bool turned;
   if (study_card(st, false, &card, &turned)) { card_draw(ctx, st, s, &card, turned); return; }
 
-  static const uint8_t kSides[] = { 3, 7, 10, 13 };
+  static const uint8_t kSides[] = { 3, 6, 9, 12 };
   const GColor kColors[] = { GColorDarkGray, GColorIslamicGreen, GColorIslamicGreen, GColorBrightGreen };
   time_t today = st->now - 4 * 3600; // Anki's day begins then
   int row = localtime(&today)->tm_wday;
@@ -28,7 +29,7 @@ void heatmap_draw(GContext *ctx, const State *st, const Study *s) {
     if (!ago) {
       graphics_context_set_stroke_color(ctx, GColorWhite);
       graphics_context_set_stroke_width(ctx, 1);
-      graphics_draw_rect(ctx, GRect(x - 8, y - 8, 17, 17));
+      graphics_draw_rect(ctx, GRect(x - FRAME, y - FRAME, 2 * FRAME + 1, 2 * FRAME + 1));
     }
   }
 

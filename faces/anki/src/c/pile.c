@@ -1,7 +1,7 @@
 #include "styles.h"
 
 // The stack: the time stands on the pile of what's due, a card each in its deck's colour, and comes down as they're done. As the wrist
-// is raised the top one slides on.
+// is raised the top one slides on. With none left it's in the middle, over a tick.
 #define TABLE 230           // px down
 #define LABEL 242
 #define TALLEST 114
@@ -10,6 +10,7 @@
 #define WIDE 128
 #define SLANT 4             // px that one may lie to a side
 #define SLIDE 170           // px
+#define CLEAR 116           // px down, the time with none left
 
 static void slab(GContext *ctx, int x, int32_t bottom, int32_t thick, GColor color) {
   int32_t left = (x - WIDE / 2) * PX, top = bottom - thick + PX;
@@ -39,8 +40,10 @@ void pile_draw(GContext *ctx, const State *st, const Study *s) {
   Font f = text_fit(label, sizeof(label), F_GOTHIC_18B, text_room(LABEL, F_GOTHIC_18B, SCREEN_R));
   text_draw(ctx, label, f, 130, LABEL, CENTER, GColorWhite);
 
-  int y = TABLE - n * thick / PX - 27;
-  clock_draw(ctx, st, F_LECO_42, y);
+  int y = n ? TABLE - n * thick / PX - 27 : CLEAR;
+  clock_draw(ctx, st, n ? F_LECO_42 : F_LECO_60, y);
+  if (!n && !s->old) check_draw(ctx, 130, CLEAR + 52, GColorCyan);
+  if (!n) y -= 10; // the time is larger
   top_draw(ctx, st, OPT_SPOT_1, y - 32);
   spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, y - 53, CENTER, text_room(y - 53, F_GOTHIC_18, SCREEN_R), GColorLightGray);
 }
