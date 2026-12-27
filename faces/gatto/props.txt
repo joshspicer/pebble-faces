@@ -73,7 +73,7 @@ prop poltrona = la poltrona : casa
   box -34 0 -28 6 dark
   box 28 0 34 6 dark
   at su 0 23 74 sit loaf sleep
-  at dietro 0 38 90 sit
+  at dietro 0 46 90 sit
 prop letto = il letto : casa notte
   box -76 0 -69 58 wood
   box 69 0 76 34 wood
@@ -83,7 +83,6 @@ prop letto = il letto : casa notte
   oval -52 38 13 5 0 grey
   box -20 22 69 35 red
   at su 24 35 78 sleep loaf sit
-  at sotto 4 0 34 sleep
 prop scatola = la scatola : casa
   poly -38 38 -54 48 -48 52 -32 38 wood
   poly 38 38 54 48 48 52 32 38 wood
@@ -91,7 +90,6 @@ prop scatola = la scatola : casa
   box -38 0 38 38 wood
   box -5 0 5 38 amber
   at in 0 10 95 sit
-  at dietro 0 18 95 sit
 prop pianta = la pianta : casa
   poly 0 22 -20 40 -32 44 -18 26 green
   poly 0 22 20 40 32 44 18 26 dgreen
@@ -100,7 +98,7 @@ prop pianta = la pianta : casa
   poly 0 20 -5 44 0 62 5 44 green
   poly -15 24 15 24 11 0 -11 0 wood
   at accanto -46 0 90 sit sleep
-  at dietro 0 14 95 sit
+  at dietro 0 27 92 sit
 prop vasi = i vasi : casa
   poly -52 22 -72 40 -80 42 -66 26 green
   poly -52 22 -32 40 -26 42 -38 26 dgreen
@@ -140,7 +138,6 @@ prop vasca = la vasca : casa
   box -40 0 -32 6 dgrey
   box 32 0 40 6 dgrey
   at in -6 14 92 sit
-  at dietro -6 24 92 sit
 prop armadio = l’armadio : casa
   box -42 50 42 56 wood
   box -38 4 38 50 wood
@@ -183,7 +180,7 @@ prop cesto = il cesto : casa
   line 2 20 24 16 0 wood
   line 5 -40 24 40 24 wood
   at in 0 8 85 sit
-  at in 0 18 78 sleep
+  at in 0 26 78 sleep
   at accanto -60 0 85 sit
 prop tappeto = il tappeto : casa
   poly -70 0 70 0 56 14 -56 14 red
@@ -243,7 +240,7 @@ prop pianoforte = il pianoforte : casa concerto
   line 1.5 -16 51 16 51 dgrey
   line 1.5 -16 46 16 46 dgrey
   at su 6 66 56 sit sleep loaf
-  at sotto 0 0 48 sleep loaf
+  at sotto 0 0 62 sleep loaf
 prop scala = la scala : casa
   line 5 -26 0 0 88 wood
   line 5 26 0 0 88 wood
@@ -282,14 +279,14 @@ prop scrivania = la scrivania : casa ufficio studio
   at su -26 48 74 sit loaf sleep
   at sotto -20 0 62 sit loaf
 prop aspirapolvere = l’aspirapolvere : pulizie
-  oval -20 14 22 13 0 red
-  oval -30 5 6 6 0 black
-  oval -8 5 6 6 0 black
-  line 4 -14 24 10 50 34 30 44 66 dgrey
-  line 4 44 66 34 6 dgrey
-  box 22 0 50 6 dgrey
-  at su -18 26 66 sit
-  at dietro -18 16 90 sit
+  line 5 -8 22 6 40 20 56 34 64 46 60 black
+  line 5 44 62 62 8 grey
+  oval -28 17 30 15 0 red
+  box -44 23 -14 26 white
+  oval -46 7 7 7 0 black
+  oval -10 7 7 7 0 black
+  box 46 0 78 8 red
+  at su -30 31 66 sit
 prop radio = la radio : casa concerto
   line 2 24 38 40 78 dgrey
   box -36 0 36 40 red
@@ -322,7 +319,7 @@ prop albero = l’albero : fuori
   oval 0 80 24 14 0 green
   at su 28 48 56 sit loaf
   at sotto -30 0 72 open sit sleep
-  at dietro 0 0 90 sit
+  at dietro -18 0 90 sit
   at accanto -44 0 88 sit
 prop tetto = il tetto : fuori notte
   box -58 0 58 14 cream
@@ -339,7 +336,6 @@ prop panchina = la panchina : fuori
   box -50 0 -45 46 dgrey
   box 45 0 50 46 dgrey
   at su 6 26 82 sit loaf sleep
-  at sotto 0 0 46 sleep loaf
   at dietro 0 12 92 open sit
   at accanto -82 0 80 sit
 prop muro = il muro : fuori
@@ -371,7 +367,7 @@ prop macchina = la macchina : fuori viaggio
   oval 38 11 12 12 0 black
   oval 38 11 5 5 0 grey
   oval -67 26 3 4 0 yellow
-  at in 12 23 44 sit
+  at in 12 23 44 far sit
   at su 0 54 74 sit loaf sleep
   at dietro 0 24 92 sit
 prop bicicletta = la bicicletta : fuori palestra
@@ -387,7 +383,7 @@ prop bicicletta = la bicicletta : fuori palestra
   line 3 22 46 20 60 30 62 dgrey
   oval 0 20 4 4 0 dgrey
   at accanto -78 0 80 sit
-  at dietro 0 6 92 open sit
+  at dietro 0 2 84 open sit
 prop barca = la barca : fuori spiaggia
   line 4 0 24 0 92 wood
   poly 4 34 4 90 46 36 white
@@ -431,7 +427,6 @@ prop cespuglio = il cespuglio : fuori
   oval 16 22 2.5 2.5 0 pink
   oval 34 16 2.5 2.5 0 pink
   at in 0 16 85 sit
-  at dietro 0 18 95 sit
   at accanto -74 0 80 sit
 prop staccionata = la staccionata : fuori
   line 5 -72 14 72 14 wood
@@ -507,7 +502,7 @@ prop pupazzo = il pupazzo : neve
   line 2.5 -22 32 -40 46 wood
   line 2.5 22 32 40 44 wood
   at accanto -64 0 88 sit
-  at dietro -6 6 90 sit
+  at dietro -43 0 88 sit
 prop natale = l’albero : natale
   box -5 0 5 12 wood
   poly -40 10 40 10 0 46 dgreen
@@ -522,7 +517,7 @@ prop natale = l’albero : natale
   oval 0 56 4 4 0 amber
   at sotto -40 0 70 sleep loaf
   at accanto -62 0 88 sit
-  at dietro -14 2 88 sit
+  at dietro -42 0 86 sit
 prop regali = i regali : natale festa
   box -72 0 -30 34 red
   box -54 0 -48 34 yellow
@@ -537,7 +532,7 @@ prop ombrellone = l’ombrellone : caldo spiaggia
   oval 40 2 38 4 0 amber
   poly -52 58 -40 78 -20 90 4 94 28 90 48 78 60 58 red
   poly -28 58 -20 78 4 94 4 58 white
-  poly 32 58 28 78 4 94 60 58 48 78 28 90 white
+  poly 32 58 4 94 28 90 48 78 60 58 white
   at sotto -24 2 78 open sit sleep loaf
 prop ombrello = l’ombrello : pioggia
   line 3 6 18 6 88 black
@@ -573,8 +568,8 @@ prop mongolfiera = la mongolfiera : sorpresa
   line 1.5 20 54 11 32 wood
   front
   box -14 14 14 32 wood
-  line 2 -14 23 14 23 cream
-  at su 2 26 34 sit = in mongolfiera
+  line 2 -14 23 14 23 dark
+  at su 2 27 40 far sit = in mongolfiera
 prop luna = la luna : sorpresa
   box -80 0 80 68 navy
   oval -66 50 1.5 1.5 0 white
@@ -596,7 +591,7 @@ prop razzo = il razzo : sorpresa
   poly 16 14 30 0 30 14 16 32 red
   poly -9 14 9 14 0 0 amber
   at accanto -62 0 90 sit
-  at dietro 0 10 90 sit
+  at dietro -32 0 88 sit
 prop torre = la torre : sorpresa
   poly 0 0 30 0 44 92 16 92 white
   line 2 0 0 16 92 44 92 30 0 dgrey
@@ -611,7 +606,7 @@ prop torre = la torre : sorpresa
   oval 25 40 2 5 0 dgrey
   oval 18 56 2 5 0 dgrey
   oval 28 56 2 5 0 dgrey
-  at davanti -30 0 82 sit loaf
+  at davanti -2 0 74 sit loaf
 prop dinosauro = il dinosauro : sorpresa
   poly -72 6 -40 26 -14 40 14 40 28 30 34 12 26 0 14 0 12 14 -6 14 -8 0 -20 0 -22 14 -44 14 green
   poly 14 38 32 66 34 78 30 86 42 92 58 86 58 78 44 74 42 58 30 30 green
@@ -636,7 +631,6 @@ prop aereo = l’aereo : volo
   oval 4 6 6 6 0 black
   box -38 48 26 53 red
   at su -6 53 66 sit loaf
-  at sotto 26 0 30 open sleep
   at dietro 0 24 88 sit
 prop bagaglio = la valigia : viaggio volo
   line 4 -12 40 -12 50 12 50 12 40 dark
@@ -671,14 +665,19 @@ prop mappa = la mappa : volo viaggio
   box 38 0 43 14 wood
   at davanti -16 0 74 sit loaf
 prop ala = l’ala : volo
-  poly -38 80 86 90 86 97 -38 88 red
-  line 3 -30 82 -4 34 dgrey
-  poly -80 20 -30 26 4 36 4 56 -80 56 white
-  line 1.6 -80 20 -30 26 4 36 4 56 -80 56 dgrey
-  line 3 -80 34 2 44 red
-  line 3 -26 28 -26 10 dgrey
-  oval -26 9 9 9 0 black
-  at sotto 40 0 82 open sit loaf sleep
+  line 3 -48 24 -52 9 dgrey
+  line 3 -4 28 -4 9 dgrey
+  poly -130 26 -70 20 -8 20 8 27 10 36 -4 45 -24 48 -130 48 white
+  line 1.6 -130 26 -70 20 -8 20 8 27 10 36 -4 45 -24 48 -130 48 dgrey
+  poly -80 48 -70 65 -38 67 -22 48 sky
+  line 2 -80 48 -70 65 -38 67 -22 48 -80 48 dgrey
+  line 3 -130 36 9 33 red
+  line 3 -44 30 34 74 dgrey
+  poly -84 63 86 77 86 84 -84 70 red
+  line 4 14 15 14 50 black
+  oval -52 9 9 9 0 black
+  oval -4 8 8 8 0 black
+  at sotto 46 0 82 open sit loaf sleep
 prop nuvole = le nuvole : volo
   oval -60 60 16 9 0 sky
   oval -46 64 14 10 0 sky
@@ -712,7 +711,7 @@ prop cielo = il volo : volo
   front
   poly -14 48 26 48 32 55 -20 59 white
   box -30 73 36 78 red
-  at in 4 54 34 open sit = in volo
+  at in 4 54 34 open far sit = in volo
 prop treno = il treno : treno viaggio
   box -80 14 72 66 red
   oval 70 34 14 21 0 red
@@ -729,7 +728,7 @@ prop treno = il treno : treno viaggio
   front
   box -34 30 26 47 red
   box -34 44 26 48 cream
-  at su -2 36 48 sit
+  at in -2 36 48 open far sit = sul treno
 prop binario = il binario : treno
   box -80 0 80 14 grey
   box -80 11 80 14 dgrey
@@ -746,12 +745,17 @@ prop dentista = il dentista : dentista
   box -26 0 -12 4 dgrey
   at da -20 14 76 sit loaf
 prop spazzolino = lo spazzolino : dentista bagno
-  poly 20 0 28 0 34 58 28 60 blue
-  box 24 58 40 82 blue
-  box 10 60 26 80 white
-  line 2 10 60 10 80 dgrey
-  line 2 15 60 15 80 grey
-  line 2 20 60 20 80 grey
+  line 7 20 8 38 62 blue
+  line 4 38 62 41 74 blue
+  line 9 41 74 47 95 blue
+  poly 25 76 35 73 42 96 32 99 grey
+  poly 27 77.5 34.5 75.3 40.5 94.5 33 96.7 white
+  poly 28 81 35.5 78.8 36.8 83 29.3 85.2 mint
+  poly 30.6 89.5 38.1 87.3 39.4 91.5 31.9 93.7 mint
+  poly 2 0 34 0 38 40 -2 40 blue
+  poly 4 2 32 2 35.6 38 0.4 38 sky
+  poly 4 2 32 2 34 22 2 22 white
+  line 7 17.5 4 29 36 blue
   at accanto -26 0 90 sit
 prop medico = il medico : medico
   box -62 22 40 32 green
@@ -787,12 +791,12 @@ prop trasportino = il trasportino : veterinario viaggio
   box -42 30 42 56 blue
   oval 0 54 42 8 0 blue
   box -42 0 42 30 navy
-  oval 4 28 24 22 0 amber
+  oval 4 28 24 22 0 white
   front
   line 1.6 -12 11 -12 45 dgrey
   line 1.6 4 6 4 50 dgrey
   line 1.6 20 11 20 45 dgrey
-  at in 4 8 52 loaf = nel trasportino
+  at in 1 8 58 loaf = nel trasportino
 prop palestra = i pesi : palestra
   line 4 -44 14 44 14 dgrey
   oval -46 14 7 14 0 black
@@ -800,14 +804,15 @@ prop palestra = i pesi : palestra
   oval 46 14 7 14 0 black
   oval 56 14 5 11 0 dgrey
   at tra 0 2 82 sit
-  at dietro 0 6 92 open sit
 prop panca = la panca : palestra
   box -40 26 40 34 red
   box -34 0 -28 26 dgrey
   box 28 0 34 26 dgrey
-  oval 66 10 8 10 0 black
-  oval 78 10 6 8 0 black
-  line 4 60 10 84 10 dgrey
+  line 4 58 10 90 10 dgrey
+  box 60 0 65 20 black
+  box 66 3 69 17 black
+  box 79 3 82 17 black
+  box 83 0 88 20 black
   at su -4 34 82 sleep loaf sit
 prop piscina = la piscina : piscina
   line 4 52 20 52 56 60 62 68 56 dgrey
@@ -865,12 +870,12 @@ prop pizza = la pizza : cena
   oval 10 30 5 2.5 -40 green
   oval -12 34 5 2.5 60 green
   at davanti -40 0 78 sit loaf
-  at dietro 0 28 92 sit
+  at dietro 0 41 90 sit
 prop pentola = la pentola : cucina cena
   oval -44 26 8 5 0 dgrey
   oval 44 26 8 5 0 dgrey
-  line 3 -12 64 -16 72 -10 80 -14 88 grey
-  line 3 12 62 8 70 14 78 10 86 grey
+  line 3 -24 50 -28 58 -22 66 -26 74 grey
+  line 3 24 50 20 58 26 66 22 74 grey
   front
   box -38 0 38 38 dgrey
   oval 0 38 38 6 0 grey
@@ -891,15 +896,15 @@ prop spaghetti = gli spaghetti : cena
 prop tazza = la tazza : caffe colazione
   oval 32 22 14 13 0 red
   oval 32 22 8 7 0 paper
-  line 3 -10 52 -14 60 -8 68 -12 76 grey
-  line 3 8 52 4 60 10 68 6 76 grey
+  line 3 -22 50 -26 58 -20 66 -24 74 grey
+  line 3 22 50 18 58 24 66 20 74 grey
   front
   poly -32 42 32 42 26 4 -26 4 red
   box -26 0 26 6 red
   oval 0 42 32 6 0 dark
-  at in -2 24 62 sit
+  at in -2 31 70 sit
   at accanto -62 0 88 sit
-  at dietro -4 14 95 sit
+  at dietro -42 0 88 sit
 prop caffettiera = la moka : caffe colazione cucina
   poly -22 0 22 0 16 28 -16 28 dgrey
   poly -16 28 16 28 22 60 -22 60 grey
@@ -908,7 +913,7 @@ prop caffettiera = la moka : caffe colazione cucina
   line 5 20 56 36 54 32 30 black
   poly -22 60 -32 58 -20 44 grey
   at accanto -56 0 90 sit
-  at dietro 0 14 92 sit
+  at dietro -35 0 88 sit
 prop cornetto = il cornetto : colazione
   oval 0 14 30 14 0 amber
   oval -30 9 14 8 30 amber
@@ -941,14 +946,17 @@ prop computer = il computer : ufficio riunione studio
   box -24 6 24 11 dgrey
   box -52 0 -4 5 black
   at davanti 20 0 62 loaf
-  at dietro 0 40 86 sit
+  at dietro 0 51 86 sit
 prop libri = i libri : scuola studio
   box -34 0 34 14 red
-  box -30 3 34 11 cream
-  box -30 14 30 27 navy
-  box -26 17 30 24 cream
+  box -26 3 36 11 white
+  line 1 -26 7 36 7 grey
+  box -30 14 32 27 navy
+  box -22 17 34 24 white
+  line 1 -22 20.5 34 20.5 grey
   box -34 27 28 40 green
-  box -30 30 28 37 cream
+  box -26 30 30 37 white
+  line 1 -26 33.5 30 33.5 grey
   at su 0 40 78 sit sleep loaf
   at accanto -62 0 88 sit
   at dietro 0 12 95 sit
@@ -960,7 +968,7 @@ prop zaino = lo zaino : scuola viaggio
   box -20 24 20 27 yellow
   line 4 -8 66 0 74 8 66 navy
   at accanto -56 0 90 sit
-  at dietro 0 22 95 sit
+  at dietro -40 0 88 sit
 prop riunione = la riunione : riunione
   box -70 28 70 36 wood
   box -6 0 6 28 wood
@@ -1000,7 +1008,7 @@ prop popcorn = i popcorn : cinema
   poly -14 44 -6 44 -5 0 -11 0 white
   poly 6 44 14 44 11 0 5 0 white
   at accanto -52 0 90 sit
-  at dietro 0 22 92 sit
+  at dietro -36 0 88 sit
 prop chitarra = la chitarra : concerto
   line 6 14 34 40 84 wood
   line 9 38 80 44 92 dark
@@ -1009,7 +1017,7 @@ prop chitarra = la chitarra : concerto
   oval 0 26 8 8 0 dark
   line 1.5 -8 12 40 84 cream
   at accanto -56 0 88 sit
-  at dietro -10 8 90 sit
+  at dietro -20 8 90 sit
 prop concerto = il concerto : concerto
   box -80 0 80 14 dark
   poly -66 70 -54 70 -20 14 -62 14 yellow
@@ -1037,7 +1045,7 @@ prop torta = la torta : festa
   oval 0.5 62 2.5 4 0 orange
   oval 12.5 62 2.5 4 0 orange
   at accanto -72 0 82 sit
-  at dietro 0 24 92 sit
+  at dietro -42 4 92 sit
 prop palloncini = i palloncini : festa
   line 1.4 -56 48 -50 0 dgrey
   line 1.4 -28 60 -44 0 dgrey
@@ -1088,7 +1096,7 @@ prop spesa = la spesa : spesa
   poly -30 46 30 46 26 0 -26 0 wood
   poly -30 46 -22 52 -14 46 -6 52 2 46 10 52 18 46 24 52 30 46 wood
   at accanto -58 0 90 sit
-  at dietro 0 18 92 sit
+  at dietro -38 0 88 sit
 prop spiaggia = la spiaggia : spiaggia
   box -84 0 84 8 amber
   box -84 8 84 26 sea

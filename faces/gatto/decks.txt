@@ -5,7 +5,7 @@
 volo.prima: borsa bagaglio mappa.davanti
 volo.poco: mappa.davanti aereo.dietro ala.sotto borsa.accanto
 volo.durante: aereo.su cielo nuvole
-volo.dopo: aereo.sotto ala.sotto +riposo
+volo.dopo: aereo.su ala.sotto +riposo
 dentista.prima: spazzolino specchio.davanti
 dentista.poco: spazzolino dentista.da
 dentista.durante: dentista.da spazzolino
@@ -14,7 +14,7 @@ medico.prima: cerotto orologio.accanto
 medico.poco: cerotto medico.da
 medico.durante: medico.da cerotto
 medico.dopo: cerotto +riposo
-veterinario.prima: divano.dietro letto.sotto scatola.in armadio.dietro
+veterinario.prima: divano.dietro scatola.in armadio.dietro
 veterinario.poco: trasportino
 veterinario.durante: veterinario.da trasportino.in
 veterinario.dopo: trasportino +riposo
@@ -97,12 +97,12 @@ pulizie.dopo: lavatrice.su +riposo
 riposo: divano.su.sleep letto.su.sleep cuscino.su.sleep poltrona.su.sleep tappeto.su.sleep cesto.in.sleep
 pioggia: ombrello pozzanghera finestra
 neve: pupazzo slitta finestra
-freddo: camino divano.su.sleep letto.su letto.sotto
+freddo: camino divano.su.sleep letto.su
 caldo: ombrellone fontana vasca.in frigo.davanti
 primavera: fiori
 autunno: foglie zucca
 natale: natale regali
-notte: letto.su.sleep cuscino.su.sleep lampada.sotto.sleep divano.su.sleep tetto lampione cesto.in.sleep poltrona.su.sleep sedia.su.sleep armadio.su.sleep libreria.su.sleep lavatrice.su.sleep pianoforte.sotto.sleep scrivania.su.sleep camino.davanti.sleep panchina.sotto.sleep muro.su.sleep tappeto.su.sleep scatola.in letto.sotto.sleep tavolo.su.sleep radio.su.sleep pianta.accanto.sleep
+notte: letto.su.sleep cuscino.su.sleep lampada.sotto.sleep divano.su.sleep tetto lampione cesto.in.sleep poltrona.su.sleep sedia.su.sleep armadio.su.sleep libreria.su.sleep lavatrice.su.sleep pianoforte.sotto.sleep scrivania.su.sleep camino.davanti.sleep panchina.su.sleep muro.su.sleep tappeto.su.sleep scatola.in tavolo.su.sleep radio.su.sleep pianta.accanto.sleep
 mattina: finestra +colazione.durante
 casa: #casa
 fuori: #fuori -fiori -foglie
