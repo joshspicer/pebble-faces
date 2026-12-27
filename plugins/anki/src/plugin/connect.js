@@ -1,14 +1,14 @@
 // Anki on a computer, by its AnkiConnect add-on (git.sr.ht/~foosoft/anki-connect): the only file that knows it. Anything else that can
 // `read` and `grade` the same way could take its place.
-var words = require('./words');
+var GRADES = require('./schedule').GRADES, words = require('./words');
 
 var VERSION = 6;
-var CARDS = 30;        // to have ready
+var CARDS = 100;       // to have ready, for when Anki's out of reach
 var KNOWN_DAYS = 21;   // what Anki's own statistics call mature
 var DAYS = 91;         // of reviews
 var NEW_DAY = 4;       // o'clock, as Anki comes set
 var LEARNING = 1;      // Anki's queue of cards due again in minutes
-var EASE = { again: 1, hard: 2, good: 3, easy: 4 };
+var OWN = 'gradeCards'; // what our add-on adds (plugins/anki/addon)
 
 function top(deck) { return deck.split('::')[0]; }
 function unique(list) { return list.filter(function (x, i) { return list.indexOf(x) === i; }); }
@@ -27,6 +27,11 @@ function daily(byDay, now) {
     out.push(count[date(d)] || 0);
   }
   return out;
+}
+
+// A card to type the answer to has a mark for where.
+function typed(html, fields) {
+  return html.replace(/\[\[type:(?:[^\]]*:)?([^\]:]+)\]\]/g, function (all, name) { return fields && fields[name] ? fields[name].value : ''; });
 }
 
 // One from each in turn, so no deck waits for another to be done.
@@ -67,10 +72,10 @@ function open(post, key) {
     if (!ids.length) return Promise.resolve([]);
     return ask('cardsInfo', { cards: ids }).then(function (list) {
       return list.map(function (c, i) { return [c, i]; }).sort(function (a, b) { return wait(a[0]) - wait(b[0]) || a[1] - b[1]; }).map(function (pair) {
-        var c = pair[0], s = c.question && notes.indexOf(c.note) < 0 ? words.sides(c.question, c.answer) : null;
+        var c = pair[0], s = c.question && notes.indexOf(c.note) < 0 ? words.sides(typed(c.question), typed(c.answer, c.fields)) : null;
         if (!s) return null;
         notes.push(c.note); // its other cards wait, or one would give the next away
-        return { id: String(c.cardId), front: s.front, back: s.back, deck: top(c.deckName), reviews: c.reps };
+        return { id: String(c.cardId), front: s.front, back: s.back, deck: top(c.deckName), reviews: c.reps, wait: wait(c) };
       }).filter(Boolean);
     });
   }
@@ -105,14 +110,31 @@ function open(post, key) {
     });
   }
 
-  // Gives a card its grade, unless it's had another review since it was read. Resolves to whether it did.
-  function grade(g) {
+  // Whether Anki has our add-on.
+  function helped() { return ask(OWN, { grades: [] }).then(function () { return true; }, function (e) { if (/unsupported/.test(e.message)) return false; throw e; }); }
+
+  // Without it, a card is graded as if just now, and not at all if it's had another review since it was read.
+  function plain(g) {
     return ask('cardsInfo', { cards: [Number(g.card)] }).then(function (list) {
-      if (!list[0] || list[0].reps !== g.reviews) return false;
-      return ask('answerCards', { answers: [{ cardId: Number(g.card), ease: EASE[g.rating] }] }).then(function (done) { return done[0]; });
+      if (!list[0] || list[0].reps !== g.reviews) return 'changed';
+      return ask('answerCards', { answers: [{ cardId: Number(g.card), ease: GRADES[g.rating] }] }).then(function () { return 'graded'; });
     });
   }
-  return { read: read, grade: grade };
+
+  // Gives cards their grades, the oldest first, and resolves to what became of each: 'graded'; 'logged', in its history only, as a later
+  // review decides; 'had', if it came before; 'changed'; or 'gone', if there's no such card.
+  function grade(list) {
+    return helped().then(function (yes) {
+      if (yes) return ask(OWN, { grades: list.map(function (g) { return { card: g.card, ease: GRADES[g.rating], at: g.at, took: g.took }; }) });
+      return list.reduce(function (before, g) {
+        return before.then(function (done) { return plain(g).then(function (one) { return done.concat(one); }); });
+      }, Promise.resolve([]));
+    });
+  }
+
+  // Has Anki sync with AnkiWeb, if it's signed in. Resolves once it has.
+  function sync() { return ask('sync'); }
+  return { read: read, grade: grade, helped: helped, sync: sync };
 }
 
-module.exports = { open: open, EASE: EASE, daily: daily };
+module.exports = { open: open, daily: daily };

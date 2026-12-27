@@ -1,8 +1,10 @@
-// The review app's phone side: the cards the plugin beside it (src/plugin) has from Anki to the watch, and the watch's grades back to it.
+// The review app's phone side: the cards the plugin beside it (src/plugin) has to the watch, and the watch's grades back to it.
 var cards = require('./core/cards');
 var phone = require('./core/phone');
 
 var PLUGIN = '8c6b61c0-a5e3-4c59-b888-1704f0060279'; // this app's own, package.json
+
+localStorage.setItem('opened', Date.now()); // the plugin has the same localStorage: it looks for news from Anki
 
 phone.run({
   name: 'Cards for Anki',
@@ -21,7 +23,7 @@ Pebble.addEventListener('appmessage', function (e) {
   var g = e.payload;
   if (!g || !g.GRADE) return;
   before = before.then(function () {
-    return Pebble.invokeAction({ plugin: PLUGIN, action: cards.GRADE, args: { card: g.CARD, reviews: g.REVIEWS, rating: g.GRADE } });
+    return Pebble.invokeAction({ plugin: PLUGIN, action: cards.GRADE, args: { card: g.CARD, reviews: g.REVIEWS, rating: g.GRADE, at: g.AT, took: g.TOOK } });
   }).then(function (r) {
     console.log(g.GRADE + ': ' + (r.ok ? r.text : r.code));
     if (r.ok) Pebble.sendAppMessage({ CARD: g.CARD, REVIEWS: g.REVIEWS });

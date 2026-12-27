@@ -20,6 +20,18 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `plugins/<plugin>/`: data any face or app can read, not only these ([Pebble plugins](https://developer.repebble.com/guides/plugins/)).
   `src/plugin/index.js` answers for it; `tools/plugin.js` makes the one script and settings page a plugin is. `plugins/anki/` is also an
   app on the watch, to review the cards it serves (`core/js/cards.js` is their shape). It isn't in the store yet.
+- `plugins/anki/src/plugin/` has the cards from one of two places, and who asks can't tell which. With a deck imported to the phone,
+  `package.js` reads the `.apkg` file (`zip.js`, `fzstd.js`, `sqlite.js`, `template.js`), `store.js` keeps it and `phone.js` studies it,
+  each card next when Anki's own scheduler would have it (`schedule.js`, `fsrs.js`). With Anki on a computer, `anki.js` has Anki sync,
+  gives it the grades and reads what's due, through [AnkiConnect](https://git.sr.ht/~foosoft/anki-connect) (`connect.js`). What was studied on the
+  phone before goes to Anki too, each review once and at its own time.
+- `plugins/anki/addon/` is a small add-on for Anki, to copy into its add-ons folder (Tools, Add-ons, View Files) as `cards_for_anki`.
+  With it, a grade given away from the computer counts from when it was given; without it, from when it arrives.
+- `tests/deck.test.js` compares the plugin with Anki: `tests/decks/make.py` has Anki make the packages, and say what's in them and what it
+  does with hundreds of answers.
+
+  ![A question](plugins/anki/screenshots/gabbro_1.png) ![Its answer](plugins/anki/screenshots/gabbro_2.png)
+  ![Easy and Hard](plugins/anki/screenshots/gabbro_3.png) ![Done](plugins/anki/screenshots/gabbro_4.png)
 - `core/js/airport.js` is an airport's weather: its report, the worst of each hour of its forecast, and the reports near it. A face
   runs it itself, or reads the same from `plugins/airport/` if the wearer has that (`core/js/source.js` is how it looks on the way);
   the airport and the limits in the face's own settings come first.

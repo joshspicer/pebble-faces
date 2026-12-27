@@ -29,16 +29,33 @@
       "LARGE",
       "CARD",
       "REVIEWS",
-      "GRADE"
+      "GRADE",
+      "AT",
+      "TOOK"
     ],
     "resources": {
       "media": []
     },
     "usesPermissions": [
       {
+        "name": "ReadFiles",
+        "required": false,
+        "reason": "To read the deck you pick"
+      },
+      {
         "name": "LocalNetwork",
-        "required": true,
-        "reason": "To get your cards from Anki on your computer, and send it your grades"
+        "required": false,
+        "reason": "To get your cards from Anki on your computer, if you choose that, and send it your grades"
+      },
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "ts.net"
+          ]
+        },
+        "required": false,
+        "reason": "To reach your computer by its Tailscale name, if you use that"
       },
       {
         "name": "ReadCards",
@@ -60,7 +77,7 @@
       }
     ],
     "plugin": {
-      "description": "Flashcards due in Anki, how many are due in each deck, and how studying is going; and a way to grade a card.",
+      "description": "Flashcards from an Anki deck or from Anki itself: those due, how many are due in each deck, and how studying is going; and a way to grade a card.",
       "script": "plugin.js",
       "definesPermissions": [
         {
@@ -193,6 +210,14 @@
                   "good",
                   "easy"
                 ]
+              },
+              "at": {
+                "type": "number",
+                "description": "When it was graded, in seconds since 1970, if not just now"
+              },
+              "took": {
+                "type": "number",
+                "description": "How long that took, in milliseconds"
               }
             },
             "required": [

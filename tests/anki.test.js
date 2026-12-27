@@ -26,9 +26,9 @@ function run(what, message) {
   }).then(function (r) { console.log = log; return r; });
 }
 function read(item) { return run('source', { category: 'flashcards', item: item }).then(function (d) { return d.error ? d : cards.read(item, d.instances); }); }
-function grade(c, rating) { return run('action', { action: 'grade', args: { card: c.id, reviews: c.reviews, rating: rating } }); }
+function grade(c, rating, at) { return run('action', { action: 'grade', args: { card: c.id, reviews: c.reviews, rating: rating, at: at, took: 3000 } }); }
 function later() { var all = JSON.parse(kept.kept); all.at -= 3600; kept.kept = JSON.stringify(all); } // what it has is an hour old
-function begin(options, saved) { there = stand(options); kept = { settings: JSON.stringify(saved || { address: 'mac.local' }) }; secret = {}; asked = []; }
+function begin(options, saved) { there = stand(options); kept = { settings: JSON.stringify(Object.assign({ from: 'anki' }, saved || { address: 'mac.local' })) }; secret = {}; asked = []; }
 
 test('a card\'s words, without its HTML', function () {
   assert.deepStrictEqual(words.sides('<style>.card {}</style>cavarsela', '<style>.card {}</style>cavarsela\n\n<hr id=answer>\n\nto get by<br><i>Me la cavo.</i>'), { front: 'cavarsela', back: 'to get by\nMe la cavo.' });
@@ -83,7 +83,7 @@ test('out of reach, it\'s kept, and counted; back in reach it goes, once', funct
     assert.deepStrictEqual([/^Saved/.test(r.text), asked], [true, []], 'the next one doesn\'t wait for an answer again');
     later();
     return read('progress'); }).then(function (p) {
-    assert.deepStrictEqual([p.today, p.due, there.graded.length, p.problem], [1, 12, 0, 'No answer from mac.local']);
+    assert.deepStrictEqual([p.today, p.due, there.graded.length, p.problem], [1, 13, 0, 'No answer from mac.local'], 'one that wasn\'t known is still to do');
     there.close(false);
     return read('card');
   }).then(function () {
@@ -121,17 +121,22 @@ test('nothing set up, the wrong key, Anki closed: it says which', function () {
     return read('card');
   }).then(function (l) {
     assert.deepStrictEqual(l, []);
-    return run('config', { save: { address: ' HTTP://Mac.local/ ', key: 'wrong' } });
+    return run('config', { save: { from: 'anki', address: ' HTTP://Mac.local/ ', key: 'wrong' } });
   }).then(function (now) {
-    var s = now.sections[0].settings;
+    var s = now.sections[2].settings;
     assert.deepStrictEqual([now.values.address, now.values.key, s[0].note.text, s[1].placeholder], ['mac.local', '', 'Anki wants a different password', 'Saved']);
-    return run('config', { save: { address: 'mac.local', key: 'right' } });
+    return run('config', { save: { from: 'anki', address: 'mac.local', key: 'right' } });
   }).then(function (now) {
-    assert.deepStrictEqual([now.sections[0].settings[0].note.text, now.sections[1].settings[0].options.length], ['Connected: 13 due', 2]);
+    assert.deepStrictEqual([now.sections[2].settings[0].note.text, now.sections[3].settings[0].options.length], ['Connected: 13 due', 2]);
     assert.ok(JSON.stringify(now).indexOf('right') < 0 && JSON.stringify(kept).indexOf('right') < 0, 'the key only goes in secureStorage');
     there.close(true);
-    return run('config', { save: { address: 'mac.local', key: '' } });
-  }).then(function (now) { assert.strictEqual(now.sections[0].settings[0].note.text, 'No answer from mac.local'); });
+    return run('config', { save: { from: 'anki', address: 'mac.local', key: '' } });
+  }).then(function (now) { assert.strictEqual(now.sections[2].settings[0].note.text, 'No answer from mac.local'); });
+});
+test('what the watch can\'t show doesn\'t reach it', function () {
+  function line(front, back) { return Buffer.from(cards.encode([{ id: '1', reviews: 0, deck: 'A', front: front, back: back }], ['A']).bytes.slice(4)).toString().trim().split('\t').slice(3); }
+  assert.deepStrictEqual(line('ciao 😀 bella 👩‍🚀', '😀'), ['ciao bella', '😀'], 'an emoji, unless it\'s all there is');
+  assert.deepStrictEqual(line('precipitevolissimevolmente', 'https://example.com/a-very-long/address'), ['precipitevolissimevolmente', 'https://example.com/a- very-long/ address']);
 });
 test('it says no to what it doesn\'t know', function () {
   begin();

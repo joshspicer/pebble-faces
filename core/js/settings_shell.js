@@ -14,7 +14,7 @@ var STYLE = [
   'font:inherit;text-align:left}.group>.row:first-child,.group>:first-child>.row:first-child{border-top:0}',
   '.row .text{flex:1;min-width:0}.row .sub{color:var(--muted);font-size:13px;margin-top:2px}',
   '.check{width:22px;color:var(--accent);font-weight:700;text-align:center}.label{padding:12px 14px 4px;font-weight:600}',
-  '.about{color:var(--muted);font-size:13px;margin:0 4px 8px;white-space:pre-line}',
+  '.press .text>div:first-child{color:var(--accent)}.about{color:var(--muted);font-size:13px;margin:0 4px 8px;white-space:pre-line}',
   '.warn{color:#ff9f0a;font-size:13px;margin-top:2px}.note{color:#30d158;font-size:13px;margin-top:2px}',
   'input[type=checkbox]{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;margin:0;',
   'background:var(--line);position:relative;flex:none;transition:background .2s}',

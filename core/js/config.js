@@ -1,6 +1,6 @@
 // A face's settings: `sections` as the settings page draws them (settings_page.js), kept in localStorage on the phone.
-// Each setting is a choice, a text or many of a list, made with the functions below; a text is cleaned by its `clean`, and empty if it
-// isn't valid. One with `when: [id, [options]]` shows only while that choice is at one of those.
+// Each setting is a choice, a text, many of a list or a button, made with the functions below; a text is cleaned by its `clean`, and empty if it
+// isn't valid. One with `when: [id, [options]]` shows only while that choice is at one of those, and so does a section.
 var page = require('./settings_page');
 
 var KEY = 'settings', NOTES = 'notes';
@@ -18,6 +18,8 @@ function text(id, name, sub, clean, extra) {
 function many(id, name, names) {
   return { id: id, kind: 'many', name: name, def: [], options: names.map(function (n) { return { id: n, name: n }; }) };
 }
+// Something to press, on a plugin's page; `pick` has the wearer pick a file for it.
+function button(id, name, sub, extra) { return add({ id: id, kind: 'button', name: name, sub: sub, def: '' }, extra); }
 // A whole number of knots the wearer enters; there's no default, as only they know it.
 function knots(id, name, sub) {
   return text(id, name, sub, function (v) { return /^\s*[1-9]\d?\s*$/.test(v) ? String(Number(v)) : ''; },
@@ -60,6 +62,7 @@ function config(name, sections) {
     all.forEach(function (s) {
       var x = v && v[s.id];
       if (s.kind === 'many') out[s.id] = Array.isArray(x) ? x.filter(function (n) { return typeof n === 'string'; }) : s.def;
+      else if (s.kind === 'button') out[s.id] = '';
       else if (s.kind === 'text') out[s.id] = s.clean(typeof x === 'string' ? x : s.def);
       else out[s.id] = s.options.some(function (o) { return o.id === x; }) ? x : s.def;
     });
@@ -91,7 +94,7 @@ function config(name, sections) {
   function shown() {
     var v = load(), notes = parse(localStorage.getItem(NOTES)) || {};
     return { values: v, sections: sections.map(function (sec) {
-      return { title: sec.title, text: sec.text, settings: sec.settings.map(function (s) {
+      return { title: sec.title, text: sec.text, when: sec.when, settings: sec.settings.map(function (s) {
         return add(add({}, s), notes[s.id] && notes[s.id].value === v[s.id] ? { note: notes[s.id] } : {});
       }) };
     }) };
@@ -100,4 +103,4 @@ function config(name, sections) {
   return { load: load, save: save, note: note, options: options, shown: shown, url: url };
 }
 
-module.exports = { config: config, style: style, essentials: essentials, choice: choice, many: many, text: text, knots: knots, limits: limits, parse: parse };
+module.exports = { config: config, style: style, essentials: essentials, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };

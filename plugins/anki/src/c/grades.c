@@ -1,11 +1,12 @@
 #include "grades.h"
 
-#define MOST 60
-#define EACH 10            // of them to a stored value
+#define MOST 64
+#define EACH 8            // of them to a stored value
+#define TOOK_MOST 60000   // ms, as Anki comes set
 #define KEY(i) (0x67720000 + (i))
 #define AGAIN_MS 20000     // for the phone to say it has one
 
-typedef struct { char id[16]; int16_t reviews; char rating[6]; } Grade;
+typedef struct { char id[16]; int16_t reviews; char rating[6]; uint32_t at; uint16_t took; } Grade; // at a time, in as many ms
 _Static_assert(sizeof(Grade) * EACH <= PERSIST_DATA_MAX_LENGTH, "a stored value holds EACH");
 
 static Grade s_grades[MOST]; // the oldest first; the phone has the first s_had, and has been sent the first s_sent
@@ -58,6 +59,8 @@ void grades_send(void) {
   dict_write_cstring(out, MESSAGE_KEY_CARD, g->id);
   dict_write_int32(out, MESSAGE_KEY_REVIEWS, g->reviews);
   dict_write_cstring(out, MESSAGE_KEY_GRADE, g->rating);
+  dict_write_uint32(out, MESSAGE_KEY_AT, g->at);
+  dict_write_uint32(out, MESSAGE_KEY_TOOK, g->took);
   s_sending = app_message_outbox_send() == APP_MSG_OK;
 }
 
@@ -67,11 +70,11 @@ static void forget(int i) {
   s_sent--;
 }
 
-void grades_add(const Card *card, const char *rating) {
+void grades_add(const Card *card, const char *rating, int took) {
   if (s_count == MOST && s_had) forget(0);
   if (s_count == MOST) return;
   Grade *g = &s_grades[s_count++];
-  *g = (Grade){ .reviews = card->reviews };
+  *g = (Grade){ .reviews = card->reviews, .at = time(NULL), .took = took < TOOK_MOST ? took : TOOK_MOST };
   strncpy(g->id, card->id, sizeof(g->id) - 1);
   strncpy(g->rating, rating, sizeof(g->rating) - 1);
   store();

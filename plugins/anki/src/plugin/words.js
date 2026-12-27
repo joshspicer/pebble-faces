@@ -2,8 +2,12 @@
 var MOST = 160; // letters of a side
 var NAMED = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', hellip: '…', ndash: '–', mdash: '—', deg: '°', times: '×', rarr: '→' };
 
+var PICTURE = '(picture)';
+
 function plain(html) {
   return html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/\[sound:[^\]]*\]|\[anki:[^\]]*\]/g, '')
+    .replace(/<a\b[^>]*\bclass=["']?hint\b[\s\S]*?<\/a>/gi, '') // what's there to press for a hint
+    .replace(/<img\b[^>]*>/gi, ' ' + PICTURE + ' ').replace(/<rt\b[^>]*>([\s\S]*?)<\/rt>/gi, '[$1]')
     .replace(/\\[()[\]]/g, '') // MathJax's marks
     .replace(/<sup\b[^>]*>/gi, '^').replace(/<(br|hr|\/?(div|p|li|tr|h\d|ul|ol|table))\b[^>]*>/gi, '\n').replace(/<\/t[dh]>/gi, ' ').replace(/<[^>]*>/g, '')
     .replace(/&#x([0-9a-f]+);/gi, function (all, n) { return String.fromCodePoint(parseInt(n, 16)); })
@@ -19,20 +23,31 @@ function short(s) {
   return cut.substring(0, Math.max(cut.lastIndexOf(' '), cut.lastIndexOf('\n'), MOST / 2)).trim() + '…';
 }
 
+// The words of a cloze card's own gaps, with any others inside them.
+function gaps(html) {
+  var out = [], depth = 0, from = 0, tag = /<(\/?)span\b([^>]*)>/gi;
+  for (var m = tag.exec(html); m; m = tag.exec(html)) {
+    if (m[1]) { if (depth && !--depth) out.push(plain(html.substring(from, m.index))); }
+    else if (depth) depth++;
+    else if (/class=["']?cloze["']?(\s|$)/i.test(m[2])) { depth = 1; from = tag.lastIndex; }
+  }
+  return out;
+}
+
 // Only what the answer adds: what comes after the line Anki puts under the question, or a cloze card's own words.
 function back(question, answer) {
-  var line = /<hr[^>]*id=["']?answer["']?[^>]*>/i.exec(answer), gaps = [];
+  var line = /<hr[^>]*id=["']?answer["']?[^>]*>/i.exec(answer), own = gaps(answer);
   if (line) return plain(answer.substring(line.index + line[0].length));
-  answer.replace(/<span class=["']?cloze["']?(?=[\s>])[^>]*>([\s\S]*?)<\/span>/gi, function (all, words) { gaps.push(plain(words)); });
-  if (gaps.length) return gaps.join(', ');
+  if (own.length) return own.join(', ');
   var front = plain(question), all = plain(answer);
   return all.indexOf(front) === 0 ? all.substring(front.length).trim() : all;
 }
 
-// { front, back }, or null for a card with a side that has no words, like a picture.
+// { front, back }, or null for a card with a side that has no words, like only a picture.
 function sides(question, answer) {
-  var f = short(plain(question)), b = short(back(question, answer));
-  return f && b ? { front: f, back: b } : null;
+  var f = plain(question.replace(/<div\b[^>]*\bclass=["']?hint\b[\s\S]*?<\/div>/gi, '')), b = back(question, answer);
+  function wordy(s) { return s.split(PICTURE).join('').trim(); }
+  return wordy(f) && wordy(b) ? { front: short(f), back: short(b) } : null;
 }
 
 module.exports = { plain: plain, sides: sides };

@@ -1,87 +1,89 @@
-// The Cards for Anki plugin: what's due in Anki, the cards to do next and how it's going, and a way to grade them, for any face or app
-// (core/js/cards.js has the names; developer.repebble.com/guides/plugins). It keeps what it read last, for when Anki can't be reached.
-var cards = require('../../../../core/js/cards');
-var connect = require('./connect');
-var grades = require('./grades');
-var settings = require('./settings');
+// The Cards for Anki plugin: what's due, the cards to do next and how it's going, and a way to grade them, for any face or app
+// (core/js/cards.js has the names; developer.repebble.com/guides/plugins). The cards are a deck imported to the phone (phone.js) or those
+// in Anki on a computer (anki.js): who asks can't tell which.
+var anki = require('./anki'), cards = require('../../../../core/js/cards'), grades = require('./grades'), open = require('./package');
+var phone = require('./phone'), schedule = require('./schedule'), settings = require('./settings'), store = require('./store');
 
-var PORT = 8765;          // AnkiConnect's own
-var ANSWER_BY = 15000, GRADE_BY = 6000; // ms: an app waits for the second
-var FRESH = 60;           // seconds what it read needs no asking again
-var FEW = 5;              // cards left, when there are more to get
-var KEY = 'key';          // in secureStorage
+var SHOW = 30;            // cards to have ready at once
+var FILE_MOST = 25000000; // bytes: a file comes into memory whole
+var OPENED = 'opened';    // localStorage: when the review app was, by its own side (src/pkjs)
 var ITEMS = [cards.DECK, cards.CARD, cards.PROGRESS];
 var SOURCES = ITEMS.map(function (i) { return cards.CATEGORY + '/' + i; });
 
-function anki(address, key, by) {
-  var url = 'http://' + (address.indexOf(':') < 0 ? address + ':' + PORT : address);
-  return connect.open(function (body) {
-    return new Promise(function (done, fail) {
-      setTimeout(function () { fail(new Error('No answer from ' + address)); }, by);
-      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-        .then(function (r) { return r.json(); }).then(done, function () { fail(new Error('No answer from ' + address)); });
-    });
-  }, key);
-}
+function now() { return Date.now() / 1000; }
 
-// Sends the grades that are waiting, then reads everything again.
-function refresh() {
-  var s = settings().load();
-  if (!s.address) return Promise.reject(new Error('Say where Anki is in the settings of Cards for Anki'));
-  return Promise.resolve(Pebble.secureStorage.getItem(KEY)).then(function (key) {
-    var there = anki(s.address, key, ANSWER_BY);
-    return grades.send(there, Date.now()).then(function () { return there.read(s.chosen || [], Date.now() / 1000); });
-  }).then(function (all) {
-    localStorage.setItem(settings.DECKS, JSON.stringify(all.names));
-    grades.keep(all);
-    return grades.kept();
-  });
+// Everything there is to show, from wherever it's kept.
+function read() {
+  var s = settings().load(), opened = Number(localStorage.getItem(OPENED));
+  if (s.from === 'anki') return anki.read(s.address, s.chosen || [], opened / 1000 > anki.synced().tried);
+  try { return Promise.resolve(phone.read(s.picked || [], now(), SHOW)); } catch (e) { return Promise.resolve({ problem: e.message }); }
+}
+// The cards to do next: one graded minutes ago waits its time, unless there's nothing else, as in Anki.
+function next(all) {
+  function wait(c) { return c.wait > now() ? c.wait : 0; }
+  return all.cards.map(function (c, i) { return [c, i]; }).sort(function (a, b) { return wait(a[0]) - wait(b[0]) || a[1] - b[1]; })
+    .slice(0, SHOW).map(function (x) { return x[0]; });
 }
 
 Pebble.registerSourceHandler(function (request, respond) {
   if (request.category !== cards.CATEGORY || ITEMS.indexOf(request.item) < 0) { respond.error('PLUGIN_UNAVAILABLE'); return; }
-  function answer(all) { respond.data({ validUntilMs: Date.now() + FRESH * 1000, instances: cards.instances(request.item, all) }); }
-  var had = grades.kept(), more = had && had.cards.length < FEW && cards.due(had.decks) > had.cards.length;
-  if (had && !more && Date.now() / 1000 - had.at < FRESH) { answer(had); return; }
-  refresh().then(answer, function (e) {
-    console.log(e.message);
-    var all = grades.kept() || {};
-    all.problem = e.message;
-    answer(all);
+  read().then(function (all) {
+    if (all.cards) all.cards = next(all);
+    respond.data({ validUntilMs: Date.now() + anki.FRESH * 1000, instances: cards.instances(request.item, all) });
   });
 });
 
 Pebble.registerActionHandler(function (request, respond) {
-  var a = request.args || {};
+  var a = request.args || {}, s = settings().load(), g;
   if (request.action !== cards.GRADE) { respond.error('INVALID_REQUEST'); return; }
-  if (!/^\d+$/.test(a.card) || !connect.EASE[a.rating] || typeof a.reviews !== 'number') { respond.error('INVALID_ARGS'); return; }
-  grades.add({ card: a.card, reviews: a.reviews, rating: a.rating });
-  var s = settings().load();
-  function saved() {
-    respond.ok({ text: grades.waiting().length ? 'Saved. Anki gets it when it\'s in reach.' : 'Graded.', refreshed: SOURCES });
-  }
-  if (grades.missed(Date.now())) { saved(); return; }
-  Promise.resolve(Pebble.secureStorage.getItem(KEY)).then(function (key) { return grades.send(anki(s.address, key, GRADE_BY), Date.now()); })
-    .then(saved, saved);
+  if (!/^\d+$/.test(a.card) || !schedule.GRADES[a.rating] || typeof a.reviews !== 'number') { respond.error('INVALID_ARGS'); return; }
+  // `at` is when it was given (seconds) and `took` how long that was (ms). A review's number in Anki is its time in ms: the card makes up those.
+  g = { card: a.card, reviews: a.reviews, rating: a.rating, at: Math.floor(a.at || now()) * 1000 + Number(a.card) % 1000, took: a.took || 0 };
+  function graded(there) { respond.ok({ text: there ? 'Graded.' : 'Saved. Anki gets it when it\'s in reach.', refreshed: SOURCES }); }
+  if (s.from === 'anki') { anki.grade(s.address, g).then(graded); return; }
+  phone.grade(g);
+  graded(true);
 });
 
-// The settings page (tools/plugin.js) asks what to show, and sends what's saved. The key is never sent back to it.
+function many(n, what) { return n + ' ' + what + (n === 1 ? '' : 's'); }
+// Reads a file the settings page let the wearer pick, and says what's in it.
+function add(id) {
+  return Pebble.fileSystem.getHandle(id).then(function (handle) { return handle.getFile(); }).then(function (file) {
+    if (file.size > FILE_MOST) throw new Error('That file is ' + Math.round(file.size / 1e6) + ' MB, too big for the phone to read. In Anki, export it without media');
+    return file.arrayBuffer();
+  }).then(function (buffer) {
+    var file = open.read(new Uint8Array(buffer));
+    if (!file.cards.length) throw new Error('None of its ' + many(file.skipped, 'card') + ' has words on both sides');
+    phone.add(file);
+    return { text: many(file.cards.length, 'card') + ' added' + (file.skipped ? '. ' + many(file.skipped, 'card') + ' without words on both sides left out' : '') };
+  });
+}
+
+// The settings page (tools/plugin.js) asks what to show, sends what's saved, and says which button was pressed, with the file picked for
+// it. The key is never sent back to it.
 Pebble.registerConfigHandler(function (message, respond) {
-  function show(has) {
-    var now = settings().shown();
-    now.sections[0].settings[1].placeholder = has ? 'Saved' : '';
-    respond(now);
+  function show() {
+    return Promise.resolve(Pebble.secureStorage.getItem(anki.KEY)).then(function (key) { respond(settings(!!key).shown()); });
   }
-  function ready() { return Promise.resolve(Pebble.secureStorage.getItem(KEY)).then(function (key) { show(!!key); }); }
-  if (!message || !message.save) { ready(); return; }
-  var values = message.save, key = String(values.key || '').trim();
+  if (!message || !message.save) { show(); return; }
+  var values = message.save, key = String(values.key || '').trim(), was = settings().load(), s;
+  function said(note) { settings().note(message.press || (s.from === 'anki' ? 'address' : 'file'), s.from === 'anki' && !message.press ? s.address : '', note); }
+  function failed(e) { said({ text: /api key/i.test(e.message) ? 'Anki wants a different password' : e.message, warn: true }); }
   values.key = '';
   settings().save(encodeURIComponent(JSON.stringify(values)));
-  var address = settings().load().address;
-  Promise.resolve(key ? Pebble.secureStorage.setItem(KEY, key) : null).then(refresh).then(function (all) {
-    settings().note('address', address, { text: 'Connected: ' + cards.due(all.decks) + ' due' });
+  s = settings().load();
+  if (s.from !== was.from || s.address !== was.address) grades.forget();
+  function done() {
+    if (message.press === 'file') return add(message.file).then(said);
+    if (message.press === 'remove') { store.clear(); said({ text: '' }); }
+    if (s.from !== 'anki') return null;
+    return anki.refresh(s.address, s.chosen || [], true, true).then(function (all) {
+      localStorage.setItem(settings.DECKS, JSON.stringify(all.names));
+      said({ text: 'Connected: ' + cards.due(all.decks) + ' due' });
+    });
+  }
+  Promise.resolve(key ? Pebble.secureStorage.setItem(anki.KEY, key) : null).then(done).then(null, failed).then(function () {
     Pebble.refreshSources(SOURCES);
-  }, function (e) {
-    settings().note('address', address, { text: /api key/i.test(e.message) ? 'Anki wants a different password' : e.message, warn: true });
-  }).then(ready);
+    return show();
+  });
 });

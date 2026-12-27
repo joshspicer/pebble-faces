@@ -1,6 +1,6 @@
 // The settings page the Pebble app opens for a face, drawn from its settings (config.js): a text is a field, a choice whose
-// options have notes or pictures, and many of a list, is a list to tick, any other a menu, with what its pick `means` under it. Save returns
-// every value (settings_shell.js). A text can carry a note from the phone about the value it last used ({ value, text,
+// options have notes or pictures, and many of a list, is a list to tick, any other a menu, with what its pick `means` under it, and a
+// button calls press(it, values, where to say how it's going), which its page has. Save returns every value (settings_shell.js). A text can carry a note from the phone about the value it last used ({ value, text,
 // warn }), shown under it until the value changes.
 var shell = require('./settings_shell');
 
@@ -77,6 +77,13 @@ function pageScript(SECTIONS, S) {
     row.appendChild(box);
     group.appendChild(row);
   }
+  function button(group, s) {
+    var row = el('button', 'row press');
+    label(row, s.name, s.sub);
+    if (s.note && s.note.text) row.firstChild.appendChild(el('div', s.note.warn ? 'warn' : 'note', s.note.text));
+    row.onclick = function () { press(s, v, row.querySelector('.sub')); };
+    group.appendChild(row);
+  }
   // Settings shown only while another choice is at one of some options: `when: [id, [options]]`.
   var needy = [];
   function on(s) {
@@ -92,18 +99,18 @@ function pageScript(SECTIONS, S) {
   var root = document.getElementById('settings');
   root.innerHTML = '';
   SECTIONS.forEach(function (sec) {
-    root.appendChild(el('h2', '', sec.title));
-    if (sec.text) root.appendChild(el('p', 'about', sec.text));
-    var group = el('div', 'group');
+    var group = el('div', 'group'), whole = [el('h2', '', sec.title), sec.text ? el('p', 'about', sec.text) : null, group].filter(Boolean);
+    whole.forEach(function (e) { root.appendChild(e); });
+    if (sec.when) needy.push({ s: sec, els: whole });
     sec.settings.forEach(function (s) {
       v[s.id] = S[s.id];
       var before = group.children.length;
       if (s.kind === 'text') field(group, s);
+      else if (s.kind === 'button') button(group, s);
       else if (s.kind === 'many' || s.options.some(function (o) { return o.sub || o.picture; })) list(group, s);
       else menu(group, s);
       if (s.when) needy.push({ s: s, els: [].slice.call(group.children, before) });
     });
-    root.appendChild(group);
   });
   root.onchange = shown;
   shown();

@@ -75,12 +75,27 @@ function anki(options) {
       });
     }
   };
+  // As plugins/anki/addon answers, with the grades' own times.
+  if (options.addon) ACTIONS.gradeCards = function (p) {
+    return p.grades.map(function (g) {
+      var c = card(Number(g.card));
+      if (!c) return 'gone';
+      if (out.log.some(function (l) { return l[0] === c.id && l[2] === g.at; })) return 'had';
+      out.log.push([c.id, g.ease, g.at]);
+      if (g.at <= (c.last || 0)) return 'logged';
+      c.last = g.at;
+      ACTIONS.answerCards({ answers: [{ cardId: c.id, ease: g.ease }] });
+      return 'graded';
+    });
+  };
+  ACTIONS.sync = function () { if (options.signedOut) throw new Error('sync: auth not configured'); out.synced.push(out.graded.length); return null; };
   function answer(body) {
     if (options.key && body.key !== options.key) return { result: null, error: 'valid api key must be provided' };
     out.asked.push(body.action);
-    return ACTIONS[body.action] ? { result: ACTIONS[body.action](body.params), error: null } : { result: null, error: 'unsupported action' };
+    if (!ACTIONS[body.action]) return { result: null, error: 'unsupported action' };
+    try { return { result: ACTIONS[body.action](body.params), error: null }; } catch (e) { return { result: null, error: e.message }; }
   }
-  var out = { graded: [], asked: [], card: card, cards: cards, close: function (yes) { closed = yes; },
+  var out = { graded: [], asked: [], log: [], synced: [], card: card, cards: cards, close: function (yes) { closed = yes; },
     post: function (body) { return closed ? Promise.reject(new Error('No answer')) : Promise.resolve(JSON.parse(JSON.stringify(answer(body)))); } };
   return out;
 }
@@ -92,13 +107,13 @@ if (require.main === module) {
     long: [['A', LONG, LONG, 'review', 9], ['A', 'precipitevolissimevolmente', 'come si dice?<br>perché, più, così, è', 'review', 9], ['A', 'W', 'M', 'review', 9],
       ['A', 'Name the five hazardous attitudes', '<ul><li>Anti-authority</li><li>Impulsivity</li><li>Invulnerability</li><li>Macho</li><li>Resignation</li></ul>', 'review', 9],
       ['A', 'https://example.com/averyverylongaddress/withoutspaces', '2<sup>10</sup> &lt; 1,025 &amp; so on', 'review', 9]] };
-  var there = anki({ key: scene === 'key' ? 'test' : '', cards: SCENES[scene] });
+  var there = anki({ addon: true, key: scene === 'key' ? 'test' : '', cards: SCENES[scene] });
   require('http').createServer(function (request, response) {
     var body = '';
     request.on('data', function (d) { body += d; });
     request.on('end', function () {
       var asked = JSON.parse(body || '{}');
-      if (asked.action === 'answerCards') console.log(JSON.stringify(asked.params));
+      if (/^(answerCards|gradeCards|sync)$/.test(asked.action)) console.log(JSON.stringify(asked.params));
       there.post(asked).then(function (a) { response.end(JSON.stringify(a)); });
     });
   }).listen(Number(process.argv[2]), '127.0.0.1');
