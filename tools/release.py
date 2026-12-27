@@ -111,8 +111,8 @@ def publish(name, pbw, first=False):
             shutil.copy(FOLDERS[name] / needed, temp)
         (Path(temp) / 'src').mkdir()
         run(*upload(name, pbw), cwd=temp)
-    if live:  # publishing only writes a new listing's description
-        run('pebble', 'app-update', '--uuid', uuid, '--description', about, '--source', SOURCE, env=token())
+    if live:  # publishing only writes a new listing's name and description
+        run('pebble', 'app-update', '--uuid', uuid, '--name', title, '--description', about, '--source', SOURCE, env=token())
     now, address = listed(uuid)
     if now != version:
         sys.exit(f'{title} {version} was sent, but the store does not list it')

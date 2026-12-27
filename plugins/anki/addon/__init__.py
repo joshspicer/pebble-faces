@@ -1,4 +1,4 @@
-"""Cards for Anki: gives AnkiConnect two more actions. gradeCards is for grades given away from the computer: each counts from when it was
+"""Card Review: gives AnkiConnect two more actions. gradeCards is for grades given away from the computer: each counts from when it was
 given, as one does that AnkiWeb brings from a phone, none is counted twice, and the last can be taken back. dueCards says which cards Anki
 would show next in some decks."""
 import sys
@@ -112,7 +112,7 @@ def grade_all(service, grades):
             card, ease, at = int(g["card"]), int(g["ease"]), int(g["at"])
             done.append(grade(col, card, ease, at, int(g["took"]), logs) if ease else take_back(col, card, at, after))
         except Exception as e:
-            print("Cards for Anki:", repr(e))
+            print("Card Review:", repr(e))
             done.append("failed")
         changes = col.merge_undo_entries(step)  # after each: Anki keeps only the last 30 steps
     service.change(changes)
@@ -144,7 +144,7 @@ def due_cards(col, decks, most):
         try:
             out[name] = [q.card.id for q in col.sched.get_queued_cards(fetch_limit=most).cards]
         except Exception as e:
-            print("Cards for Anki:", repr(e))
+            print("Card Review:", repr(e))
             return None
         finally:
             if deck != current:

@@ -8,7 +8,7 @@
   "private": true,
   "dependencies": {},
   "pebble": {
-    "displayName": "Cards for Anki",
+    "displayName": "Card Review",
     "uuid": "8c6b61c0-a5e3-4c59-b888-1704f0060279",
     "sdkVersion": "3",
     "enableMultiJS": true,

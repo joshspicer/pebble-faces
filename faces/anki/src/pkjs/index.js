@@ -8,7 +8,7 @@ var study = require('./study');
 function style(id, name, sub) { return [id, name, sub, { picture: pictures[id] }]; }
 
 phone.run({
-  name: 'Stack for Anki',
+  name: 'Card Stack',
   sections: [
     config.style([
       style('pile', 'The stack', 'The time stands on your pile of cards'),

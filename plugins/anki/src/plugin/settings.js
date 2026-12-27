@@ -30,7 +30,7 @@ function decks(id, when, names) {
 module.exports = function (hasKey) {
   var deck = store.deck(), file = ['from', ['file']], there = ['from', ['anki']], names = deck ? tops(deck.decks.map(function (d) { return d.name; })) : [];
   var theirs = configs.parse(localStorage.getItem(DECKS)) || [];
-  return configs.config('Cards for Anki', [
+  return configs.config('Card Review', [
     { title: 'Your cards', settings: [configs.choice('from', '', [['file', 'A deck on this phone', 'Import it once, and study without a computer'],
       ['anki', 'Anki on your computer', 'In step with Anki, and with your other devices through AnkiWeb']])] },
     { title: 'Deck', when: file, text: 'In Anki, choose File, Export. Tick "Include scheduling information" to go on from where you are, and "Include deck presets" to keep ' +

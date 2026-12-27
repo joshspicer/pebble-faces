@@ -17,7 +17,7 @@ function saveSync(s) { localStorage.setItem(SYNC, JSON.stringify(s)); }
 // Resolves to Anki, which has `by` ms for everything it's asked.
 function reach(address, by) {
   var url = 'http://' + (address.indexOf(':') < 0 ? address + ':' + PORT : address), until = Date.now() + by;
-  if (!address) return Promise.reject(new Error('Say where Anki is in the settings of Cards for Anki'));
+  if (!address) return Promise.reject(new Error('Say where Anki is in the settings of Card Review'));
   function post(body, most) {
     return new Promise(function (done, fail) {
       function none() { fail(new Error('No answer from ' + address)); }

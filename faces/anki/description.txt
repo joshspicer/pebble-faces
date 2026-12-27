@@ -13,6 +13,6 @@ With Anki on a computer, if it hasn't answered since its day began, the face say
 
 Two lines for the date, the time in UTC, your next calendar event, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
 
-It needs the plugin Cards for Anki: https://apps.repebble.com/4d52739dfec34b62b9afa6c6
+It needs the plugin Card Review: https://apps.repebble.com/4d52739dfec34b62b9afa6c6
 
 That has your cards from a deck you add to your phone, with no computer, or from Anki on your computer, when your phone can reach it. Its watch app is for reviewing them. Not made by or connected with Anki.

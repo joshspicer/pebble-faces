@@ -1,4 +1,4 @@
-// node tests/anki.test.js — the Cards for Anki plugin against a stand-in for Anki (anki.js): what it reads, and that a grade gets
+// node tests/anki.test.js — the Card Review plugin against a stand-in for Anki (anki.js): what it reads, and that a grade gets
 // there once, late if need be, and never to a card that's changed.
 var assert = require('assert');
 var stand = require('./anki'), cards = require('../core/js/cards'), words = require('../plugins/anki/src/plugin/words');

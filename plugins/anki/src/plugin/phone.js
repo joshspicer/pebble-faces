@@ -91,7 +91,7 @@ function limits(d, today) {
 // Everything (core/js/cards.js), of the decks chosen, or all if none is; and the names there are to choose from.
 function read(chosen, now, most) {
   var d = store.deck(), today = schedule.day(now), out = { at: Math.floor(now), names: [], decks: [], cards: [], days: [], known: 0, total: 0 };
-  if (!d) throw new Error('Choose a deck in the settings of Cards for Anki');
+  if (!d) throw new Error('Choose a deck in the settings of Card Review');
   d.decks.forEach(function (x) { if (out.names.indexOf(top(x.name)) < 0) out.names.push(top(x.name)); });
   out.names.sort();
   var names = out.names.filter(function (n) { return chosen.indexOf(n) >= 0; }), due = {}, seen = {}, room = limits(d, today), queue;

@@ -17,7 +17,7 @@ test('nothing until everything has come; then the time, the day, the days and a 
   assert.deepStrictEqual([top[0], top[1], top[2].length], ['1798300000', '26', 91]);
 });
 test('no plugin, or no answer ever, says what to do', function () {
-  assert.ok(/Cards for Anki/.test(study.data({ trouble: 'PLUGIN_UNAVAILABLE' })));
+  assert.ok(/Card Review/.test(study.data({ trouble: 'PLUGIN_UNAVAILABLE' })));
   assert.strictEqual(study.data({ progress: { at: null, problem: 'Say where' }, deck: [] }), '\t\t\tSay where');
   assert.ok(/^1798300000/.test(study.data(Object.assign({ trouble: 'late' }, got([])))), 'what it has stands');
 });

@@ -1,4 +1,4 @@
-// The Cards for Anki plugin: what's due, the cards to do next and how it's going, and a way to grade them, for any face or app
+// The Card Review plugin: what's due, the cards to do next and how it's going, and a way to grade them, for any face or app
 // (core/js/cards.js has the names; developer.repebble.com/guides/plugins). The cards are a deck imported to the phone (phone.js) or those
 // in Anki on a computer (anki.js): who asks can't tell which.
 var anki = require('./anki'), cards = require('../../../../core/js/cards'), grades = require('./grades'), open = require('./package');

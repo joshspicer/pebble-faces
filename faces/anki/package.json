@@ -8,7 +8,7 @@
   "private": true,
   "dependencies": {},
   "pebble": {
-    "displayName": "Stack for Anki",
+    "displayName": "Card Stack",
     "uuid": "3c92b141-7980-48d2-8861-bdc0cfbe230d",
     "sdkVersion": "3",
     "enableMultiJS": true,

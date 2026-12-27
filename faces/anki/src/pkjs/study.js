@@ -33,7 +33,7 @@ function clean(s, most) {
 // undefined while there's no answer yet: the watch keeps what it has.
 function data(got) {
   var p = got.progress;
-  if (!p && got.trouble) return ['', '', '', 'Get the plugin Cards for Anki in the Pebble app'].join('\t');
+  if (!p && got.trouble) return ['', '', '', 'Get Card Review in the Pebble app'].join('\t');
   if (!p || !got.deck) return undefined;
   if (!p.at) return ['', '', '', clean(p.problem, PROBLEM)].join('\t');
   return [[p.at, p.today, levels(p.days)].join('\t')].concat(decks(got.deck).map(function (d) { return d.due + '\t' + clean(d.name, NAME); })).join('\n');

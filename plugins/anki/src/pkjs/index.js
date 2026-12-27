@@ -7,7 +7,7 @@ var PLUGIN = '8c6b61c0-a5e3-4c59-b888-1704f0060279'; // this app's own, package.
 localStorage.setItem('opened', Date.now()); // the plugin has the same localStorage: it looks for news from Anki
 
 phone.run({
-  name: 'Cards for Anki',
+  name: 'Card Review',
   live: function (changed) { cards.follow([cards.CARD, cards.PROGRESS], PLUGIN, changed); },
   // How many are due, if it's known; what's wrong; and how many of them the watch can show (a picture it can't).
   data: function (got) {
