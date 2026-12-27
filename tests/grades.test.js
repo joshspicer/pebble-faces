@@ -93,6 +93,38 @@ function hold(action, after) {
     });
   });
 });
+['good', 'again'].forEach(function (rating) {
+  [true, false].forEach(function (told) { // whether Anki has heard of the undo when the read is over
+    test('a grade given and taken back during a read, ' + rating + (told ? '' : ', with Anki yet to hear') + ': the card is as before both', function () {
+      var c, h, reading, at = secs() - 9;
+      begin({ addon: true });
+      return read('card').then(function (l) { c = named(l, 'cavarsela'); return grade(named(l, 'magari'), 'good', at - 9); }).then(reread).then(function () {
+        old();
+        var post = there.post, first, second;
+        h = { asked: new Promise(function (f) { first = f; }), read: new Promise(function (f) { second = f; }) };
+        there.post = function (b) { // the cards are looked up after the grade and before the undo, and arrive after both
+          if (b.action !== 'cardsInfo' || b.params.cards.length < 2) return post(b);
+          there.post = post;
+          first();
+          return new Promise(function (f) { h.look = f; }).then(function () { return post(b); }).then(function (a) { second(); return new Promise(function (f) { h.arrive = f; }).then(function () { return a; }); });
+        };
+        reading = read('card');
+        return h.asked;
+      }).then(function () { return grade(c, rating, at); }).then(function () { h.look(); return h.read; }).then(function () {
+        if (!told) there.close(true);
+        return undo(c, at);
+      }).then(function (r) { assert.ok(!r.error, r.text); there.close(false); h.arrive(); return reading; }).then(function () {
+        var x = JSON.parse(rig.kept.kept).cards.filter(function (x) { return x.id === c.id; })[0];
+        if (x) assert.deepStrictEqual([x.reviews, x.wait], [c.reviews, 0]);
+        assert.ok(x || rating === 'good');
+        rig.kept.missed = '0';
+        return grade(x || c, 'hard', at + 5);
+      }).then(function () { return grade(c, 'easy', at + 7); }).then(function () { // as the watch had it before
+        assert.deepStrictEqual(there.graded.slice(1), [['cavarsela', 2]], 'one review');
+      });
+    });
+  });
+});
 test('a time that isn\'t one is now, and holds nothing up', function () {
   begin({ addon: true });
   var l;

@@ -16,7 +16,8 @@ static Grade s_grades[MOST]; // the oldest first; the phone has the first s_had,
 static int s_count, s_had, s_sent, s_told; // it may have heard of the first s_told: those sent, though it hasn't answered
 static Grade s_last;                 // the last given, while it can be taken back
 static uint32_t s_at;                // when the last was given: no two are in the same second, as that's how the phone tells them apart
-static bool s_there, s_sending, s_late; // whether the phone has spoken: before that, a message to it is lost
+static bool s_there, s_sending; // whether the phone has spoken: before that, a message to it is lost
+static Grade s_late;                 // the undo that couldn't be done, until that's told
 static AppTimer *s_again;
 
 static bool is(const Grade *g, const char *id, int reviews) { return !strcmp(g->id, id) && g->reviews == reviews; }
@@ -111,16 +112,21 @@ bool grades_undo(void) {
   return add(&g);
 }
 
-bool grades_late(void) {
-  bool late = s_late;
-  s_late = false;
+bool grades_late(const Card *card, bool *its) {
+  bool late = s_late.at;
+  *its = late && is(&s_late, card->id, card->reviews);
+  s_late.at = 0;
   return late;
 }
 
+static bool undone(const Grade *g) {
+  for (int i = 0; i < s_count; i++) if (undoes(&s_grades[i]) && is(&s_grades[i], g->id, g->reviews) && s_grades[i].at == g->at) return true;
+  return false;
+}
+
 bool grades_has(const Card *card) {
-  bool has = false;
-  for (int i = 0; i < s_count; i++) if (is(&s_grades[i], card->id, card->reviews)) has = !undoes(&s_grades[i]);
-  return has;
+  for (int i = 0; i < s_count; i++) if (is(&s_grades[i], card->id, card->reviews) && !undone(&s_grades[i])) return true;
+  return false;
 }
 int grades_waiting(void) {
   int n = 0;
@@ -138,8 +144,9 @@ void grades_receive(DictionaryIterator *iter) {
     Grade g = *next;
     s_had++;
     if (undoes(&g)) { // done with, and the one it took back
-      s_late = !strcmp(rating, LATE);
-      for (int i = s_had - 1; i >= 0; i--) if (is(&s_grades[i], g.id, g.reviews) && s_grades[i].at == g.at && (undoes(&s_grades[i]) || !s_late)) forget(i);
+      bool late = !strcmp(rating, LATE);
+      if (late) s_late = g;
+      for (int i = s_had - 1; i >= 0; i--) if (is(&s_grades[i], g.id, g.reviews) && s_grades[i].at == g.at && (undoes(&s_grades[i]) || !late)) forget(i);
     }
     store();
     if (s_again) app_timer_cancel(s_again);

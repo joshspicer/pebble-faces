@@ -152,9 +152,9 @@ static void undo(void) {
   layer_mark_dirty(s_canvas);
 }
 // It couldn't be: the first grade stands, and it's said on the next question. On to that, unless the card was graded anew already.
-static void too_late(void) {
+static void too_late(bool its) {
   s_late = true;
-  if (!s_open || strcmp(s_card.id, s_was.id)) return;
+  if (!s_open || !its) return;
   s_open = s_more = s_any = false;
   s_done++;
 }
@@ -175,8 +175,8 @@ static void clicks(void *ctx) {
 static void inbox(DictionaryIterator *iter, void *ctx) {
   bool any = data_receive(iter);
   grades_receive(iter);
-  bool late = grades_late();
-  if (late) too_late();
+  bool its, late = grades_late(&s_card, &its);
+  if (late) too_late(its);
   if (large_receive(iter)) grades_settle();
   else if (!any && !late) return;
   changed();

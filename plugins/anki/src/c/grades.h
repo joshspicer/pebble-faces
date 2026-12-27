@@ -6,7 +6,8 @@ void grades_load(void);
 void grades_add(const Card *card, const char *rating, int took);
 // Takes back the last one given, once; false if there's none to.
 bool grades_undo(void);
-bool grades_late(void); // whether the phone has just said it was too late for that
+// Whether the phone has just said it was too late for that, and if it was a grade of this card.
+bool grades_late(const Card *card, bool *its);
 bool grades_has(const Card *card);
 int grades_waiting(void); // how many the phone's cards don't show yet
 void grades_send(void);

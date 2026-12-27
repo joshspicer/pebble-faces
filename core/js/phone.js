@@ -61,7 +61,7 @@ function report(s, id) {
 // The Airport weather plugin's sources (source.js), if the wearer has it: calls `changed` with what's new, and `first` once it's
 // answered or won't.
 function share(changed, first) {
-  var waiting = 2, timer = setTimeout(answered, SHARED_BY, true);
+  var waiting = 2, timer = setTimeout(function () { answered(true); }, SHARED_BY);
   function answered(late) {
     if (!waiting || (late !== true && --waiting)) return;
     waiting = 0;
@@ -94,7 +94,7 @@ function run(face) {
         console.log(face.name + ': sent');
         if (msg.LARGE && newest.LARGE === mine) holds = id;
       }, function () {
-        if (tries > 1) setTimeout(again, AGAIN_MS, tries - 1);
+        if (tries > 1) setTimeout(function () { again(tries - 1); }, AGAIN_MS);
       });
     }
     function again(tries) {

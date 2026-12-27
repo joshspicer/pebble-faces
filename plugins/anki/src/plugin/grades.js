@@ -50,6 +50,10 @@ function keep(all, began) {
     if (g.told < began && has(g) && all.cards.some(function (c) { return c.id === g.card && c.reviews === g.reviews; })) g.got = OVER;
   });
   saveTold(list);
+  // Read between a grade and its undo, a card has a review it no longer has.
+  list.filter(function (g) { return g.got === 'back' && g.told >= began; }).concat(waiting()).forEach(function (g) {
+    if (g.rating === UNDO) all.cards.forEach(function (c) { if (c.id === g.card && c.reviews === g.reviews + 1) { c.reviews = g.reviews; c.wait = 0; } });
+  });
   if (had) all.last = had.last;
   localStorage.setItem(KEPT, JSON.stringify(without(all, standing(list.filter(function (g) { return g.told >= began; }).concat(waiting())), true)));
 }

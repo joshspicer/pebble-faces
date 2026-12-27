@@ -153,11 +153,11 @@ test('the calendar: the last event begun stays, all-day ones are left out, a can
 test('a message that fails goes again, but never over a newer one, and nothing only it had is lost', function () {
   var wait = global.setTimeout, timers = [], tries = [], change, large = null, data = '1';
   var FED = { name: 'Fed', live: function (f) { change = f; }, data: function () { return data; }, large: function () { return large; } };
-  function due() { var t = timers; timers = []; t.forEach(function (x) { x.f(x.with); }); }
+  function due() { var t = timers; timers = []; t.forEach(function (f) { f(); }); } // with nothing passed on, as some phone apps do
   function last() { return tries[tries.length - 1]; }
   function keys(m) { return Object.keys(m.msg).sort().join(); }
   var send = Pebble.sendAppMessage;
-  global.setTimeout = function (f, ms, x) { timers.push({ f: f, with: x }); return timers.length; };
+  global.setTimeout = function (f) { return timers.push(f); };
   Pebble.sendAppMessage = function (msg, ok, no) { tries.push({ msg: msg, ok: ok, no: no }); };
   function list(id) { large = { id: id, bytes: [id] }; data = String(id); change('card', id); due(); }
   try {
@@ -195,9 +195,10 @@ test('a message that fails goes again, but never over a newer one, and nothing o
     old.no();
     due();
     assert.deepStrictEqual(last().msg, { LARGE: [11] }, 'what only the old one had goes, and just that');
+    tries = [last()];
     last().no();
     due();
-    assert.deepStrictEqual(last().msg, { LARGE: [11] });
+    assert.deepStrictEqual([tries.length, last().msg], [2, { LARGE: [11] }]);
     last().no();
     tries = [];
     due();
@@ -211,6 +212,18 @@ test('a message that fails goes again, but never over a newer one, and nothing o
     due();
     assert.deepStrictEqual(tries, [], 'the settings went with what followed them');
   } finally { global.setTimeout = wait; Pebble.sendAppMessage = send; }
+});
+
+test('the airport plugin never answers: the face goes on without it', function () {
+  var wait = global.setTimeout, timers = [], was = Pebble.subscribeToSource;
+  global.setTimeout = function (f) { return timers.push(f); };
+  Pebble.subscribeToSource = function () {};
+  try {
+    start(FACE);
+    assert.strictEqual(sent.length, 0);
+    timers.forEach(function (f) { f(); });
+    assert.strictEqual(sent.length, 1);
+  } finally { global.setTimeout = wait; if (was) Pebble.subscribeToSource = was; else delete Pebble.subscribeToSource; }
 });
 
 process.exit(failed ? 1 : 0);
