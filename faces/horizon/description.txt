@@ -2,11 +2,13 @@ What's coming next, four ways. Built for Pebble Round 2.
 
 Pick a style in the settings, each with its picture:
 
-- Sky: the sun where it is now, crossing from sunrise to sunset, with the colors of the hour. The horizon sits lower in summer, when the days are longer.
-- Calipers: the jaws measure the gap to your next calendar event, and close as it comes.
-- Next stop: a Japanese station sign. The time is this station, in kanji too, and your next event is the next one.
-- T-minus: the countdown to a rocket launch, the next one or the mission you name. When the date is only a month, or the launch is on hold, it says so. The rocket leaves the pad only once the schedule says it flew.
+- Sky: the sun where it is now, crossing from sunrise to sunset, with the colors of the hour and the weather there is: clouds, fog, rain, snow or thunder. By night the moon is up when the real one is, as full as it is. The horizon sits lower in summer, when the days are longer.
+- Calipers: the jaws measure the gap to your next calendar event, and close as it comes. The sliding one takes a color for the kind of event: flying, a meal, the dentist, the gym.
+- Next stop: a Japanese station sign. The time is this station, in kanji too, and your next event is the next one, on a line of its own color.
+- T-minus: the countdown to a rocket launch, the next one or the mission you name. When the date is only a month, or the launch is on hold, it says so. The rocket is only a shape until there's a time, floodlit in its last day and steaming in its last hour. It leaves the pad only once the schedule says it flew.
+
+Raise your wrist and one small thing moves for a second: a bird, the rain, a train going by. Never on a low battery or in Quiet Time, and a setting turns it off.
 
 Every style has quiet spots for the date, the time in UTC and your next event, and icons for a low watch battery or a disconnected phone. Choose what's in each, or nothing.
 
-Sunrise and sunset come from Open-Meteo, for where you are, and launches from The Space Devs' Launch Library.
+Your event titles are matched on your phone. Sunrise, sunset and the weather come from Open-Meteo, for where you are, and launches from The Space Devs' Launch Library.

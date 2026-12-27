@@ -1,10 +1,12 @@
 #include "styles.h"
+#include "kinds.h"
 #include <string.h>
 
 // Next stop: a Japanese station's name board. The time is this station, written in kanji above its digits; the line runs
-// on from the last event to the next, as the stops either side of it.
-#define LINE GColorJaegerGreen
-#define STOP_ROOM 88
+// on from the last event to the next, as the stops either side of it, in the colour of the next one's kind.
+// A train goes by as the wrist is raised.
+#define TITLE_Y 204
+#define APART 4             // px between the stops' titles
 
 static const Glyphs *s_kanji[3]; // from the largest
 
@@ -29,14 +31,28 @@ static void fill(GContext *ctx, int x, int y, int w, int h, GColor color) {
   graphics_fill_rect(ctx, GRect(x, y, w, h), 0, GCornerNone);
 }
 
-static void stop(GContext *ctx, Event *e, int x, bool next) {
+// Three cars from one side to the other, over the line.
+static void train(GContext *ctx, GColor color, int ms) {
+  int front = 400 * ms / MOVE_FOR;
+  for (int car = 0; car < 3; car++) {
+    int x = front - 46 * (car + 1);
+    fill(ctx, x, 141, 44, 22, GColorLightGray);
+    fill(ctx, x, 156, 44, 4, color);
+    for (int w = 0; w < 3; w++) fill(ctx, x + 5 + w * 13, 145, 9, 7, GColorBlack);
+  }
+}
+
+// Its time and title, in its half of the dial.
+static void stop(GContext *ctx, Event *e, bool next) {
+  int room = (text_room(TITLE_Y, F_GOTHIC_18B, SCREEN_R) - APART) / 2, x = 130 + (next ? 1 : -1) * (room + APART) / 2;
   char clock[8];
   text_clock(e->start, clock, sizeof(clock));
   GColor color = next ? GColorBlack : GColorDarkGray;
   Font name = next ? F_GOTHIC_18B : F_GOTHIC_18;
   text_draw(ctx, clock, next ? F_GOTHIC_24B : F_GOTHIC_18B, x, next ? 183 : 184, CENTER, color);
-  text_cut(e->title, sizeof(e->title), name, STOP_ROOM);
-  text_draw(ctx, e->title, name, x, 204, CENTER, color);
+  if (text_width(e->title, name) > room) name = F_GOTHIC_18; // narrower
+  name = text_fit(e->title, sizeof(e->title), name, room);
+  text_draw(ctx, e->title, name, x, TITLE_Y, CENTER, color);
 }
 
 static void draw(GContext *ctx, const State *st) {
@@ -57,17 +73,20 @@ static void draw(GContext *ctx, const State *st) {
   text_clock(st->now, clock, sizeof(clock));
   text_draw(ctx, clock, F_LECO_60, 130, 101, CENTER, GColorBlack);
 
-  fill(ctx, 0, 140, 260, 24, LINE);
+  bool more = data_next_event(st->now, &e);
+  GColor color = kind_color(more ? e.start : 0, false);
+  fill(ctx, 0, 140, 260, 24, color);
   fill(ctx, 118, 140, 24, 24, GColorWhite);
   fill(ctx, 121, 143, 18, 18, GColorBlack);
   static const Pt onward[] = { PT(222, 144), PT(236, 152), PT(222, 160) };
   paint_fill(ctx, onward, 3, GColorWhite);
+  if (st->ms) train(ctx, color, st->ms);
 
-  if (data_last_event(st->now, &e)) stop(ctx, &e, 74, false);
-  if (data_next_event(st->now, &e)) stop(ctx, &e, 184, true);
+  if (data_last_event(st->now, &e)) stop(ctx, &e, false);
+  if (more && data_next_event(st->now, &e)) stop(ctx, &e, true);
   else text_draw(ctx, "Last stop", F_GOTHIC_18B, 184, 190, CENTER, GColorBlack);
-  if (!app_icons(ctx, GPoint(130, 219), 100)) other_spot(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 130, 227, 120, GColorDarkGray);
-  other_spot(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 243, 84, GColorDarkGray);
+  if (!app_icons(ctx, GPoint(130, 219), 100)) other_spot(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 130, 227, text_room(227, F_GOTHIC_18B, SCREEN_R), GColorDarkGray);
+  other_spot(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 243, text_room(243, F_GOTHIC_18, SCREEN_R), GColorDarkGray);
 }
 
 const Style kStation = { init, draw };

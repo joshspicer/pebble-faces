@@ -1,14 +1,16 @@
 #include "styles.h"
+#include "kinds.h"
 
 // Calipers: a pair of calipers on a scale of hours, the fixed jaw at now and the sliding one at the next event, so the
-// gap between them is the time left. They close as it comes. With no event in the next day there's only now.
+// gap between them is the time left. They close as it comes, and the sliding one has the colour of the event's kind. With no event in the next day there's only now.
 #define SCALE_TOP 92
 #define SCALE_BOTTOM 124
 #define NOW_X 56
 #define SPAN 148            // the most the jaws open, px
 #define HOUR_MOST 36        // an hour's width, px, when the event's near
 #define LABEL_ROOM 26       // hours are numbered at least this far apart
-#define EVENT_ROOM 146
+#define EVENT_Y 223
+#define SLIDE 14            // px the jaw slides to the event as the wrist is raised
 
 static void fill(GContext *ctx, int x, int y, int w, int h, GColor color) {
   graphics_context_set_fill_color(ctx, color);
@@ -67,7 +69,7 @@ static void draw(GContext *ctx, const State *st) {
 
   text_clock(st->now, clock, sizeof(clock));
   text_draw(ctx, clock, F_LECO_42, 130, 51, CENTER, GColorWhite);
-  other_spot(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 130, 24, 104, GColorLightGray);
+  other_spot(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 130, 24, text_room(24, F_GOTHIC_18B, SCREEN_R), GColorLightGray);
   other_spot(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 242, 90, GColorLightGray);
   scale(ctx, st, hour, slide);
   jaw(ctx, NOW_X * PX, -1, GColorWhite);
@@ -77,7 +79,8 @@ static void draw(GContext *ctx, const State *st) {
     text_draw(ctx, "in the next day", F_GOTHIC_18B, 140, 177, CENTER, GColorLightGray);
     return;
   }
-  jaw(ctx, slide, 1, GColorChromeYellow);
+  int32_t left = st->ms ? MOVE_FOR - st->ms : 0;
+  jaw(ctx, slide + left * left / MOVE_FOR * SLIDE * PX / MOVE_FOR, 1, kind_color(e.start, true));
 
   if (gap < 60) snprintf(s, sizeof(s), "%d min", gap);
   else snprintf(s, sizeof(s), "%dh %02dm", gap / 60, gap % 60);
@@ -94,8 +97,8 @@ static void draw(GContext *ctx, const State *st) {
   if (at.tm_yday != st->t.tm_yday) text_day(&at, day, sizeof(day));
   snprintf(s, sizeof(s), "%s%s%s", day, day[0] ? " " : "", clock);
   text_draw(ctx, s, F_GOTHIC_18B, 130, 204, CENTER, GColorLightGray);
-  text_cut(e.title, sizeof(e.title), F_GOTHIC_24B, EVENT_ROOM);
-  text_draw(ctx, e.title, F_GOTHIC_24B, 130, 223, CENTER, GColorWhite);
+  Font font = text_fit(e.title, sizeof(e.title), F_GOTHIC_24B, text_room(EVENT_Y, F_GOTHIC_24B, SCREEN_R));
+  text_draw(ctx, e.title, font, 130, EVENT_Y, CENTER, GColorWhite);
 }
 
 const Style kCalipers = { NULL, draw };

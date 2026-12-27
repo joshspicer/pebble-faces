@@ -3,13 +3,18 @@
 #include <string.h>
 
 // T-minus: the countdown to a launch (DATA, from pkjs/launches.js). The rocket leaves the pad only once the schedule says
-// it flew: a clock that has run out isn't a launch. A date that's only a day or a month, or a hold, says so instead of
+// it flew: a clock that has run out isn't a launch. Before that it's a shape until there's a time, floodlit in its last day and
+// steaming in its last hour, and it climbs away in the hour after. A date that's only a day or a month, or a hold, says so instead of
 // counting down to a time nobody has set.
 #define X 162
 #define ROOM 146
 #define STALE (24 * 3600)   // a schedule older than this says how old it is
 #define SOON (90 * 60)
 #define ASK_SOON (5 * 60)
+#define ROCKET_X 58
+#define GROUND 232
+#define LIT (24 * 3600)
+#define STEAMING 3600
 
 typedef enum { STATE_GO, STATE_UNCONFIRMED, STATE_HOLD, STATE_FLOWN, STATE_FAILED } LaunchState;
 typedef struct {
@@ -32,7 +37,7 @@ static bool read_launch(Launch *l) {
   if (data_field(d, 3, s, sizeof(s))) l->state = atoi(s);
   data_field(d, 5, l->site, sizeof(l->site));
   data_field(d, 6, l->date, sizeof(l->date));
-  return data_field(d, 4, l->name, sizeof(l->name)) && l->at;
+  return data_field(d, 4, l->name, sizeof(l->name)) && l->heard && l->at; // or it's another style's
 }
 
 int tminus_ask_every(time_t now) {
@@ -49,30 +54,62 @@ static void line(GContext *ctx, int x0, int y0, int x1, int y1, int width) {
   paint_line(ctx, PT(x0, y0), PT(x1, y1), width, GColorLightGray);
 }
 
-static void rocket(GContext *ctx, bool flown) {
+// What the pad shows: a rocket's shape, waiting, floodlit, steaming, climbing; or just the pad, when the launch failed.
+typedef enum { SHAPE, WAITING, FLOODLIT, STEAM, CLIMBING, EMPTY } Pad;
+
+static Pad pad(const Launch *l, int left) {
+  if (l->state == STATE_FAILED) return EMPTY;
+  if (!l->exact) return SHAPE;
+  if (l->state == STATE_FLOWN) return CLIMBING;
+  if (l->state != STATE_GO || left <= 0) return WAITING; // on hold, not confirmed, or late
+  return left <= STEAMING ? STEAM : left <= LIT ? FLOODLIT : WAITING;
+}
+
+static void puffs(GContext *ctx, const int8_t (*at)[3], int n, int spread) {
+  for (int i = 0; i < n; i++) paint_disc(ctx, PT(ROCKET_X + at[i][0] + (at[i][0] > 0 ? spread : -spread), GROUND + at[i][1]), at[i][2] * PX, GColorLightGray);
+}
+
+static void tower(GContext *ctx, bool joined, bool light) {
+  for (int y = 112; y < GROUND; y += 12) {
+    line(ctx, 26, y, 38, y + 12, 24);
+    line(ctx, 38, y, 26, y + 12, 24);
+  }
+  line(ctx, 26, 108, 26, GROUND, 2 * PX);
+  line(ctx, 38, 108, 38, GROUND, 2 * PX);
+  for (int y = 132; joined && y <= 170; y += 38) line(ctx, 38, y, 52, y, 2 * PX);
+  if (light) paint_disc(ctx, PT(32, 103), 4 * PX, GColorRed);
+}
+
+static void rocket(GContext *ctx, Pad p, int since, int ms) {
   static const Pt booster[] = { PT(-4, -4), PT(-4, -70), PT(0, -80), PT(4, -70), PT(4, -4) };
   static const Pt nose[] = { PT(-7, -92), PT(-5, -110), PT(0, -132), PT(5, -110), PT(7, -92) };
   static const Pt fire[] = { PT(-9, 0), PT(9, 0), PT(4, 34), PT(0, 52), PT(-4, 34) }, core[] = { PT(-4, 0), PT(4, 0), PT(0, 26) };
-  int x = 58, base = flown ? 170 : 232;
-  if (flown) {
-    static const struct { int8_t x, r; } smoke[] = { { -22, 16 }, { 20, 18 }, { 0, 14 }, { -42, 10 }, { 44, 11 } };
-    paint_shape(ctx, fire, ARRAY_LENGTH(fire), PT(x, base), 0, GColorChromeYellow, 0, GColorBlack);
+  static const Pt low[] = { PT(-9, 0), PT(9, 0), PT(4, 26), PT(0, 40), PT(-4, 26) };
+  static const Pt beam[] = { PT(101, 229), PT(105, 229), PT(78, 98), PT(42, 98) };
+  static const int8_t smoke[][3] = { { -22, 2, 16 }, { 20, 2, 18 }, { 0, 2, 14 }, { -42, 2, 10 }, { 44, 2, 11 } };
+  static const int8_t steam[][3] = { { -19, -5, 7 }, { 19, -5, 8 }, { 28, -2, 5 }, { -28, -2, 5 } };
+  bool up = p == CLIMBING;
+  int x = ROCKET_X, minutes = since / 60, base = up ? 182 - (minutes < 60 ? minutes : 60) : GROUND;
+  // The one thing that moves: the flame, the steam spreading, or the tower's light.
+  if (up) {
+    if (ms / 120 % 2) paint_shape(ctx, low, ARRAY_LENGTH(low), PT(x, base), 0, GColorChromeYellow, 0, GColorBlack);
+    else paint_shape(ctx, fire, ARRAY_LENGTH(fire), PT(x, base), 0, GColorChromeYellow, 0, GColorBlack);
     paint_shape(ctx, core, ARRAY_LENGTH(core), PT(x, base), 0, GColorYellow, 0, GColorBlack);
-    for (unsigned i = 0; i < ARRAY_LENGTH(smoke); i++) paint_disc(ctx, PT(x + smoke[i].x, 234), smoke[i].r * PX, GColorLightGray);
-  } else { // the tower
-    for (int y = 112; y < 232; y += 12) {
-      line(ctx, 26, y, 38, y + 12, 24);
-      line(ctx, 38, y, 26, y + 12, 24);
+    puffs(ctx, smoke, ARRAY_LENGTH(smoke), 0);
+  } else {
+    if (p == FLOODLIT || p == STEAM) {
+      paint_fill(ctx, beam, ARRAY_LENGTH(beam), GColorDarkGray);
+      paint_disc(ctx, PT(103, 229), 3 * PX, GColorPastelYellow);
     }
-    line(ctx, 26, 108, 26, 232, 2 * PX);
-    line(ctx, 38, 108, 38, 232, 2 * PX);
-    line(ctx, 38, 132, 52, 132, 2 * PX);
-    line(ctx, 38, 170, 52, 170, 2 * PX);
+    tower(ctx, p == WAITING || p == FLOODLIT, p != STEAM && ms / 250 % 2);
   }
-  paint_shape(ctx, booster, ARRAY_LENGTH(booster), PT(x - 13, base), 0, GColorWhite, 0, GColorBlack);
-  paint_shape(ctx, booster, ARRAY_LENGTH(booster), PT(x + 13, base), 0, GColorWhite, 0, GColorBlack);
-  fill(ctx, x - 8, base - 92, x + 8, base - 3, GColorRajah);
-  paint_shape(ctx, nose, ARRAY_LENGTH(nose), PT(x, base), 0, GColorWhite, 0, GColorBlack);
+  if (p == EMPTY) return;
+  GColor white = p == SHAPE ? GColorDarkGray : GColorWhite;
+  paint_shape(ctx, booster, ARRAY_LENGTH(booster), PT(x - 13, base), 0, white, 0, GColorBlack);
+  paint_shape(ctx, booster, ARRAY_LENGTH(booster), PT(x + 13, base), 0, white, 0, GColorBlack);
+  fill(ctx, x - 8, base - 92, x + 8, base - 3, p == SHAPE ? GColorDarkGray : GColorRajah);
+  paint_shape(ctx, nose, ARRAY_LENGTH(nose), PT(x, base), 0, white, 0, GColorBlack);
+  if (p == STEAM) puffs(ctx, steam, ARRAY_LENGTH(steam), ms ? 8 * ms / MOVE_FOR - 8 : 0);
 }
 
 // "2d 06:41", "06:41", or "+ 0:12" since.
@@ -95,7 +132,7 @@ static void draw(GContext *ctx, const State *st) {
   for (unsigned i = 0; i < ARRAY_LENGTH(stars); i++) paint_disc(ctx, PT(stars[i].x, stars[i].y), stars[i].big ? 24 : 15, GColorLightGray);
   fill(ctx, 0, 232, 260, 260, GColorDarkGray);
   fill(ctx, 0, 231, 260, 233, GColorLightGray);
-  rocket(ctx, flown);
+  rocket(ctx, found ? pad(&l, left) : SHAPE, -left, st->ms);
   text_clock(st->now, clock, sizeof(clock));
   text_keyed(ctx, clock, F_LECO_42, 150, 58, CENTER, GColorWhite, GColorBlack);
 
@@ -121,7 +158,7 @@ static void draw(GContext *ctx, const State *st) {
     text_draw(ctx, "No launch", F_GOTHIC_28B, X, 122, CENTER, GColorWhite);
     text_draw(ctx, "found", F_GOTHIC_28B, X, 150, CENTER, GColorWhite);
   }
-  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 160, 205, CENTER, 124, GColorLightGray);
+  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 160, 205, CENTER, 132, GColorLightGray);
   if (!app_icons(ctx, GPoint(150, 16), 80)) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 150, 28, CENTER, 104, GColorLightGray);
 }
 

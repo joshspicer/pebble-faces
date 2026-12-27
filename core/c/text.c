@@ -89,3 +89,19 @@ void text_date(const struct tm *t, char *out, size_t size) {
   text_day(t, day, sizeof(day));
   snprintf(out, size, "%s %02d", day, t->tm_mday);
 }
+
+Font text_smaller(Font f) {
+  switch (f) {
+    case F_GOTHIC_18: return F_GOTHIC_14;
+    case F_GOTHIC_18B: return F_GOTHIC_14B;
+    case F_GOTHIC_24: return F_GOTHIC_18;
+    case F_GOTHIC_24B: return F_GOTHIC_18B;
+    default: return f;
+  }
+}
+
+Font text_fit(char *s, size_t size, Font f, int room) {
+  if (text_width(s, f) > room) f = text_smaller(f);
+  text_cut(s, size, f, room);
+  return f;
+}

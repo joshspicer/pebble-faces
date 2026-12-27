@@ -36,19 +36,9 @@ void spots_text(const State *st, Option spot, Font f, int room, char *out, size_
   if (what == SPOT_EVENT) text_cut(out, size, f, room);
 }
 
-static Font smaller(Font f) {
-  switch (f) {
-    case F_GOTHIC_18: return F_GOTHIC_14;
-    case F_GOTHIC_18B: return F_GOTHIC_14B;
-    case F_GOTHIC_24: return F_GOTHIC_18;
-    case F_GOTHIC_24B: return F_GOTHIC_18B;
-    default: return f;
-  }
-}
-
 bool spots_draw(GContext *ctx, const State *st, Option spot, Font f, int x, int y, Align align, int room, GColor color) {
   char s[64], small[64];
-  Font less = smaller(f);
+  Font less = text_smaller(f);
   spots_text(st, spot, f, room, s, sizeof(s));
   spots_text(st, spot, less, room, small, sizeof(small));
   if (strcmp(s, small)) {

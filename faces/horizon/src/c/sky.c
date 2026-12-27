@@ -1,19 +1,23 @@
 #include "styles.h"
+#include "moon.h"
+#include "weather.h"
 
 // Sky: the sky as it is now, the sun crossing it from sunrise to sunset as the earth turns under it, once round a day with
 // solar noon at the top. The horizon sits lower in summer, when more of the day is above it.
+// The weather is the hour's, and by night the moon is as far across as it is, and as full.
 #define ORBIT (100 * PX)
 #define DAY (24 * 3600)
 #define TIME_MOST 150       // the time's middle no lower than this, so the lines under it fit
 
 static const uint8_t kHeights[] = { 10, 24, 42, 66 }; // the bands' tops above the horizon; the last goes to the edge
-typedef enum { HIGH, LOW, GLOW, DUSK, NIGHT } Light;
+typedef enum { HIGH, LOW, GLOW, DUSK, NIGHT, GREY } Light;
 static const GColor8 kBands[][5] = {
   [HIGH] = { { GColorCelesteARGB8 }, { GColorPictonBlueARGB8 }, { GColorPictonBlueARGB8 }, { GColorVividCeruleanARGB8 }, { GColorBlueMoonARGB8 } },
   [LOW] = { { GColorPastelYellowARGB8 }, { GColorCelesteARGB8 }, { GColorPictonBlueARGB8 }, { GColorVividCeruleanARGB8 }, { GColorCobaltBlueARGB8 } },
   [GLOW] = { { GColorChromeYellowARGB8 }, { GColorRajahARGB8 }, { GColorSunsetOrangeARGB8 }, { GColorPurpureusARGB8 }, { GColorLibertyARGB8 } },
   [DUSK] = { { GColorSunsetOrangeARGB8 }, { GColorRoseValeARGB8 }, { GColorLibertyARGB8 }, { GColorDukeBlueARGB8 }, { GColorOxfordBlueARGB8 } },
   [NIGHT] = { { GColorCobaltBlueARGB8 }, { GColorDukeBlueARGB8 }, { GColorOxfordBlueARGB8 }, { GColorOxfordBlueARGB8 }, { GColorBlackARGB8 } },
+  [GREY] = { { GColorWhiteARGB8 }, { GColorCelesteARGB8 }, { GColorCadetBlueARGB8 }, { GColorCadetBlueARGB8 }, { GColorCadetBlueARGB8 } },
 };
 // x, how far down the sky in thousandths, and whether it's a big one.
 static const struct { int16_t x, down; bool big; } kStars[] = {
@@ -34,6 +38,20 @@ static bool day(time_t now, const Sun *s, time_t *rise, time_t *set) {
   return *rise && *set && *rise < *set && *set - *rise < DAY;
 }
 
+// Something passes on a clear day or night while the wrist is raised, and is gone: a bird, or a shooting star.
+static void passing(GContext *ctx, int horizon, bool day, int ms) {
+  int x = 40 + 170 * ms / MOVE_FOR;
+  if (day) {
+    int y = horizon / 2 + 6 * sin_lookup(TRIG_MAX_ANGLE * ms / MOVE_FOR) / TRIG_MAX_RATIO, wing = ms / 140 % 2 ? 5 : -3;
+    paint_line(ctx, PT(x - 9, y - wing), PT(x, y), 34, GColorBlack);
+    paint_line(ctx, PT(x + 9, y - wing), PT(x, y), 34, GColorBlack);
+  } else if (ms < MOVE_FOR / 2) {
+    int y = 22 + horizon * ms / MOVE_FOR / 2;
+    paint_line(ctx, PT(x - 26, y - 7), PT(x, y), 20, GColorLightGray);
+    paint_disc(ctx, PT(x, y), 34, GColorWhite);
+  }
+}
+
 static void draw(GContext *ctx, const State *st) {
   static const Pt hills[] = { PT(0, -4), PT(18, -12), PT(34, -7), PT(52, -19), PT(66, -11), PT(84, -24), PT(100, -14), PT(118, -20), PT(134, -9),
                               PT(152, -16), PT(170, -7), PT(196, -12), PT(222, -4), PT(260, -8), PT(260, 200), PT(0, 200) };
@@ -42,6 +60,8 @@ static void draw(GContext *ctx, const State *st) {
   bool known = day(st->now, &s, &rise, &set);
   int horizon = 85 * PX; // a winter's, for when it isn't known
   Light light = NIGHT;
+  SkyNow now = sky_now(st->now);
+  Weather weather = now.weather;
   if (known) {
     time_t noon = rise + (set - rise) / 2;
     horizon = paint_polar(MIDDLE, ORBIT, (int32_t)((int64_t)TRIG_MAX_ANGLE * (set - noon) / DAY)).y;
@@ -49,15 +69,21 @@ static void draw(GContext *ctx, const State *st) {
     int up = (horizon - sun.y) / PX;
     light = up > 45 ? HIGH : up > 12 ? LOW : up > -14 ? GLOW : up > -40 ? DUSK : NIGHT;
     int y = horizon / PX;
-    fill(ctx, 0, y, kBands[light][4]);
-    for (int i = ARRAY_LENGTH(kHeights) - 1; i >= 0; i--) fill(ctx, y - kHeights[i], y + 2, kBands[light][i]);
-    for (unsigned i = 0; up < -20 && i < ARRAY_LENGTH(kStars); i++) {
+    const GColor8 *bands = kBands[light <= LOW && weather_grey(weather) ? GREY : light];
+    fill(ctx, 0, y, bands[4]);
+    for (int i = ARRAY_LENGTH(kHeights) - 1; i >= 0; i--) fill(ctx, y - kHeights[i], y + 2, bands[i]);
+    for (unsigned i = 0; up < -20 && !weather_grey(weather) && i < ARRAY_LENGTH(kStars); i++) {
       paint_disc(ctx, PT(kStars[i].x, kStars[i].down * (y - 26) / 1000), kStars[i].big ? 26 : 17, GColorWhite);
     }
     if (up > -14) {
       paint_disc(ctx, sun, 15 * PX, GColorBlack);
-      paint_disc(ctx, sun, 13 * PX, GColorYellow);
+      paint_disc(ctx, sun, 13 * PX, weather_grey(weather) ? GColorPastelYellow : GColorYellow);
+    } else if (now.moon >= 0) { // from one side of the horizon to the other, whatever the length of its night
+      int32_t half = (int64_t)TRIG_MAX_ANGLE * (set - noon) / DAY;
+      moon_draw(ctx, paint_polar(MIDDLE, ORBIT, half * (2 * now.moon - 1000) / 1000), 12 * PX, moon_phase(st->now), now.south);
     }
+    weather_draw(ctx, weather, y, light < DUSK, st->now, st->ms);
+    if (st->ms && weather <= CLEAR) passing(ctx, y, light < DUSK, st->ms);
   }
   paint_shape(ctx, hills, ARRAY_LENGTH(hills), (Pt){ 0, horizon }, 0, GColorBlack, 0, GColorBlack);
 
@@ -73,8 +99,8 @@ static void draw(GContext *ctx, const State *st) {
     text_keyed(ctx, line, F_GOTHIC_24B, 130, y + 43, CENTER, GColorWhite, GColorBlack);
   }
   // The event under the sun, the date under that.
-  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, y + 66, CENTER, 164, GColorLightGray);
-  if (!app_icons(ctx, GPoint(130, y + 78), 80)) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 130, y + 86, CENTER, 110, GColorLightGray);
+  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, y + 66, CENTER, text_room(y + 66, F_GOTHIC_18, SCREEN_R), GColorLightGray);
+  if (!app_icons(ctx, GPoint(130, y + 78), 80)) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 130, y + 86, CENTER, text_room(y + 86, F_GOTHIC_18B, SCREEN_R), GColorLightGray);
 }
 
 const Style kSky = { NULL, draw };

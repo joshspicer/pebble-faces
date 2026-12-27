@@ -20,6 +20,11 @@ int text_room(int y, Font f, int radius);
 // Cuts s, in a buffer of `size`, to as much as `room` px holds, ending in "…".
 void text_cut(char *s, size_t size, Font f, int room);
 
+// The next size down, or the same if there's none.
+Font text_smaller(Font f);
+// The font for s in `room` px: f, or a size smaller, and then cut.
+Font text_fit(char *s, size_t size, Font f, int room);
+
 void text_upcase(char *s);
 // "10:10" as the watch's 12/24-hour setting has it, and its two halves ("9", "05").
 void text_clock(time_t at, char *out, size_t size);
