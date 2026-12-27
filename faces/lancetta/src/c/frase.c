@@ -178,9 +178,9 @@ static void draw(GContext *ctx, const State *st) {
   }
   if (z) set(ctx, z, lines);
   // The next event has its sentence already.
-  if (app_option(OPT_SPOT_1) != SPOT_EVENT) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 238, CENTER, 110, GColorLightGray);
+  if (app_option(OPT_SPOT_1) != SPOT_EVENT) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 238, CENTER, text_room(238, F_GOTHIC_18, SCREEN_R), GColorLightGray);
   bool icons = app_icons(ctx, GPoint(130, 12), 80);
-  if (!icons && app_option(OPT_SPOT_2) != SPOT_EVENT) spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 24, CENTER, 110, GColorLightGray);
+  if (!icons && app_option(OPT_SPOT_2) != SPOT_EVENT) spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 24, CENTER, text_room(24, F_GOTHIC_18, SCREEN_R), GColorLightGray);
 }
 
 const Style kFrase = { NULL, draw };

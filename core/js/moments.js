@@ -2,7 +2,7 @@
 // topic (topics.js) comes first, with scenes for the hours before it, the last one, while it's on and just after; then
 // weather worth noticing; then the time of day and the season; then wandering. Now and then there's a treat.
 //
-// Each has a deck (faces/<face>/decks.txt), shuffled, and dealt right through before any scene comes round again. What's
+// Each has a deck (faces/<face>/decks.txt), or a topic one for all its hours, or whatever has none the deck '' if there is one. It's shuffled, and dealt right through before any scene comes round again. What's
 // been dealt is remembered, so asking again changes nothing already promised: a scene only changes on the hour, or when
 // what matters does. Pure but for the state it's handed, so tests/moments.test.js runs a month of it in node.
 var topics = require('./topics');
@@ -41,6 +41,8 @@ function deal(state, decks, name, previous, random) {
     deck.left = shuffled(all, random);
     if (deck.left.length > 1 && deck.left[0] === deck.last) deck.left.push(deck.left.shift());
   }
+  // The last one left is what another deck has just dealt: the next round starts early.
+  if (deck.left.length === 1 && deck.left[0] === previous) deck.left = deck.left.concat(shuffled(all.filter(function (c) { return c !== previous; }), random));
   // A place with more than its share of what's left goes now, or it would end up following itself.
   var count = {}, share = (deck.left.length + 1) / 2, crowded = null;
   deck.left.forEach(function (c) { count[place(c)] = (count[place(c)] || 0) + 1; });
@@ -51,19 +53,25 @@ function deal(state, decks, name, previous, random) {
   return deck.last;
 }
 
+// The deck a pack has for a name: its own, its topic's, or ''.
+function named(pack, name) {
+  var topic = name.split('.')[0];
+  return pack.decks[name] ? name : pack.decks[topic] ? topic : '';
+}
+
 // What an event has to say at a time: { deck, key, rank }, the lower the more it matters.
-function phase(e, t) {
+function phase(e, t, pack) {
   var end = Math.min(e.end, e.start + LONGEST), at;
   if (t >= e.start - SOON && t < e.start) at = ['poco', 0];
   else if (t >= e.start && t < end) at = ['durante', 1];
   else if (t >= end && t < end + AFTER) at = ['dopo', 2];
   else if (t >= e.start - BEFORE && t < e.start - SOON) at = ['prima', 3];
   else return null;
-  return { deck: e.topic + '.' + at[0], rank: at[1], key: e.start + e.topic + at[0] };
+  return { deck: named(pack, e.topic + '.' + at[0]), rank: at[1], key: e.start + e.topic + at[0] };
 }
 
-function eventAt(events, t) {
-  return events.map(function (e) { return phase(e, t); }).filter(Boolean).sort(function (a, b) { return a.rank - b.rank; })[0] || null;
+function eventAt(events, t, pack) {
+  return events.map(function (e) { return phase(e, t, pack); }).filter(Boolean).sort(function (a, b) { return a.rank - b.rank; })[0] || null;
 }
 
 function wet(w) { return w && (w.code >= 51 && w.code <= 67 || w.code >= 80 && w.code <= 82 || w.code >= 95); }
@@ -89,19 +97,25 @@ function idle(t, w, ctx, salt) {
   return fine && (n >>> 12) % 2 ? 'fuori' : 'casa';
 }
 
+// A phone's forecast by the hour, as `weather` below; [] without one.
+function hours(w) {
+  var h = w && w.hourly;
+  return h ? h.time.map(function (t, i) { return { start: t, code: h.weather_code[i], temp: h.temperature_2m[i], day: !!h.is_day[i] }; }) : [];
+}
+
 // The scenes from now on: [{ at, card, deck }]. `events` are [{ start, end, title }], `weather` [{ start, code, temp, day }]
-// by the hour, `state` what this returned last time in its `state` ({} at first).
+// by the hour, `pack` { decks, outdoors: places with weather (layers), hourly: a scene only ever changes on the hour }, `state` what this returned last time in its `state` ({} at first).
 function plan(ctx, pack, state, random) {
   random = random || Math.random;
   state = state && state.decks ? state : { salt: Math.floor(random() * 0x7fffffff), decks: {}, dealt: [] };
   var from = Math.floor(ctx.now / HOUR) * HOUR, to = from + AHEAD, cuts = [], events = [];
   (ctx.events || []).forEach(function (e) {
     var topic = topics.topic(e.title);
-    if (!topic || !pack.decks[topic + '.prima']) return;
+    if (!topic || !named(pack, topic + '.prima')) return;
     var end = Math.max(e.end || e.start, e.start + HOUR / 2);
     events.push({ start: e.start, end: end, topic: topic });
     end = Math.min(end, e.start + LONGEST);
-    cuts.push(e.start - BEFORE, e.start - SOON, e.start, end, end + AFTER);
+    if (!pack.hourly) cuts.push(e.start - BEFORE, e.start - SOON, e.start, end, end + AFTER);
   });
   for (var t = from; t < to; t += HOUR) cuts.push(t);
   cuts = cuts.filter(function (c, i, all) { return c >= from && c < to && all.indexOf(c) === i; }).sort(function (a, b) { return a - b; });
@@ -109,8 +123,8 @@ function plan(ctx, pack, state, random) {
   var before = {}, out = [], previous = null;
   state.dealt.forEach(function (d) { before[d.key] = d; if (d.at < from) previous = d.card; });
   cuts.forEach(function (at) {
-    var w = (ctx.weather || []).filter(function (x) { return x.start <= at && at < x.start + HOUR; })[0], on = eventAt(events, at);
-    var deck = on ? on.deck : idle(at, w, ctx, state.salt), key = (on ? on.key : deck) + '@' + at;
+    var w = (ctx.weather || []).filter(function (x) { return x.start <= at && at < x.start + HOUR; })[0], on = eventAt(events, at, pack);
+    var deck = on ? on.deck : named(pack, idle(at, w, ctx, state.salt)), key = (on ? on.key : deck) + '@' + at;
     var last = out[out.length - 1], had = before[key];
     // A cut that changes nothing isn't one: only the hour and what matters move the cat.
     if (last && last.on === (on ? on.key : deck) && at % HOUR) return;
@@ -130,7 +144,7 @@ function plan(ctx, pack, state, random) {
 
 // What the real weather adds to a scene that's outdoors.
 function layers(card, w, pack) {
-  if (!w || pack.outdoors.indexOf(parseInt(place(card), BASE36)) < 0) return 0;
+  if (!w || !pack.outdoors || pack.outdoors.indexOf(parseInt(place(card), BASE36)) < 0) return 0;
   return (wet(w) ? RAIN : 0) | (snowy(w) ? SNOW : 0) | (w.day ? 0 : NIGHT) | (w.temp < SCARF ? WARM : 0);
 }
 
@@ -144,4 +158,4 @@ function encode(scenes) {
   }).join('');
 }
 
-module.exports = { plan: plan, encode: encode, AHEAD: AHEAD };
+module.exports = { plan: plan, encode: encode, hours: hours, AHEAD: AHEAD };

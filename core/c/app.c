@@ -86,7 +86,7 @@ static void frame(void *ctx) {
 
 static void light(bool on) {
   BatteryChargeState b = battery_state_service_peek();
-  if (!on || s_frame_timer || app_option(OPT_STILL) || quiet_time_is_active() || (b.charge_percent <= LOW_PERCENT && !b.is_plugged)) return;
+  if (!on || s_frame_timer || !(s_face->moves >> app_option(OPT_STYLE) & 1) || app_option(OPT_STILL) || quiet_time_is_active() || (b.charge_percent <= LOW_PERCENT && !b.is_plugged)) return;
   s_ms = 1;
   s_frame_at = time_ms(NULL, NULL);
   s_frame_timer = app_timer_register(FRAME_MS, frame, NULL);

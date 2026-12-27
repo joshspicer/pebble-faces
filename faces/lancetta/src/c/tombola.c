@@ -35,7 +35,7 @@ static void draw(GContext *ctx, const State *st) {
 
   spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 76, 60, CENTER, 74, GColorLightGray);
   app_icons(ctx, GPoint(72, 128), 60);
-  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 236, CENTER, 118, GColorLightGray);
+  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 234, CENTER, text_room(234, F_GOTHIC_18, SCREEN_R), GColorLightGray);
 }
 
 const Style kTombola = { init, draw };

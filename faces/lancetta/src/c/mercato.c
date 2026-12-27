@@ -2,8 +2,12 @@
 #include "core/italian.h"
 
 // Al mercato: the hour is how many you bought, in the right plural, and as many of them round the dial. The food
-// changes every day. The hours still to come are rings, which tell full from empty without colour.
+// changes every hour, and goes with what's on (words.c). The last one bought hops as the wrist is raised. The hours still to come are rings, which tell full from empty without colour.
 #define RING (106 * PX)
+#define ROOM 102            // px between the foods, at the spots
+#define STRIDE 4
+#define HOPS 3
+#define HOP 9               // px
 
 static void init(void) { serif_load(SERIF_34); }
 
@@ -80,10 +84,11 @@ static const Food kFoods[] = {
 
 static void draw(GContext *ctx, const State *st) {
   int count = (st->t.tm_hour + 11) % 12 + 1;
-  const Food *food = &kFoods[(st->t.tm_year * 366 + st->t.tm_yday) % ARRAY_LENGTH(kFoods)];
+  const Food *food = &kFoods[words_pick("mercato", st, ARRAY_LENGTH(kFoods), STRIDE)];
+  int32_t hop = st->ms ? abs(sin_lookup(TRIG_MAX_ANGLE * HOPS * st->ms / 2 / MOVE_FOR)) * HOP / TRIG_MAX_RATIO * PX * (MOVE_FOR - st->ms) / MOVE_FOR : 0;
   char s[16];
   for (int i = 1; i <= 12; i++) {
-    Pt at = paint_polar(MIDDLE, RING, DEG(i * 30));
+    Pt at = paint_polar(MIDDLE, RING - (i == count ? hop : 0), DEG(i * 30));
     if (i <= count) { food->draw(ctx, at); continue; }
     paint_disc(ctx, at, 5 * PX, GColorLightGray);
     paint_disc(ctx, at, 3 * PX, GColorBlack);
@@ -94,8 +99,8 @@ static void draw(GContext *ctx, const State *st) {
   const char *many = count == 1 ? food->a : s, *what = count == 1 ? food->one : food->many;
   glyphs_on(ctx, serif_fit(many, SERIF_34, 140), many, 130, 143, CENTER, GColorWhite);
   glyphs_on(ctx, serif_fit(what, SERIF_34, 140), what, 130, 175, CENTER, GColorYellow);
-  if (!app_icons(ctx, GPoint(130, 53), 84)) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 62, CENTER, 84, GColorLightGray);
-  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 198, CENTER, 92, GColorLightGray);
+  if (!app_icons(ctx, GPoint(130, 53), 84)) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 62, CENTER, ROOM, GColorLightGray);
+  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 196, CENTER, ROOM, GColorLightGray);
 }
 
 const Style kMercato = { init, draw };

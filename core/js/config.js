@@ -26,7 +26,7 @@ function knots(id, name, sub) {
 function style(options, own) { return { title: 'Style', settings: [choice('style', '', options, { watch: true })].concat(own || []) }; }
 
 // The essentials (core/c/spots.h): one or two spots, [name, default, extra] each, with those of the options it has room
-// for (all of them, unless extra.only lists some), the status icons, and whether it moves, if it can.
+// for (all of them, unless extra.only lists some), the status icons, and whether it moves, if it can: true, or an extra.
 var SPOTS = [['date', 'SAT 26'], ['utc', '18:10Z'], ['date_utc', 'SAT 26 \u00b7 18:10Z'], ['event', 'Next event'], ['none', 'Nothing']];
 function essentials(spots, moves) {
   return { title: 'On the face', settings: spots.map(function (s, i) {
@@ -34,8 +34,8 @@ function essentials(spots, moves) {
   }).concat([choice('icons', 'Status icons', [
     ['problems', 'Problems only', undefined, { means: 'Watch battery low, phone disconnected' }],
     ['all', 'All', undefined, { means: 'Watch battery low, phone disconnected, Quiet Time, alarm, charging' }],
-    ['off', 'Off']], { watch: true })]).concat(moves ? [choice('still', 'Movement', [['moves', 'On'], ['still', 'Off']],
-    { watch: true, sub: 'About a second as you raise your wrist. Never in Quiet Time or on a low battery.' })] : []) };
+    ['off', 'Off']], { watch: true })]).concat(moves ? [add(choice('still', 'Movement', [['moves', 'On'], ['still', 'Off']],
+    { watch: true, sub: 'About a second as you raise your wrist. Never in Quiet Time or on a low battery.' }), moves)] : []) };
 }
 
 function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }

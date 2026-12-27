@@ -1,7 +1,7 @@
 #include "styles.h"
 #include <string.h>
 
-// Coniugazione: a verb an hour, in the present. The minutes pick the person round the ring, ten each, and the middle
+// Coniugazione: a verb an hour, in the present, one that goes with what's on (words.c). The minutes pick the person round the ring, ten each, and the middle
 // has the form that goes with it. The spots stay clear of the hand.
 #define NEAR DEG(50)        // the hand is this close to the top or the bottom for a spot not to fit there
 
@@ -62,7 +62,34 @@ static const char *const kVerbs[] = {
   "finire|finisco|finisci|finisce|finiamo|finite|finiscono",
   "preferire|preferisco|preferisci|preferisce|preferiamo|preferite|preferiscono",
   "offrire|offro|offri|offre|offriamo|offrite|offrono",
+  "comprare|compro|compri|compra|compriamo|comprate|comprano",
+  "cucinare|cucino|cucini|cucina|cuciniamo|cucinate|cucinano",
+  "guidare|guido|guidi|guida|guidiamo|guidate|guidano",
+  "guardare|guardo|guardi|guarda|guardiamo|guardate|guardano",
+  "ascoltare|ascolto|ascolti|ascolta|ascoltiamo|ascoltate|ascoltano",
+  "camminare|cammino|cammini|cammina|camminiamo|camminate|camminano",
+  "lavare|lavo|lavi|lava|laviamo|lavate|lavano",
+  "arrivare|arrivo|arrivi|arriva|arriviamo|arrivate|arrivano",
+  "aspettare|aspetto|aspetti|aspetta|aspettiamo|aspettate|aspettano",
+  "incontrare|incontro|incontri|incontra|incontriamo|incontrate|incontrano",
+  "telefonare|telefono|telefoni|telefona|telefoniamo|telefonate|telefonano",
+  "festeggiare|festeggio|festeggi|festeggia|festeggiamo|festeggiate|festeggiano",
+  "nuotare|nuoto|nuoti|nuota|nuotiamo|nuotate|nuotano",
+  "sognare|sogno|sogni|sogna|sogniamo|sognate|sognano",
+  "decollare|decollo|decolli|decolla|decolliamo|decollate|decollano",
+  "atterrare|atterro|atterri|atterra|atterriamo|atterrate|atterrano",
+  "preparare|preparo|prepari|prepara|prepariamo|preparate|preparano",
+  "imparare|imparo|impari|impara|impariamo|imparate|imparano",
+  "portare|porto|porti|porta|portiamo|portate|portano",
+  "tornare|torno|torni|torna|torniamo|tornate|tornano",
+  "ordinare|ordino|ordini|ordina|ordiniamo|ordinate|ordinano",
+  "gridare|grido|gridi|grida|gridiamo|gridate|gridano",
+  "suonare|suono|suoni|suona|suoniamo|suonate|suonano",
+  "pulire|pulisco|pulisci|pulisce|puliamo|pulite|puliscono",
+  "spendere|spendo|spendi|spende|spendiamo|spendete|spendono",
+  "decidere|decido|decidi|decide|decidiamo|decidete|decidono",
 };
+#define INSIDE 106          // px between the people, at the spots
 #define STRIDE 17           // from one hour's verb to the next, so alike ones aren't together
 
 static void init(void) { serif_load(SERIF_50); }
@@ -74,8 +101,7 @@ static void word(const char *line, int i, char *out, size_t size) {
 }
 
 static void draw(GContext *ctx, const State *st) {
-  unsigned hour = (st->now - st->t.tm_min * 60) / 3600;
-  const char *verb = kVerbs[hour * STRIDE % ARRAY_LENGTH(kVerbs)];
+  const char *verb = kVerbs[words_pick("coniugazione", st, ARRAY_LENGTH(kVerbs), STRIDE)];
   int person = st->t.tm_min / 10;
   char s[20];
 
@@ -102,12 +128,12 @@ static void draw(GContext *ctx, const State *st) {
   bool top = a > NEAR && a < TRIG_MAX_ANGLE - NEAR, bottom = a < DEG(180) - NEAR || a > DEG(180) + NEAR;
   bool icons = top && app_icons(ctx, GPoint(130, 57), 80);
   if (bottom) {
-    if (!spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 190, CENTER, 100, GColorLightGray) && !top) {
-      spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 190, CENTER, 100, GColorLightGray);
+    if (!spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 190, CENTER, INSIDE, GColorLightGray) && !top) {
+      spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 190, CENTER, INSIDE, GColorLightGray);
     }
   }
-  if (top && !icons && (bottom || !spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 66, CENTER, 100, GColorLightGray))) {
-    spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 66, CENTER, 100, GColorLightGray);
+  if (top && !icons && (bottom || !spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 66, CENTER, INSIDE, GColorLightGray))) {
+    spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 66, CENTER, INSIDE, GColorLightGray);
   }
 }
 

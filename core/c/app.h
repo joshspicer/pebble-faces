@@ -17,7 +17,7 @@ typedef struct {
   void (*draw)(GContext *ctx, const State *st);    // on black, 260 x 260
   int more_for;                                    // seconds `more` lasts; 0 for a face without it
   int (*ask_every)(time_t now);                    // seconds between asking the phone for more, if it isn't the usual
-  bool moves;                                      // has something to move as the wrist is raised
+  int moves;                                       // which of its styles have something to move as the wrist is raised, a bit each
   bool italian;                                    // writes its days in Italian
   const char *options;                             // the settings' defaults (app_option)
 } Face;

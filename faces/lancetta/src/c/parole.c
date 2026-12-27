@@ -39,8 +39,8 @@ static void draw(GContext *ctx, const State *st) {
     text_clock(st->now, clock, sizeof(clock));
     text_draw(ctx, clock, F_GOTHIC_24B, 130, 214, CENTER, GColorWhite);
   }
-  spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 130, 32, CENTER, 120, GColorLightGray);
-  if (!st->more) spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 219, CENTER, 150, GColorLightGray);
+  spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, 130, 32, CENTER, text_room(32, F_GOTHIC_18B, SCREEN_R), GColorLightGray);
+  if (!st->more) spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, 219, CENTER, text_room(219, F_GOTHIC_18, SCREEN_R), GColorLightGray);
   app_icons(ctx, GPoint(130, 232), 80);
 }
 

@@ -21,6 +21,6 @@ const Glyphs *serif_fit(const char *s, Serif from, int room) {
   return s_serif[i];
 }
 
-int main(void) {
-  app_run(&(Face){ .init = init, .draw = draw, .more_for = ANSWER_FOR, .italian = true, .options = "00030" });
+int main(void) { // Al mercato is the one that moves
+  app_run(&(Face){ .init = init, .draw = draw, .more_for = ANSWER_FOR, .moves = 1 << 6, .italian = true, .options = "00030" });
 }

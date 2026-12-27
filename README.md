@@ -26,7 +26,8 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   (`core/js/travel.js` knows how far, how fast and where they stopped).
 - `faces/horizon/` has four styles: `sky.c`, `calipers.c`, `station.c` (Next stop) and `tminus.c`, whose launches are
   `src/pkjs/launches.js`.
-- `faces/lancetta/` has eight styles, a file each (`styles.h`), and Carta's deck: `cards.txt`, packed by `tools/cards.py`.
+- `faces/lancetta/` has eight styles, a file each (`styles.h`), and Carta's deck, `cards.txt`. `decks.txt` says which
+  verbs, cards and foods go with an event's topic, the weather or the season; `src/pkjs/words.js` deals them. `tools/cards.py` packs both.
 - Each face links to both (`src/c/core`, `src/pkjs/core`).
 
 `icons.c` and `icons.h` are the same files as in [Pilot Briefing GMT](https://github.com/joshspicer/pebble-round-pilot-gmt)

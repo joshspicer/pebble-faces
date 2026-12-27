@@ -1,0 +1,35 @@
+# Which words go with what's on, for the styles that choose them (tools/cards.py). A deck is a topic of core/js/topics.js, or a kind
+# of weather, a season or a time of day (core/js/moments.js). It has the verbs and the foods it names, and every card with one of its
+# words in it. A style with fewer than three for a deck does without it; whatever has no deck gets any word at all.
+volo: volare partire viaggiare salire decollare atterrare arrivare imparare guardare cercare mela arancia Vado Parto Torino Firenze Roma Italia Torno
+viaggio: partire viaggiare arrivare volare salire scegliere vedere tornare perdere prendere arancia mela Vado Parto partiti arrivati Torino Firenze Roma Italia treno mare montagna Domani Pisa Bari Milano Napoli parti Dove Torno
+treno: partire prendere salire aspettare arrivare perdere tornare leggere mela arancia pera treno partiti arrivati Parto Vengo Torino Firenze biglietto parti arrivano
+dentista: aprire chiudere sentire aspettare avere stare mela carota pera dentista male Vado bene
+medico: stare sentire aspettare dire capire dormire dovere arancia limone mela carota medico male bene sonno stanchi dentista
+veterinario: aspettare amare tenere aprire portare sentire carota gatto gatti cane cani
+colazione: bere mangiare aprire preparare prendere cucinare arancia uovo mela pera caffè cornetto latte pane yogurt tè uova mela mele svegliata svegliate alzo
+caffe: bere prendere parlare offrire pagare incontrare arancia limone mela caffè cornetto bar tè pausa amica amiche amico amici
+cena: mangiare bere cucinare offrire scegliere pagare preferire ordinare pomodoro oliva melanzana fungo peperoncino limone pizza ristorante cena birra pesce spaghetti pasta stasera Stasera Mangio gelato
+piscina: nuotare correre stare perdere ridere andare arancia mela pera nuotare acqua mare freddo
+palestra: correre camminare perdere stare andare bere mela carota uovo arancia acqua piedi stanchi bicicletta calcio alzo
+calcio: giocare correre perdere vedere guardare gridare arancia limone calcio ragazzi amici bambini giocato giocavo
+parrucchiere: scegliere aspettare parlare pagare mela bella belli bene signora
+cinema: vedere guardare scegliere ridere uscire pagare prendere oliva film cinema biglietto usciti Esco stasera Stasera
+concerto: ascoltare sentire cantare ballare amare suonare limone oliva musica ballare ascoltano bene piace
+festa: ballare cantare ridere bere offrire festeggiare incontrare oliva pomodoro limone uovo amici regalo ballare vent’anni divertiti gelato bella giornata anni
+spiaggia: nuotare correre dormire stare leggere camminare limone pomodoro arancia pera mare sole gelato acqua
+spesa: comprare scegliere pagare cercare spendere mettere pomodoro limone arancia uovo mela fungo melanzana pera carota peperoncino oliva spesa pane mela mele latte comprato Compro compro uova Prendo pesce
+pulizie: lavare pulire mettere togliere aprire chiudere finire limone finestra porta casa lavano mani cucina tavolo
+scuola: studiare leggere scrivere capire sapere finire cominciare imparare mela scuola libro libri studente studia Studio compiti lezione zaino italiano domanda leggendo leggo scritto
+telefonata: telefonare parlare dire sentire cominciare arancia Telefono Chiamo chiami dico verità detto Parli parlate mail
+riunione: parlare dire capire scrivere cominciare finire decidere mela domanda risposta mail scritto parlate dico capisco lavoro detto
+lavoro: lavorare scrivere finire cominciare dovere fare mela pera lavoro Lavoro lavora lavorare ufficio mail scritto stanchi
+pioggia: rimanere leggere bere dormire guardare prendere fungo limone carota casa libro film tè tavolo gatto finestra
+neve: rimanere bere vedere camminare giocare arancia limone mela freddo casa montagna tè
+freddo: rimanere bere tenere cucinare chiudere arancia limone fungo freddo tè finestra porta casa
+caldo: bere nuotare dormire aprire uscire pomodoro melanzana peperoncino limone mare gelato sole acqua finestra birra
+natale: offrire scegliere mangiare cantare tornare comprare arancia mela limone uovo regalo madre padre fratelli nonna gelato zii
+autunno: camminare leggere cominciare tornare cucinare fungo mela pera oliva scuola libro casa treno freddo
+primavera: uscire camminare aprire correre uovo limone carota fiori sole finestra giornata
+mattina: aprire bere uscire cominciare prendere lavare arancia uovo mela pera caffè cornetto svegliata svegliate alzo bicicletta presto lavoro
+notte: dormire sognare spegnere chiudere finire leggere pera mela sonno dormito dormono dormivo tardi casa stanchi
