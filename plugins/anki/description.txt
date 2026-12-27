@@ -3,9 +3,9 @@ Review your Anki cards on your wrist, and have them on your watch face. Built fo
 Your cards come from one of two places:
 
 - A deck on your phone. Export it from Anki, add the .apkg file in the settings, and study with no computer. Each card comes back when Anki's FSRS scheduler would have it.
-- Anki on your computer, with the AnkiConnect add-on. Your grades go to Anki, and to your other devices through AnkiWeb if you use it. Out of reach, they wait until it's back.
+- Anki on your computer, with the AnkiConnect add-on. Anki has to be open, and your phone able to reach the computer, such as on the same Wi-Fi. Your grades go to Anki, and to your other devices through AnkiWeb if you use it. Out of reach, they wait until it's back.
 
-On the watch: the middle button shows the answer. Then Good is at the top and Again at the bottom, and the middle button swaps in Easy and Hard. Undo takes the last grade back.
+On the watch: the middle button shows the answer. Then Good is at the top and Again at the bottom, and the middle button swaps in Easy and Hard. Undo takes the last grade back. Once Anki on a computer has the grade, that needs our small add-on for Anki too: the settings say where it is.
 
 Cards are shown as text: no pictures, sound or typing. Alphabets the watch has no letters for don't show.
 

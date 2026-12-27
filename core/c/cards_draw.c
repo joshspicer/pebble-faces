@@ -148,11 +148,16 @@ void cards_words(GContext *ctx, const char *s, Font f, GRect box, GColor color) 
 
 static char words[3 * CARD_SIDE]; // of the card being drawn or measured
 
-int cards_height(const Card *card, GSize box) {
-  int shown;
+GSize cards_size(const Card *card, GSize box) {
+  int shown, widest = 0;
   fill(card, false, words, sizeof(words));
-  const Size *z = fitting(words, 0, box, &shown);
-  return shown * z->line;
+  Pen measure = { .size = fitting(words, 0, box, &shown) };
+  const char *s = words;
+  for (int i = 0; i < shown; i++) {
+    int w = line(&measure, &s, box.w, 0, 0);
+    if (w > widest) widest = w;
+  }
+  return GSize(widest, shown * measure.size->line);
 }
 
 void cards_draw(GContext *ctx, const Card *card, bool turned, GRect box, GColor color, GColor answer) {

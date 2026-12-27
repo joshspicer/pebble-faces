@@ -28,3 +28,27 @@ for name, folder in release.FOLDERS.items():
     want = 'watchface' if folder.parent.name == 'faces' else 'watchapp' if (folder / 'src/c').exists() else 'plugin'
     assert found['app_type'] == want and bool(shots) == (want != 'plugin') and found['version'] == release.details(name)[1], (name, found)
     print('ok', name, found['app_type'], len(shots), 'screenshots')
+
+# One the store has no listing for, one it answers nonsense about and one whose upload fails don't hold up the next.
+names, sent = list(release.FOLDERS)[:4], []
+release.FOLDERS = {n: release.FOLDERS[n] for n in names}
+uuids = {n: release.details(n)[2] for n in names}
+answers = {names[0]: '{"data": []}\n200', names[1]: '{}\n200', names[2]: '\n500', names[3]: '{"data": []}\n200'}
+
+
+def stub(*command, cwd=None, env=None):
+    if command[0] == 'curl':
+        name = next(n for n in names if uuids[n] in command[-1])
+        sent.append(name)
+        return answers[name]
+    assert command[:2] == ('git', 'ls-remote'), command
+    return ''
+
+
+release.run = stub
+try:
+    release.main('publish', sys.argv[1])
+except SystemExit as e:
+    assert e.code == 1
+assert sent == names, sent
+print('ok one that fails holds up none of the others')

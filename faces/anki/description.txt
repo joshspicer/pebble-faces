@@ -2,15 +2,15 @@ Your Anki cards, on your wrist. Built for Pebble Round 2.
 
 Four styles:
 
-- The stack: the time stands on your pile of cards due, a stripe each in its deck's color. As you study, it comes down.
-- One card: the next question under the time. A gap to fill is a bar.
-- Sixty: hands, and a lit tick for each card due. They go out as you study.
+- The stack: the time stands on your pile of cards due, a stripe each in its deck's color. As you study, it comes down. It shows up to 50 cards.
+- One card: the next question, always there under the time. A gap to fill is a bar.
+- Sixty: hands, and a lit tick for each card due, up to 60. They go out as you study.
 - Heatmap: three months of study, a square a day, larger the more you did.
 
-Flick your wrist twice to see a card, and twice more for its answer. The face never grades one, so nothing changes in Anki. If your next calendar event is about one of your decks, its cards come first; only those already due.
+Flick your wrist twice to see a card, and twice more for its answer. In One card, the first two show the answer. The face never grades a card, so nothing changes in Anki. If your next calendar event is about one of your decks, its cards come first; only those already due.
 
-When Anki hasn't answered since its day began, the face says which day the number is from.
+With Anki on a computer, if it hasn't answered since its day began, the face says which day the number is from.
 
 Two lines for the date, the time in UTC, your next calendar event, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
 
-It needs the plugin Cards for Anki, which gets your cards from Anki on your computer over your own Wi-Fi. Its watch app is for reviewing them. Not made by or connected with Anki.
+It needs the plugin Cards for Anki. That has your cards from a deck you add to your phone, with no computer, or from Anki on your computer, when your phone can reach it. Its watch app is for reviewing them. Not made by or connected with Anki.

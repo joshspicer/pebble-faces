@@ -154,11 +154,16 @@ function grade(g) {
   return true;
 }
 
-// Takes the last grade back: the card, the counts and the log are as before it.
+// Takes the last grade back: the card, the counts and the log are as before it. Returns whether the card is without that grade.
 function undo(g) {
-  var d = store.deck(), l = d && d.last, place = -1, done;
-  if (!l || l.card !== g.card || l.at !== g.at) return;
-  store.cards().forEach(function (x, i) { if (String(x.id) === g.card) place = i; });
+  var d = store.deck(), l = d && d.last, all = store.cards(), place = -1, done;
+  all.forEach(function (x, i) { if (String(x.id) === g.card) place = i; });
+  if (place < 0) return false;
+  if (!l || l.card !== g.card || l.at !== g.at) {
+    if (all[place].reps !== g.reviews) return false;
+    store.dropLog(g); // it's taken back already, or a file had the card from before it
+    return true;
+  }
   store.saveCard(place, l.was);
   store.dropLog(g);
   if (!--d.days[l.day]) delete d.days[l.day];
@@ -166,6 +171,7 @@ function undo(g) {
   if (done && !learning(l.was)) { done[1]--; if (l.was.type === schedule.NEW) done[0]--; }
   delete d.last;
   store.saveDeck(d);
+  return true;
 }
 
 module.exports = { add: add, read: read, grade: grade, undo: undo };

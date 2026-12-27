@@ -40,7 +40,8 @@ def listed(uuid):
     if status != '200':
         sys.exit(f'the store answered {status}')
     found = json.loads(body)['data']
-    found = found[0] if isinstance(found, list) else found
+    if isinstance(found, list):
+        found = found[0] if found else None
     return (found['latest_release']['version'], found['links']['share']) if found else (None, None)
 
 
@@ -131,9 +132,9 @@ def main(command, argument):
         for name in new:  # one that fails doesn't hold the others up
             try:
                 publish(name, Path(argument) / f'{name}.pbw')
-            except SystemExit as e:
+            except (SystemExit, Exception) as e:
                 failed.append(name)
-                print(f'::error::{e}')
+                print(f'::error::{name}: {e!r}' if isinstance(e, Exception) else f'::error::{e}')
         sys.exit(1 if failed else 0)
     elif command == 'first' and argument in FOLDERS:
         if run('git', 'status', '--porcelain'):

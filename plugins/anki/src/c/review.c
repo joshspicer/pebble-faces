@@ -13,7 +13,8 @@
 #define TEXT_H 152
 #define TEXT_Y 50
 #define TEXT_X 24         // of an answer, beside three; a question is in the middle,
-#define TEXT_LOW 64       // unless there's a tab above the middle one, and it's taller than this
+#define TEXT_LOW 64       // unless there's a tab above the middle one, and it's taller than this;
+#define TEXT_END 212      // a wide one is a little to the left, to end here at most: 8 px from the tab
 #define TAB_R (28 * PX)
 #define TAB_AT (118 * PX) // from the middle of the screen; its words are nearer
 #define WORDS_AT (110 * PX)
@@ -70,11 +71,13 @@ static void tab(GContext *ctx, int degrees, const char *word, const char *second
 
 static void draw_card(GContext *ctx) {
   char s[24];
-  bool beside = s_open || (s_undo && cards_height(&s_card, GSize(TEXT_W, TEXT_H)) > TEXT_LOW);
-  cards_draw(ctx, &s_card, s_open, GRect(beside ? TEXT_X : 130 - TEXT_W / 2, TEXT_Y, TEXT_W, TEXT_H), GColorWhite, GColorCyan);
+  GSize size = cards_size(&s_card, GSize(TEXT_W, TEXT_H));
+  bool beside = s_open || (s_undo && size.h > TEXT_LOW);
+  int over = 130 + (size.w + 1) / 2 - TEXT_END;
+  cards_draw(ctx, &s_card, s_open, GRect(beside ? TEXT_X : 130 - TEXT_W / 2 - (over > 0 ? over : 0), TEXT_Y, TEXT_W, TEXT_H), GColorWhite, GColorCyan);
   if (!s_open) {
     snprintf(s, sizeof(s), "%d left", left() ? left() : 1);
-    text_draw(ctx, s_late ? "Anki has that grade" : s, F_GOTHIC_18, 130, 212, CENTER, GColorLightGray);
+    text_draw(ctx, s_late ? "Too late to undo" : s, F_GOTHIC_18, 130, 212, CENTER, GColorLightGray);
     tab(ctx, SIDE, "Show", NULL, true);
     return;
   }

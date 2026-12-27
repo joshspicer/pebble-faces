@@ -3,32 +3,36 @@ var parse = require('../../../../core/js/config').parse, store = require('./stor
 
 var UNDO = 'undo'; // the rating of what takes a card's last grade back
 var TOLD = 'told';  // in localStorage, as these: what Anki took lately, as what's read of it meanwhile may not show it
+var READING = 'reading'; // when each read of Anki that's still going began: two can be at once
 var GRADES = 'grades', SENDING = 'sending', KEPT = 'kept', MISSED = 'missed', BRING = 'bring';
 var SENDING_FOR = 20000; // ms before another go at it, if one was cut off
 var MISSED_FOR = 60000;  // ms in which, after no answer, one more grade doesn't wait for another
+var READ_FOR = 120000;   // ms after which one was cut off: anki.js gives none longer
 var MANY = 25;           // to send at once
 var AGAIN = 60;          // seconds until one that wasn't known comes back
 
 function waiting() { return parse(localStorage.getItem(GRADES)) || []; }
 function told() { return parse(localStorage.getItem(TOLD)) || []; }
 function same(a, b) { return a.card === b.card && a.reviews === b.reviews; }
-function very(a, b) { return same(a, b) && a.at === b.at && a.rating === b.rating; }
+function once(a, b) { return same(a, b) && a.at === b.at; } // a grade, and what takes it back
+function very(a, b) { return once(a, b) && a.rating === b.rating; }
 // Those of a list, the oldest first, that weren't taken back.
 function standing(list) {
-  return list.reduce(function (out, g) { return g.rating === UNDO ? out.filter(function (x) { return !same(x, g) || x.at !== g.at; }) : out.concat(g); }, []);
+  return list.reduce(function (out, g) { return g.rating === UNDO ? out.filter(function (x) { return !once(x, g); }) : out.concat(g); }, []);
 }
 function kept() { return parse(localStorage.getItem(KEPT)); }
 
-// A card with a grade waiting is done, whatever Anki still says; one that wasn't known comes again.
-function without(all, list) {
+// A card with a grade waiting is done, whatever Anki still says; one that wasn't known comes again. If the cards were read `meanwhile`,
+// Anki may have counted the review already, with the card still among those due.
+function without(all, list, meanwhile) {
   list.forEach(function (g) {
-    var c = all.cards.filter(function (x) { return x.id === g.card && x.reviews === g.reviews; })[0];
+    var c = all.cards.filter(function (x) { return x.id === g.card && (meanwhile || x.reviews === g.reviews); })[0];
     if (!c) return;
     all.today++;
     all.days[all.days.length - 1]++;
     if (g.rating === 'again') {
-      c.reviews++;
-      c.wait = Math.floor(g.at / 1000) + AGAIN;
+      c.reviews = Math.max(c.reviews, g.reviews + 1);
+      c.wait = Math.max(c.wait || 0, Math.floor(g.at / 1000) + AGAIN);
       return;
     }
     all.decks.forEach(function (d) { if (d.name === c.deck && d.due) d.due--; });
@@ -36,15 +40,25 @@ function without(all, list) {
   });
   return all;
 }
-// Keeps what was read of Anki, `began` ms: a card graded since is done, though it may not say so.
+function reading(now) { return (parse(localStorage.getItem(READING)) || []).filter(function (began) { return now - began < READ_FOR; }); }
+// A read of Anki begins, and is over.
+function begin(now) { localStorage.setItem(READING, JSON.stringify(reading(now).concat(now))); }
+function end(began) {
+  var going = reading(Date.now()), i = going.indexOf(began);
+  if (i >= 0) going.splice(i, 1);
+  localStorage.setItem(READING, JSON.stringify(going));
+}
+// Keeps what was read of Anki, `began` ms: a card graded since is done, though it may not say so. What Anki took since the oldest read
+// still going is for that one to know too.
 function keep(all, began) {
-  var since = told().filter(function (g) { return g.told >= began; }), had = kept();
-  localStorage.setItem(TOLD, JSON.stringify(since));
+  var list = told(), had = kept(), oldest = Math.min.apply(null, reading(Date.now()).concat(began));
+  function since(ms) { return list.filter(function (g) { return g.told >= ms; }); }
+  localStorage.setItem(TOLD, JSON.stringify(since(oldest)));
   if (had) all.last = had.last;
-  localStorage.setItem(KEPT, JSON.stringify(without(all, standing(since.concat(waiting())))));
+  localStorage.setItem(KEPT, JSON.stringify(without(all, standing(since(began).concat(waiting())), true)));
 }
 // For when the cards come from somewhere else.
-function forget() { [KEPT, TOLD, BRING].forEach(function (k) { localStorage.removeItem(k); }); }
+function forget() { [KEPT, TOLD, READING, BRING].forEach(function (k) { localStorage.removeItem(k); }); }
 
 // Once, however often it's sent.
 function add(g) {
@@ -59,9 +73,9 @@ function add(g) {
 
 // Takes back the last grade: here, if it hasn't gone to Anki, which this returns; else Anki is yet to be told, if `able`.
 function undo(g, able, now) {
-  var list = waiting(), here = list.some(function (x) { return very(x, g); }) && !busy(now), all = kept(), l = all && all.last;
+  var list = waiting(), here = list.some(function (x) { return x.rating !== UNDO && once(x, g); }) && !busy(now), all = kept(), l = all && all.last;
   if (!here && !able) return false;
-  localStorage.setItem(GRADES, JSON.stringify(here ? list.filter(function (x) { return !very(x, g); }) : list.concat({ card: g.card, reviews: g.reviews, rating: UNDO, at: g.at, took: 0 })));
+  localStorage.setItem(GRADES, JSON.stringify(here ? list.filter(function (x) { return !once(x, g); }) : list.concat({ card: g.card, reviews: g.reviews, rating: UNDO, at: g.at, took: 0 })));
   if (l && l.card.id === g.card && l.at === g.at) {
     all.cards = [l.card].concat(all.cards.filter(function (c) { return c.id !== g.card; }));
     all.today--;
@@ -73,6 +87,8 @@ function undo(g, able, now) {
   return here;
 }
 
+// Whether a grade may be on its way to Anki just now.
+function going(g, now) { return busy(now) && waiting().some(function (x) { return x.rating !== UNDO && once(x, g); }); }
 function busy(now) { return now - Number(localStorage.getItem(SENDING)) < SENDING_FOR; }
 // Gives Anki those waiting, never from two places at once. Those it didn't answer about stay. Resolves to what it said of each it took;
 // rejects if it can't be reached.
@@ -132,4 +148,4 @@ function bring(anki) {
 // What came of that last, or null if it's yet to be done.
 function brought() { return parse(localStorage.getItem(BRING)); }
 
-module.exports = { UNDO: UNDO, add: add, undo: undo, missed: missed, send: send, waiting: waiting, keep: keep, kept: kept, forget: forget, bring: bring, brought: brought };
+module.exports = { UNDO: UNDO, add: add, undo: undo, going: going, begin: begin, end: end, missed: missed, send: send, waiting: waiting, keep: keep, kept: kept, forget: forget, bring: bring, brought: brought };

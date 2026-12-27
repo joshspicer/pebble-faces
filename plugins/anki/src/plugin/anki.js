@@ -4,6 +4,7 @@ var connect = require('./connect'), grades = require('./grades'), parse = requir
 
 var PORT = 8765;        // AnkiConnect's own
 var READ_BY = 17000, GRADE_BY = 6000, SAVE_BY = 120000; // ms for all of it: Pebble waits 20 s, an app less, a settings page longer
+var LOOK = 200;         // ms between looks at whether a grade got there
 var SYNC_BY = 9000;     // of READ_BY
 var FRESH = 60;         // seconds what it read needs no asking again
 var FEW = 5;            // cards left, when there are more to get
@@ -70,7 +71,8 @@ function refresh(address, chosen, soon, saving) {
       }).then(function (yes) {
         localStorage.setItem(HELPED, yes ? 1 : 0);
         began = Date.now();
-        return there.read(chosen, began / 1000);
+        grades.begin(began);
+        return there.read(chosen, began / 1000).then(function (all) { grades.end(began); return all; }, function (e) { grades.end(began); throw e; });
       }).then(function (all) {
         grades.keep(all, began);
         return saving ? there.open() : false;
@@ -104,8 +106,17 @@ function grade(address, g) {
 
 // Takes the last grade back. Resolves to whether that's done, or will be; Anki itself needs our add-on for it.
 function undo(address, g) {
-  if (grades.undo(g, localStorage.getItem(HELPED) === '1', Date.now())) return Promise.resolve(true);
-  if (!grades.waiting().some(function (x) { return x.rating === grades.UNDO; })) return Promise.resolve(false);
+  var able = localStorage.getItem(HELPED) === '1', until = Date.now() + GRADE_BY;
+  // One that's on its way can't be stopped: whether it gets there decides.
+  function settled() {
+    if (able || !grades.going(g, Date.now()) || Date.now() > until) return Promise.resolve();
+    return new Promise(function (go) { setTimeout(go, LOOK); }).then(settled);
+  }
+  return settled().then(function () { return takeBack(address, g, able); });
+}
+function takeBack(address, g, able) {
+  if (grades.undo(g, able, Date.now())) return true;
+  if (!grades.waiting().some(function (x) { return x.rating === grades.UNDO; })) return false;
   return reach(address, GRADE_BY).then(send).then(function (sent) { return sent.indexOf('late') < 0; }, function () { return true; });
 }
 

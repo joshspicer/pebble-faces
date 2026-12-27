@@ -2,18 +2,26 @@
 // (core/js/cards.js has the names; developer.repebble.com/guides/plugins). The cards are a deck imported to the phone (phone.js) or those
 // in Anki on a computer (anki.js): who asks can't tell which.
 var anki = require('./anki'), cards = require('../../../../core/js/cards'), grades = require('./grades'), open = require('./package');
-var phone = require('./phone'), schedule = require('./schedule'), settings = require('./settings'), store = require('./store');
+var parse = require('../../../../core/js/config').parse, phone = require('./phone'), schedule = require('./schedule'), settings = require('./settings'), store = require('./store');
 
 var SHOW = 30;            // cards to have ready at once
 var FILE_MOST = 25000000; // bytes: a file comes into memory whole
 var SINCE = 1.7e9;        // seconds: before there was such a plugin
 var OPENED = 'opened';    // localStorage: when the review app was, by its own side (src/pkjs)
+var GIVEN = 'given';      // localStorage: the last [card, time the watch gave, time it was taken as]
 var ITEMS = [cards.DECK, cards.CARD, cards.PROGRESS];
 var SOURCES = ITEMS.map(function (i) { return cards.CATEGORY + '/' + i; });
 
 function now() { return Date.now() / 1000; }
 // The seconds a time says, or now if it can't be when a grade was given.
 function when(at) { return typeof at === 'number' && at > SINCE && at < now() + 60 ? Math.floor(at) : Math.floor(now()); }
+// The same for a grade and what takes it back, though the watch's clock is wrong: one that had to be changed is remembered.
+function given(card, at) {
+  var was = parse(localStorage.getItem(GIVEN)) || [], is = when(at);
+  if (was[0] === card && was[1] === at) return was[2];
+  if (is !== at && typeof at === 'number') localStorage.setItem(GIVEN, JSON.stringify([card, at, is]));
+  return is;
+}
 
 // Everything there is to show, from wherever it's kept.
 function read() {
@@ -38,16 +46,17 @@ Pebble.registerSourceHandler(function (request, respond) {
 
 Pebble.registerActionHandler(function (request, respond) {
   var a = request.args || {}, s = settings().load(), g;
-  if ([cards.GRADE, cards.UNDO].indexOf(request.action) < 0) { respond.error('INVALID_REQUEST'); return; }
-  if (!/^\d+$/.test(a.card) || (request.action === cards.GRADE && !schedule.GRADES[a.rating]) || typeof a.reviews !== 'number') { respond.error('INVALID_ARGS'); return; }
-  // `at` is when it was given (seconds) and `took` how long that was (ms). A review's number in Anki is its time in ms: the card makes up those.
-  g = { card: a.card, reviews: a.reviews, rating: a.rating, at: when(a.at) * 1000 + Number(a.card) % 1000, took: a.took > 0 && a.took < Infinity ? Math.floor(a.took) : 0 };
   function said(text) { respond.ok({ text: text, refreshed: SOURCES }); }
   function failed(e) { console.log(e.message); respond.error('FAILED', e.message); }
+  function undone(yes) { if (yes) said('Taken back.'); else respond.error(cards.TOO_LATE, s.from === 'anki' ? 'Anki has that grade. Undo it there' : 'That grade can\'t be taken back any more'); }
+  if ([cards.GRADE, cards.UNDO].indexOf(request.action) < 0) { respond.error('INVALID_REQUEST'); return; }
+  if (!/^\d+$/.test(a.card) || (request.action === cards.GRADE && !schedule.GRADES[a.rating]) || typeof a.reviews !== 'number') { respond.error('INVALID_ARGS'); return; }
   try {
+    // `at` is when it was given (seconds) and `took` how long that was (ms). A review's number in Anki is its time in ms: the card makes up those.
+    g = { card: a.card, reviews: a.reviews, rating: a.rating, at: given(a.card, a.at) * 1000 + Number(a.card) % 1000, took: a.took > 0 && a.took < Infinity ? Math.floor(a.took) : 0 };
     if (request.action === cards.UNDO) {
-      if (s.from !== 'anki') { phone.undo(g); said('Taken back.'); return; }
-      anki.undo(s.address, g).then(function (yes) { if (yes) said('Taken back.'); else respond.error(cards.TOO_LATE, 'Anki has that grade. Undo it there'); }).then(null, failed);
+      if (s.from !== 'anki') { undone(phone.undo(g)); return; }
+      anki.undo(s.address, g).then(undone).then(null, failed);
     } else if (s.from === 'anki') {
       anki.grade(s.address, g).then(function (there) { said(there ? 'Graded.' : 'Saved. Anki gets it when it\'s in reach.'); }).then(null, failed);
     } else {

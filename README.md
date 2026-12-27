@@ -33,8 +33,9 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   does with hundreds of answers. `tests/tree.test.js` does the same for decks inside decks (`tree.py`), and `tests/grades.test.js` is
   what becomes of a grade: sent once, held, refused or taken back. `tests/plugin.js` is the phone they run on, `tests/anki.js` the
   computer. `tests/addon_test.py` tests the add-on, with the Python inside Anki and collections of its own.
-- `tests/looks/` has pictures of the cards that are hardest to show (`node tests/anki.js 8767 signs`, or `long`), in the review app and each
-  of the face's styles: words longer than a line, signs the watch's fonts don't have, and more lines than fit.
+- `tests/looks/` has pictures of the cards that are hardest to show (`node tests/anki.js 8767 signs`, or `long`), in the review app
+  (`app.png`), One card (`card.png`, `long.png`) and after a flick in the other styles, which is the same in each (`flicked.png`): words
+  longer than a line, signs the watch's fonts don't have, and more lines than fit.
 
   In the review app, the middle button shows the answer; then up is Good, down is Again, and the middle one swaps in Easy and Hard.
   After a grade, up on the next question takes it back.
@@ -60,6 +61,7 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 
   ![The stack](faces/anki/screenshots/gabbro_1.png) ![One card](faces/anki/screenshots/gabbro_2.png)
   ![Sixty](faces/anki/screenshots/gabbro_3.png) ![Heatmap](faces/anki/screenshots/gabbro_4.png)
+  ![The stack with nothing due](faces/anki/screenshots/gabbro_6.png)
 - Each face links to both (`src/c/core`, `src/pkjs/core`).
 
 `icons.c` and `icons.h` are the same files as in [Pilot Briefing GMT](https://github.com/joshspicer/pebble-round-pilot-gmt)

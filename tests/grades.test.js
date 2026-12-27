@@ -43,6 +43,63 @@ function deck() {
     }).then(function () { assert.strictEqual(there.graded.length, 1, 'nor is it graded twice'); });
   });
 });
+// Holds Anki's next answer to an action until go(): from before it looks, or with what it had found, `after`.
+function hold(action, after) {
+  var post = there.post, go, held = new Promise(function (f) { go = f; }), at, reached = new Promise(function (f) { at = f; }), used = false;
+  there.post = function (b) {
+    if (used || b.action !== action || (action === 'cardsInfo' && b.params.cards.length < 2)) return post(b);
+    used = true;
+    if (after) return post(b).then(function (a) { at(); return held.then(function () { return a; }); });
+    at();
+    return held.then(function () { return post(b); });
+  };
+  return { go: function () { go(); }, reached: reached };
+}
+[['with our add-on', { addon: true }], ['without it', {}]].forEach(function (how) {
+  ['good', 'again'].forEach(function (rating) {
+    test('Anki takes a grade between finding the cards and sending them, ' + rating + ', ' + how[0], function () {
+      var c, h, reading, at = secs();
+      begin(how[1]);
+      return read('card').then(function (l) { c = named(l, 'cavarsela'); old(); h = hold('cardsInfo'); reading = read('card'); return h.reached; })
+        .then(function () { return grade(c, rating, at); }).then(function () { assert.strictEqual(there.graded.length, 1); h.go(); return reading; })
+        .then(function () {
+          var k = JSON.parse(rig.kept.kept), x = k.cards.filter(function (x) { return x.id === c.id; })[0];
+          assert.strictEqual(k.today, 1);
+          if (rating === 'good') assert.ok(!x, 'it\'s done');
+          else assert.ok(x.reviews === c.reviews + 1 && x.wait >= at + 60, JSON.stringify(x));
+        });
+    });
+  });
+  [[0, 1], [1, 0]].forEach(function (order) {
+    test('two reads at once, the ' + (order[0] ? 'later' : 'older') + ' one done first, ' + how[0], function () {
+      var c, h = [], reading = [];
+      begin(how[1]);
+      function gone() { assert.ok(JSON.parse(rig.kept.kept).cards.every(function (x) { return x.id !== c.id; }), 'it stays done'); }
+      return read('card').then(function (l) {
+        c = named(l, 'cavarsela');
+        old();
+        h[0] = hold('cardsInfo', true);
+        reading[0] = read('card');
+        return h[0].reached;
+      }).then(function () { return grade(c, 'good', secs()); }).then(function () { return new Promise(function (go) { setTimeout(go, 5).ref(); }); }).then(function () {
+        old();
+        h[1] = hold('cardsInfo', true);
+        reading[1] = read('card');
+        return h[1].reached;
+      }).then(function () { h[order[0]].go(); return reading[order[0]]; }).then(function () { gone(); h[order[1]].go(); return reading[order[1]]; })
+        .then(function () { gone(); assert.deepStrictEqual([JSON.parse(rig.kept.reading), there.graded.length], [[], 1]); });
+    });
+  });
+});
+test('a read that fails is over', function () {
+  begin({ addon: true });
+  return read('card').then(function () {
+    var post = there.post;
+    old();
+    there.post = function (b) { return b.action === 'cardsInfo' ? Promise.resolve({ result: null, error: 'broken' }) : post(b); };
+    return read('card');
+  }).then(function () { assert.strictEqual(rig.kept.reading, '[]'); });
+});
 test('a time that isn\'t one is now, and holds nothing up', function () {
   begin({ addon: true });
   var l;
@@ -129,5 +186,53 @@ test('without our add-on, what Anki has can\'t be taken back, and it says so', f
     assert.strictEqual(there.graded.length, 1);
     return read('card');
   }).then(function (l) { assert.ok(ids(l).indexOf(c.id) < 0); });
+});
+test('without our add-on, one still waiting on the phone can be taken back', function () {
+  var c, at = secs();
+  begin();
+  return read('card').then(function (l) { c = named(l, 'cavarsela'); there.close(true); return grade(c, 'good', at); }).then(function () { return undo(c, at); })
+    .then(function (r) { assert.ok(!r.error, r.text); assert.strictEqual(rig.kept.grades, '[]'); there.close(false); rig.kept.missed = '0'; old(); return read('card'); })
+    .then(function (l) { assert.ok(ids(l).indexOf(c.id) >= 0); assert.strictEqual(there.graded.length, 0); });
+});
+test('nor is one that\'s on its way refused, until it\'s known whether it got there', function () {
+  return rig.each([true, false], function (arrives) {
+    var c, at = secs(), post, answer, going;
+    begin();
+    return read('card').then(function (l) {
+      c = named(l, 'cavarsela');
+      post = there.post;
+      there.post = function (b) { return new Promise(function (done, fail) { answer = arrives ? function () { there.post = post; post(b).then(done); } : fail; }); };
+      going = grade(c, 'good', at);
+      setTimeout(function () { answer(new Error('gone')); }, 60).ref();
+      return new Promise(function (go) { setTimeout(go, 10).ref(); });
+    }).then(function () { return undo(c, at); }).then(function (r) { assert.strictEqual(r.error, arrives ? 'TOO_LATE' : undefined); return going; })
+      .then(function () { assert.deepStrictEqual([there.graded.length, rig.kept.grades], [arrives ? 1 : 0, '[]']); });
+  });
+});
+test('the watch\'s clock an hour ahead: the grade is now, and taken back all the same', function () {
+  return rig.each([deck, function () { begin({ addon: true }); }], function (start) {
+    var c, at = secs() + 3600, clock = Date.now;
+    start();
+    return read('card').then(function (l) { c = l[0]; return grade(c, 'good', at); }).then(function () {
+      Date.now = function () { return clock() + 5000; };
+      return undo(c, at);
+    }).then(function (r) { assert.ok(!r.error, r.text); return read('progress'); }).then(function (p) {
+      Date.now = clock;
+      assert.strictEqual(p.today, 0);
+      assert.deepStrictEqual([there.graded.length, store.log().length], [0, 0]);
+    }, function (e) { Date.now = clock; throw e; });
+  });
+});
+test('after its file is added again: it\'s said if the grade stays', function () {
+  var c, at = secs(), file = require('fs').readFileSync(path.join(__dirname, 'decks/tree.apkg'));
+  rig.empty();
+  return rig.add(file).then(function () { return read('card'); }).then(function (l) { c = l[0]; return grade(c, 'good', at); })
+    .then(function () { return rig.add(file); }).then(function () { return undo(c, at); }).then(function (r) {
+      assert.strictEqual(r.error, 'TOO_LATE');
+      assert.strictEqual(store.log().length, 1);
+      store.clear();
+      store.saveLog([]);
+      return rig.add(file);
+    }).then(function () { return undo(c, at); }).then(function (r) { assert.ok(!r.error, 'the card is as before it'); });
 });
 rig.start();
