@@ -42,15 +42,20 @@ function finish(values) {
 // JSON safe inside a <script>: no "</script>" can end it early.
 function json(v) { return JSON.stringify(v).replace(/</g, '\\u003c'); }
 
-// A page's address: `body` under its title, then `scripts` (functions, sent as source text, so keep them to what
+// A page: `body` under its title, then `scripts` (functions, sent as source text, so keep them to what
 // an older web view understands), the last of them run with `args`. It calls finish(values) when Save is tapped.
-function url(title, style, body, scripts, args) {
-  var source = [finish].concat(scripts).map(String), main = source.pop();
-  return 'data:text/html;charset=utf-8,' + encodeURIComponent('<!DOCTYPE html><html><head><meta charset="utf-8">' +
+function html(title, style, body, scripts, args) {
+  var source = scripts.map(String), main = source.pop();
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<meta name="color-scheme" content="light dark"><title>' + title + '</title><style>' + STYLE + style +
     '</style></head><body><h1>' + title + '</h1>' + body + '<div class="bar"><button id="save">Save</button></div>' +
-    '<script>' + source.join('') + '(' + main + ')(' + args.map(json).join(',') + ');</script></body></html>');
+    '<script>' + source.join('') + '(' + main + ')(' + args.map(json).join(',') + ');</script></body></html>';
 }
 
-module.exports = { url: url };
+// The same as an address, that returns the values as it closes.
+function url(title, style, body, scripts, args) {
+  return 'data:text/html;charset=utf-8,' + encodeURIComponent(html(title, style, body, [finish].concat(scripts), args));
+}
+
+module.exports = { url: url, html: html };

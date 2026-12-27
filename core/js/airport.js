@@ -1,0 +1,113 @@
+// An airport's weather: what its report says, the worst its forecast gives for each hour, and the reports round it. From the
+// aviationweather.gov Data API (aviationweather.gov/data/api). The faces and the plugin (plugins/airport) both get it here.
+//
+// A place is { here: station, near: [stations, the nearest first], forecast }.
+// A station is { id, faa, name, at (unix s), category, altimeter, direction (degrees true; null: variable), wind (kt; null: not
+//   given), gust (null: none), runway, heading, head, cross (kt on the runway it favours; null: its runways aren't known), away (NM) }.
+// A forecast is { issued, start (unix s), wind, cross, gust }, the last three the worst of each hour from start: the steady wind,
+//   the wind across the runway it favours, gusts and all, and how far the gusts are over the steady wind.
+var metar = require('./metar');
+var runways = require('./runways');
+
+var API = 'https://aviationweather.gov/api/data/';
+var LOOK = 0.8;                 // degrees each way to look for the nearest airport
+var ROUND = 25;                 // NM: what's near it
+var RUNWAYS_FOR = 7 * 24 * 3600; // an airport's runways aren't asked for again within this
+var FORECAST_FOR = 10 * 60;
+var HOUR = 3600, HOURS = 18;    // the most of a forecast that's kept
+var MOST = 12;                  // stations near it
+
+function away(a, b) {
+  var x = (b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), y = b.lat - a.lat;
+  return Math.sqrt(x * x + y * y) * 60;
+}
+
+// Charts and pilots use the three letters of a contiguous US airport.
+function short(id) { return /^K[A-Z]{3}$/.test(id) ? id.substring(1) : id; }
+
+function station(m, ends) {
+  var wind = runways.wind(m), f = runways.favoured(ends, wind), known = Boolean(wind && ends.length);
+  var runway = f && f.id && ends.filter(function (e) { return e.id === f.id; })[0];
+  return { id: m.icaoId, faa: short(m.icaoId), name: metar.name(m), at: m.obsTime, category: metar.flight(m), altimeter: metar.altimeter(m),
+    direction: wind ? wind.direction : null, wind: wind ? wind.speed : null, gust: wind ? wind.gust : null,
+    runway: runway ? runway.id : '', heading: runway ? Math.round(runway.heading) : null,
+    head: known ? (f ? f.head : 0) : null, cross: known ? runways.most(f) : null };
+}
+
+// The stretches of a TAF that have a wind, [from, to, wind]. A change with no wind of its own keeps the one before; while one is
+// becoming another (BECMG), both count. TEMPO and PROB groups stand beside what prevails.
+function stretches(taf) {
+  var out = [], prevailing = null;
+  (taf.fcsts || []).forEach(function (g) {
+    var wind = runways.wind(g), aside = g.fcstChange === 'TEMPO' || g.fcstChange === 'PROB' || g.probability;
+    if (aside) { if (wind) out.push([g.timeFrom, g.timeTo, wind]); return; }
+    if (prevailing) prevailing[1] = Math.max(g.timeFrom, g.timeBec || 0);
+    wind = wind || (prevailing && prevailing[2]);
+    if (wind) out.push(prevailing = [g.timeFrom, taf.validTimeTo, wind]);
+  });
+  return out;
+}
+
+function forecast(taf, ends, now) {
+  if (!taf || !taf.validTimeTo) return null;
+  var start = Math.floor(now / HOUR) * HOUR, all = stretches(taf);
+  var out = { issued: Date.parse(taf.issueTime) / 1000, start: start, wind: [], cross: [], gust: [] };
+  for (var t = start; t < Math.min(taf.validTimeTo, start + HOURS * HOUR); t += HOUR) {
+    var winds = all.filter(function (s) { return s[0] < t + HOUR && s[1] > t; }).map(function (s) { return s[2]; });
+    var worst = function (of) { return winds.length ? Math.max.apply(null, winds.map(of)) : null; };
+    out.wind.push(worst(function (w) { return w.speed; }));
+    out.gust.push(worst(function (w) { return w.gust ? w.gust - w.speed : 0; }));
+    out.cross.push(ends.length ? worst(function (w) { return runways.most(runways.favoured(ends, w)); }) : null);
+  }
+  return out.wind.some(function (w) { return w !== null; }) ? out : null;
+}
+
+function nearest(list, at) {
+  return (list || []).slice().sort(function (a, b) { return away(at, a) - away(at, b); })[0] || null;
+}
+
+function box(at, tall) {
+  var wide = tall / Math.max(0.2, Math.cos(at.lat * Math.PI / 180));
+  return 'bbox=' + [at.lat - tall, at.lon - wide, at.lat + tall, at.lon + wide].map(function (n) { return n.toFixed(2); }).join(',');
+}
+
+// Gathers a place: the airport called `id`, or the nearest to `at` that reports. want: { runways, forecast, near }. ask(name, url,
+// then, fresh) fetches JSON (net.js). done(place), which has no `here` if there's no report; undefined if nobody answered.
+function gather(ask, id, at, want, now, done) {
+  function reports(where) { return API + 'metar?' + where + '&format=json'; }
+  function detailed(m) {
+    var got = { near: [], ends: {}, taf: null }, waiting = 1;
+    function settle() {
+      if (--waiting) return;
+      function ends(s) { return got.ends[s.icaoId] || []; }
+      done({ here: station(m, ends(m)), forecast: forecast(got.taf, ends(m), now), near: got.near.map(function (s) {
+        var out = station(s, ends(s));
+        out.away = Math.round(away(m, s));
+        return out;
+      }) });
+    }
+    function get(name, url, then, fresh) { waiting++; ask(name, url, function (body) { then(body || []); settle(); }, fresh); }
+    function airports() {
+      var ids = [m].concat(got.near).map(function (s) { return s.icaoId; });
+      get('details', API + 'airport?ids=' + ids.join(',') + '&format=json', function (list) {
+        list.forEach(function (a) { got.ends[a.icaoId || 'K' + a.faaId] = runways.ends(a); }); // small fields have only the FAA's
+      }, RUNWAYS_FOR);
+    }
+    if (want.near) {
+      get('near', reports(box(m, ROUND / 60)), function (list) {
+        got.near = list.filter(function (s) { return s.icaoId !== m.icaoId && away(m, s) <= ROUND; })
+          .sort(function (a, b) { return away(m, a) - away(m, b); }).slice(0, MOST);
+        airports();
+      });
+    } else if (want.runways) airports();
+    if (want.forecast) get('taf', API + 'taf?ids=' + m.icaoId + '&format=json', function (list) { got.taf = list[0]; }, FORECAST_FOR);
+    settle();
+  }
+  ask('reports', reports(id ? 'ids=' + id : box(at, LOOK)), function (list) {
+    if (!list) { done(); return; }
+    var m = id ? list[0] : nearest(list, at);
+    if (m) detailed(m); else done({ here: null, near: [], forecast: null });
+  });
+}
+
+module.exports = { gather: gather, station: station, forecast: forecast, short: short };

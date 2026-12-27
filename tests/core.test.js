@@ -1,7 +1,7 @@
 // node tests/core.test.js — what the phone side shares: reports, settings, the calendar and a whole refresh.
 var assert = require('assert');
 var metar = require('../core/js/metar'), runways = require('../core/js/runways'), calendar = require('../core/js/calendar');
-var configs = require('../core/js/config'), phone = require('../core/js/phone');
+var configs = require('../core/js/config'), phone = require('../core/js/phone'), airports = require('../core/js/airport'), source = require('../core/js/source');
 var failed = 0;
 function test(name, fn) { try { fn(); console.log('ok ' + name); } catch (e) { failed++; console.log('not ok ' + name + '\n  ' + e.message); } }
 
@@ -29,17 +29,18 @@ function start(face, settings) {
 var NOW = 1798307580;
 var KPAE = { icaoId: 'KPAE', obsTime: NOW, name: 'Everett/Paine Fld, WA, US', lat: 47.92, lon: -122.28, fltCat: 'VFR', wdir: 220, wspd: 9,
   rawOb: 'METAR KPAE 261753Z 22009KT 10SM CLR 06/05 A2995 RMK AO2' };
-var FIELD = { magdec: '16E', runways: [{ id: '16L/34R', dimension: '3004x75', alignment: 180 }, { id: '16R/34L', dimension: '9010x150', alignment: 179 }] };
+var FIELD = { icaoId: 'KPAE', magdec: '16E', runways: [{ id: '16L/34R', dimension: '3004x75', alignment: 180 }, { id: '16R/34L', dimension: '9010x150', alignment: 179 }] };
 
+function told(m, field) { return phone.report(airports.station(m, runways.ends(field))); }
 test('a report: every field the watch reads', function () {
-  assert.strictEqual(phone.report(KPAE, FIELD), NOW + '\tKPAE\tPAE\tPAINE\tVFR\t29.95\t220\t9\t\t16R\t179\t7\t6');
+  assert.strictEqual(told(KPAE, FIELD), NOW + '\tKPAE\tPAE\tPAINE\tVFR\t29.95\t220\t9\t\t16R\t179\t7\t6');
   var gusty = Object.assign({}, KPAE, { wspd: 14, wgst: 22 });
-  assert.strictEqual(phone.report(gusty, FIELD).split('\t').slice(6).join(), '220,14,22,16R,179,11,14'); // across it in the gusts
-  assert.strictEqual(phone.report(Object.assign({}, KPAE, { wdir: 'VRB', wspd: 4 }), FIELD).split('\t').slice(6).join(), ',4,,,,0,4');
-  assert.strictEqual(phone.report(Object.assign({}, KPAE, { wdir: 0, wspd: 0 }), FIELD).split('\t').slice(6).join(), '0,0,,,,0,0');
-  assert.strictEqual(phone.report(KPAE, null).split('\t').slice(6).join(), '220,9,,,,,'); // runways unknown: no guess
-  assert.strictEqual(phone.report(null, null, 'KPAE'), '0\tKPAE\tPAE');
-  assert.strictEqual(phone.report(null, null, ''), '');
+  assert.strictEqual(told(gusty, FIELD).split('\t').slice(6).join(), '220,14,22,16R,179,11,14'); // across it in the gusts
+  assert.strictEqual(told(Object.assign({}, KPAE, { wdir: 'VRB', wspd: 4 }), FIELD).split('\t').slice(6).join(), ',4,,,,0,4');
+  assert.strictEqual(told(Object.assign({}, KPAE, { wdir: 0, wspd: 0 }), FIELD).split('\t').slice(6).join(), '0,0,,,,0,0');
+  assert.strictEqual(told(KPAE, null).split('\t').slice(6).join(), '220,9,,,,,'); // runways unknown: no guess
+  assert.strictEqual(phone.report(null, 'KPAE'), '0\tKPAE\tPAE');
+  assert.strictEqual(phone.report(null, ''), '');
 });
 
 test('names, altimeters and categories', function () {

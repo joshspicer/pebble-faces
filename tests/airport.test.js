@@ -1,0 +1,71 @@
+// node tests/airport.test.js — an airport's weather: the worst of each forecast hour, what's near it, and the same through the plugin.
+var assert = require('assert');
+var airports = require('../core/js/airport'), runways = require('../core/js/runways'), source = require('../core/js/source');
+var failed = 0;
+function test(name, fn) { try { fn(); console.log('ok ' + name); } catch (e) { failed++; console.log('not ok ' + name + '\n  ' + e.message); } }
+
+var HOUR = 3600, T = 1798300800;
+var FIELD = { icaoId: 'KAAA', magdec: '0', runways: [{ id: '18/36', dimension: '5000x100', alignment: 180 }] }, ENDS = runways.ends(FIELD);
+function group(from, to, change, dir, speed, gust, extra) {
+  return Object.assign({ timeFrom: T + from * HOUR, timeTo: T + to * HOUR, timeBec: null, fcstChange: change, wdir: dir, wspd: speed, wgst: gust || null }, extra);
+}
+function taf(groups, hours) { return { issueTime: new Date(T * 1000).toISOString(), validTimeTo: T + (hours || 24) * HOUR, fcsts: groups }; }
+
+test('each hour is the worst of what may happen in it', function () {
+  var f = airports.forecast(taf([group(0, 4, null, 180, 8), group(2, 3, 'TEMPO', 270, 15, 25), group(4, 24, 'FM', 180, 20)]), ENDS, T + 100);
+  assert.deepStrictEqual(f.wind.slice(0, 6), [8, 8, 15, 8, 20, 20]);
+  assert.deepStrictEqual(f.gust.slice(0, 6), [0, 0, 10, 0, 0, 0]);
+  assert.deepStrictEqual(f.cross.slice(0, 6), [0, 0, 25, 0, 0, 0]);
+  assert.strictEqual(f.start, T);
+  assert.strictEqual(f.wind.length, 18);
+});
+test('while the wind is becoming another, both count; a change without a wind keeps it', function () {
+  var f = airports.forecast(taf([group(0, 3, null, 180, 20), group(3, 6, 'BECMG', 180, 5, null, { timeBec: T + 5 * HOUR }), group(6, 8, 'FM', null, undefined)], 8), ENDS, T);
+  assert.deepStrictEqual(f.wind, [20, 20, 20, 20, 20, 5, 5, 5]);
+});
+test('no forecast, one that\'s over, and unknown runways', function () {
+  assert.strictEqual(airports.forecast(undefined, ENDS, T), null);
+  assert.strictEqual(airports.forecast(taf([group(0, 4, null, 180, 8)], 4), ENDS, T + 5 * HOUR), null);
+  assert.deepStrictEqual(airports.forecast(taf([group(0, 2, null, 90, 8)], 2), [], T).cross, [null, null]);
+});
+
+function metar(id, lat, wdir, wspd, wgst) { return { icaoId: id, name: 'Town/' + id + ' Fld, WA, US', lat: lat, lon: -100, obsTime: T, wdir: wdir, wspd: wspd, wgst: wgst, clouds: [], visib: '10+', rawOb: id + ' A2992' }; }
+var AAA = metar('KAAA', 40, 270, 10), NEAR = metar('KBBB', 40.2, 270, 12, 20), FAR = metar('KCCC', 40.6, 270, 40), asked;
+function ask(name, url, done) {
+  asked.push(name);
+  if (name === 'reports') done(/ids=KNONE/.test(url) ? [] : /ids=KDOWN/.test(url) ? null : [FAR, AAA, NEAR]);
+  else if (name === 'near') done([FAR, NEAR, AAA]);
+  else if (name === 'details') done([FIELD, { icaoId: null, faaId: 'BBB', magdec: '0', runways: FIELD.runways }]);
+  else done([taf([group(0, 24, null, 180, 8)])]);
+}
+function gather(id, want) { var out = 'none'; asked = []; airports.gather(ask, id, { lat: 40.01, lon: -100 }, want || { runways: true, forecast: true, near: true }, T, function (p) { out = p; }); return out; }
+test('the nearest, what\'s within 25 NM of it, and each one\'s own crosswind', function () {
+  var p = gather('');
+  assert.strictEqual(p.here.id, 'KAAA');
+  assert.deepStrictEqual(p.near.map(function (s) { return [s.id, s.away, s.cross]; }), [['KBBB', 12, 20]]);
+  assert.strictEqual(p.forecast.wind[0], 8);
+});
+test('only what\'s wanted is asked for, and an airport without reports isn\'t a failure', function () {
+  gather('', {});
+  assert.deepStrictEqual(asked, ['reports']);
+  assert.strictEqual(gather('KNONE').here, null);
+  assert.strictEqual(gather('KDOWN'), undefined);
+});
+test('through the plugin it\'s the same, and only in shapes its manifest declares', function () {
+  var p = gather(''), list = JSON.parse(JSON.stringify(source.instances(p))), back = source.place(list);
+  p.here.away = null;
+  assert.deepStrictEqual(back, p);
+  var declared = require('../plugins/airport/package.json').pebble.plugin.sources;
+  [[list, declared[0]], [source.limitInstances({ wind: '15', cross: '7', gust: '' }), declared[1]]].forEach(function (pair) {
+    pair[0].forEach(function (i) {
+      Object.keys(i.properties).forEach(function (name) {
+        Object.keys(i.properties[name]).forEach(function (shape) {
+          var kind = shape === 'series' ? 'series.numericValue' : shape;
+          assert.ok((pair[1].properties[name] || []).indexOf(kind) >= 0, name + ' ' + kind);
+        });
+      });
+    });
+  });
+  assert.deepStrictEqual(source.limits(source.limitInstances({ wind: '15', cross: '7', gust: '' })), { wind: '15', cross: '7', gust: '' });
+});
+process.exitCode = failed ? 1 : 0;

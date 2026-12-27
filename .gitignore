@@ -2,3 +2,5 @@ build/
 node_modules/
 .lock-waf*
 __pycache__/
+plugins/*/plugin.js
+plugins/*/config.html

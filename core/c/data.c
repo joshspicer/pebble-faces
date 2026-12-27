@@ -4,7 +4,6 @@
 
 // Routine METARs come hourly (FMH-1), out a few minutes later, and the face asks every few minutes for one that's
 // due (app.c), so a report older than this has been missed.
-#define REPORT_FOR (75 * 60)
 #define EVENT_AHEAD (24 * 3600)
 
 static char s_slots[SLOT_COUNT][SLOT_LEN];

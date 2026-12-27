@@ -30,6 +30,7 @@ typedef struct { time_t rise, set, last_rise, last_set; } Sun;
 Sun data_sun(time_t now);
 
 // The airport's latest report. `fresh` is false once it's too old to stand for now; the airport itself stays.
+#define REPORT_FOR (75 * 60)
 #define VARIABLE (-1)
 typedef struct {
   bool known, fresh;

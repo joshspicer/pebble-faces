@@ -1,0 +1,36 @@
+// Asking the network, and remembering what it said for when it won't.
+var parse = require('./config').parse;
+
+var POSITION = 'position'; // localStorage: the last position the phone gave, for when it won't
+var KEPT_FOR = 24 * 3600; // seconds an answer stands in for one that didn't come
+
+// ask(name, url, done, fresh) from get(url, done(text or null)): the URL's JSON, kept under `name`. When one doesn't come, the last
+// kept for the same URL stands in for a day. done gets it and when it was fetched. With `fresh` (seconds), one kept less than that
+// long ago needs no asking.
+function asker(get) {
+  return function (name, url, done, fresh) {
+    var had = parse(localStorage.getItem(name)), now = Date.now() / 1000;
+    if (had && had.url !== url) had = null;
+    if (had && fresh && now - had.at < fresh) { done(had.body, had.at); return; }
+    get(url, function (text) {
+      var body = parse(text);
+      now = Date.now() / 1000;
+      if (body) {
+        localStorage.setItem(name, JSON.stringify({ url: url, at: now, body: body }));
+        done(body, now);
+      } else if (had && now - had.at < KEPT_FOR) done(had.body, had.at);
+      else done(null);
+    });
+  };
+}
+
+// The phone's position, { lat, lon }, no older than `age` seconds, and true; if it won't give one, the last it gave (or null).
+function position(age, done) {
+  navigator.geolocation.getCurrentPosition(function (p) {
+    var at = { lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 };
+    localStorage.setItem(POSITION, JSON.stringify(at));
+    done(at, true);
+  }, function () { done(parse(localStorage.getItem(POSITION)), false); }, { timeout: 15000, maximumAge: age * 1000 });
+}
+
+module.exports = { asker: asker, position: position };

@@ -85,6 +85,7 @@ function pageScript(SECTIONS, S) {
   var all = {};
   SECTIONS.forEach(function (sec) { sec.settings.forEach(function (s) { all[s.id] = s; }); });
   var root = document.getElementById('settings');
+  root.innerHTML = '';
   SECTIONS.forEach(function (sec) {
     root.appendChild(el('h2', '', sec.title));
     if (sec.text) root.appendChild(el('p', 'about', sec.text));
@@ -99,7 +100,7 @@ function pageScript(SECTIONS, S) {
     });
     root.appendChild(group);
   });
-  root.addEventListener('change', shown);
+  root.onchange = shown;
   shown();
   document.getElementById('save').onclick = function () {
     finish(v);
@@ -111,4 +112,4 @@ function url(name, settings, sections) {
   return shell.url(name, '', '<div id="settings"></div>', [pageScript], [sections, settings]);
 }
 
-module.exports = { url: url };
+module.exports = { url: url, pageScript: pageScript };

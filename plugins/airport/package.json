@@ -1,0 +1,137 @@
+{
+  "name": "pebble-plugin-airport",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-plugin"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Airport weather",
+    "uuid": "34d858e8-c923-4280-96e9-1af69db2bba1",
+    "sdkVersion": "3",
+    "projectType": "plugin",
+    "configPage": "config.html",
+    "usesPermissions": [
+      {
+        "name": "Location",
+        "required": false,
+        "reason": "To find the nearest airport, if you do not pick one"
+      },
+      {
+        "name": "Internet",
+        "required": true,
+        "parameters": {
+          "domains": [
+            "aviationweather.gov"
+          ]
+        },
+        "reason": "To get reports and forecasts"
+      }
+    ],
+    "plugin": {
+      "description": "An airport's current weather, its forecast by hour and the reports near it, with the wind across its runway; and the wind limits a pilot has entered.",
+      "script": "plugin.js",
+      "sources": [
+        {
+          "category": "aviation",
+          "items": [
+            "airport"
+          ],
+          "supportsMultiple": true,
+          "suggestedRefreshIntervalSec": 900,
+          "callerPermissions": [
+            "Location"
+          ],
+          "properties": {
+            "ident": [
+              "shortText",
+              "longText"
+            ],
+            "name": [
+              "longText"
+            ],
+            "observed": [
+              "timestamp"
+            ],
+            "flight_category": [
+              "shortText",
+              "longText"
+            ],
+            "altimeter": [
+              "shortText",
+              "longText"
+            ],
+            "wind_direction": [
+              "numericValue",
+              "shortText"
+            ],
+            "wind_speed": [
+              "numericValue",
+              "shortText"
+            ],
+            "wind_gust": [
+              "numericValue",
+              "shortText"
+            ],
+            "runway": [
+              "shortText",
+              "longText"
+            ],
+            "runway_heading": [
+              "numericValue",
+              "shortText"
+            ],
+            "headwind": [
+              "numericValue",
+              "shortText"
+            ],
+            "crosswind": [
+              "numericValue",
+              "shortText"
+            ],
+            "distance": [
+              "numericValue",
+              "shortText"
+            ],
+            "forecast_issued": [
+              "timestamp"
+            ],
+            "hourly_wind_speed": [
+              "series.numericValue"
+            ],
+            "hourly_crosswind": [
+              "series.numericValue"
+            ],
+            "hourly_gust_spread": [
+              "series.numericValue"
+            ]
+          }
+        },
+        {
+          "category": "aviation",
+          "items": [
+            "limits"
+          ],
+          "suggestedRefreshIntervalSec": 3600,
+          "properties": {
+            "wind_speed": [
+              "numericValue",
+              "shortText"
+            ],
+            "crosswind": [
+              "numericValue",
+              "shortText"
+            ],
+            "gust_spread": [
+              "numericValue",
+              "shortText"
+            ]
+          }
+        }
+      ],
+      "actions": []
+    }
+  }
+}

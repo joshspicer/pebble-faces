@@ -2,7 +2,7 @@
 
 Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its own store listing, on one small core.
 
-- `faces/<face>/`: a face. `src/c/face.c` draws it, `src/pkjs/index.js` says what it needs from the phone `fonts.txt` the fonts it brings, `description.txt` and `screenshots/` its listing.
+- `faces/<face>/`: a face. `src/c/face.c` draws it, `src/pkjs/index.js` says what it needs from the phone, `fonts.txt` the fonts it brings, `description.txt` and `screenshots/` its listing.
 - `core/c/`: the watch side. `app.c` runs a face (the minute tick, the phone, the wrist gesture), `data.c` keeps what the
   phone sent, `text.c` places the watch's own fonts, `glyphs.c` draws a face's, `paint.c` smooth shapes, `icons.c` status icons,
   `spots.c` the essentials (the date, UTC, the next event) in the spots a face has for them.
@@ -15,6 +15,11 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `core/js/moments.js` picks what shows when, for any face: the next event by its topic (`topics.js`, keyword lists to extend),
   then the weather, the time of day and the season, then wandering, from shuffled decks. Titles are matched on the phone.
   `node tests/moments.test.js list` prints a month of it.
+- `plugins/<plugin>/`: data any face or app can read, not only these ([Pebble plugins](https://developer.repebble.com/guides/plugins/)).
+  `src/index.js` answers for it; `tools/plugin.js` makes the one script and settings page a plugin is.
+- `core/js/airport.js` is an airport's weather: its report, the worst of each hour of its forecast, and the reports near it. A face
+  runs it itself, or reads the same from `plugins/airport/` if the wearer has that (`core/js/source.js` is how it looks on the way);
+  the airport and the limits in the face's own settings come first.
 - `core/js/chart.js` draws up a small aeronautical chart of where the wearer is, from open data ([DATA.md](DATA.md)), as outlines in at
   most 2 KB: `tiles.js` and `png.js` read the sources, `outline.js` traces them. `core/c/chart.c` keeps and draws it.
   `faces/sectional/src/pkjs/following.js` keeps one under the wearer: a new one only once they've gone some way
@@ -32,7 +37,8 @@ and [Round Timeline](https://github.com/joshspicer/pebble-round-timeline).
 An airport's report counts for 75 minutes: they come hourly. After that a face drops what it said (the wind, the category, the
 altimeter setting) and keeps only which airport it is. The airport is the one in the settings, or the nearest that reports. Crosswinds
 are in the gusts, if there are any, on the runway the wind favours; the tower may have another in use. No face has a crosswind
-or wind limit of its own: only the wearer can enter one.
+or wind limit of its own: only the wearer can enter one. A forecast's hour is the worst of what it says may happen in it, passing
+(TEMPO) and only likely (PROB) changes included; Solo limits drops one that should have been replaced, after seven hours.
 
 ## Work on one
 

@@ -1,5 +1,5 @@
-// Solo limits' phone side: the airport's report, the calendar, and the wearer's own limits, in the order of the face's
-// columns.
+// Solo limits' phone side: the airport's report, its forecast, the reports near it and the calendar, against the wearer's own limits.
+var ahead = require('./ahead');
 var phone = require('./core/phone');
 var config = require('./core/config');
 
@@ -7,11 +7,11 @@ phone.run({
   name: 'Solo limits',
   sections: [
     { title: 'Airport', settings: [phone.AIRPORT] },
-    { title: 'Your limits, from your endorsement', settings: [
-      config.knots('wind', 'Wind', 'The steady wind'),
-      config.knots('cross', 'Crosswind', 'Gusts included'),
-      config.knots('gust', 'Gust', 'How far the gusts are over the steady wind')] },
+    { title: 'Your limits, from your endorsement', settings: config.limits() },
     config.essentials([['At the top', 'date'], ['At the bottom', 'event']])],
-  needs: { report: true, runways: true, events: true },
-  data: function (got, s) { return [s.wind, s.cross, s.gust].join('\t'); }
+  needs: { report: true, runways: true, forecast: true, near: true, events: true },
+  data: function (got, s, events) {
+    var shared = got.limits || {};
+    return ahead.encode(['wind', 'cross', 'gust'].map(function (id) { return s[id] || shared[id] || ''; }), got.airport, events, Date.now() / 1000);
+  }
 });

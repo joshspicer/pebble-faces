@@ -40,6 +40,12 @@ function essentials(spots, moves) {
 
 function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 
+// The wind limits a student or a pilot keeps to, the same wherever they're entered.
+function limits() {
+  return [knots('wind', 'Wind', 'The steady wind'), knots('cross', 'Crosswind', 'Gusts included'),
+    knots('gust', 'Gust', 'How far the gusts are over the steady wind')];
+}
+
 function config(name, sections) {
   var all = [].concat.apply([], sections.map(function (s) { return s.settings; }));
 
@@ -75,15 +81,17 @@ function config(name, sections) {
     notes[id] = { value: value, text: n.text, warn: n.warn };
     localStorage.setItem(NOTES, JSON.stringify(notes));
   }
-  function url() {
+  // What a page needs to draw them: their values, and each with what was found for the value it has.
+  function shown() {
     var v = load(), notes = parse(localStorage.getItem(NOTES)) || {};
-    return page.url(name, v, sections.map(function (sec) {
+    return { values: v, sections: sections.map(function (sec) {
       return { title: sec.title, text: sec.text, settings: sec.settings.map(function (s) {
         return add(add({}, s), notes[s.id] && notes[s.id].value === v[s.id] ? { note: notes[s.id] } : {});
       }) };
-    }));
+    }) };
   }
-  return { load: load, save: save, note: note, options: options, url: url };
+  function url() { var now = shown(); return page.url(name, now.values, now.sections); }
+  return { load: load, save: save, note: note, options: options, shown: shown, url: url };
 }
 
-module.exports = { config: config, style: style, essentials: essentials, choice: choice, text: text, knots: knots, parse: parse };
+module.exports = { config: config, style: style, essentials: essentials, choice: choice, text: text, knots: knots, limits: limits, parse: parse };

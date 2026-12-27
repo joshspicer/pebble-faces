@@ -1,6 +1,8 @@
 Your airport's wind against your own solo limits. Built for Pebble Round 2.
 
 - Three bars, for the wind, the crosswind and the gusts, with all three of your limits at one line. A bar over the line changes color.
+- Stripes above a bar show the worst that's forecast in the next six hours, or through the end of your lesson if one starts by then. If that goes over a limit, you see "7 > 15" and when it starts, like CROSS OVER FROM 13:00.
+- Flick your wrist twice for the worst reports within 25 nautical miles, and which airport each is from.
 - Enter your limits in the settings. There are none until you do.
 - The age of the airport's report is always at the bottom, and when it's old the numbers go away.
 - The airport is the nearest one that reports, or the one you pick.
@@ -8,4 +10,4 @@ Your airport's wind against your own solo limits. Built for Pebble Round 2.
 
 It shows numbers. It never says go: that's for you and your instructor.
 
-Reports come from aviationweather.gov. The crosswind includes gusts and is for the runway the wind favors, so the tower may be using another.
+Reports and forecasts come from aviationweather.gov. The crosswind includes gusts and is for the runway the wind favors, so the tower may be using another.
