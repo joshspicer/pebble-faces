@@ -10,6 +10,8 @@ function begin(options) {
 }
 function secs() { return Math.floor(Date.now() / 1000); }
 function old() { var all = JSON.parse(rig.kept.kept); all.at -= 3600; rig.kept.kept = JSON.stringify(all); }
+// All of it read again, a moment later.
+function reread() { return new Promise(function (go) { setTimeout(go, 5).ref(); }).then(function () { if (rig.kept.kept) old(); return read('card'); }); }
 function ids(l) { return l.map(function (c) { return c.id; }); }
 // A deck kept on the phone.
 function deck() {
@@ -87,18 +89,9 @@ function hold(action, after) {
         reading[1] = read('card');
         return h[1].reached;
       }).then(function () { h[order[0]].go(); return reading[order[0]]; }).then(function () { gone(); h[order[1]].go(); return reading[order[1]]; })
-        .then(function () { gone(); assert.deepStrictEqual([JSON.parse(rig.kept.reading), there.graded.length], [[], 1]); });
+        .then(function () { gone(); assert.strictEqual(there.graded.length, 1); });
     });
   });
-});
-test('a read that fails is over', function () {
-  begin({ addon: true });
-  return read('card').then(function () {
-    var post = there.post;
-    old();
-    there.post = function (b) { return b.action === 'cardsInfo' ? Promise.resolve({ result: null, error: 'broken' }) : post(b); };
-    return read('card');
-  }).then(function () { assert.strictEqual(rig.kept.reading, '[]'); });
 });
 test('a time that isn\'t one is now, and holds nothing up', function () {
   begin({ addon: true });
@@ -151,6 +144,7 @@ test('the last grade taken back on the phone: the card, the counts and the log a
   function all() { var d = store.deck(); return JSON.stringify([store.cards(), d.days, store.log()]); }
   before = all();
   return rig.each(['good', 'again', 'easy'], function (rating) {
+    at++; // the watch gives no two in the same second
     return read('card').then(function (l) { c = l[0]; return grade(c, rating, at); }).then(function () { assert.notStrictEqual(all(), before); return undo(c, at); })
       .then(function (r) { assert.ok(!r.error); assert.strictEqual(all(), before); return undo(c, at); })
       .then(function (r) { assert.ok(!r.error, 'twice is as once'); assert.strictEqual(all(), before); return read('card'); })
@@ -174,8 +168,8 @@ test('taken back from Anki by our add-on, and graded again', function () {
     .then(function (r) { assert.ok(!r.error); assert.deepStrictEqual([there.graded, there.log], [[], []]); return read('card'); })
     .then(function (l) { assert.ok(ids(l).indexOf(c.id) >= 0); return grade(c, 'again', at + 3); })
     .then(function () { assert.deepStrictEqual(there.graded, [['cavarsela', 1]]); return undo(c, at); }).then(function (r) {
-      assert.strictEqual(r.error, 'TOO_LATE');
-      assert.deepStrictEqual(there.graded, [['cavarsela', 1]], 'the one before that is over');
+      assert.ok(!r.error, 'that one is back already');
+      assert.deepStrictEqual(there.graded, [['cavarsela', 1]], 'and the new one stands');
     });
 });
 test('without our add-on, what Anki has can\'t be taken back, and it says so', function () {
@@ -234,5 +228,43 @@ test('after its file is added again: it\'s said if the grade stays', function ()
       store.saveLog([]);
       return rig.add(file);
     }).then(function () { return undo(c, at); }).then(function (r) { assert.ok(!r.error, 'the card is as before it'); });
+});
+test('a second grade of the same review is refused for a day, whatever the watch still shows', function () {
+  return rig.each([{ addon: true }, {}], function (options) {
+    var c, d, at = secs(), clock = Date.now;
+    begin(options);
+    return read('card').then(function (l) { c = named(l, 'cavarsela'); d = named(l, 'magari'); return grade(c, 'good', at); }).then(reread)
+      .then(function () { return grade(c, 'easy', at + 4); }).then(function (r) { assert.ok(!r.error, 'the watch needn\'t keep it'); return grade(d, 'good', at + 5); })
+      .then(function () { assert.deepStrictEqual(there.graded, [['cavarsela', 3], ['magari', 3]]); assert.strictEqual(rig.kept.grades, '[]'); })
+      .then(function () { // undone in Anki itself: it may have another
+        var x = there.card(Number(c.id));
+        x.reps--;
+        x.kind = 'review';
+        return reread();
+      }).then(function (l) { assert.ok(ids(l).indexOf(c.id) >= 0); return grade(c, 'good', at); })
+      .then(function () { assert.strictEqual(there.graded.length, 2, 'not the one it had, sent again'); return grade(c, 'hard', at + 9); })
+      .then(function () {
+        assert.deepStrictEqual(there.graded[2], ['cavarsela', 2]);
+        Date.now = function () { return clock() + 86400000 + 9000; };
+        old();
+        return read('card');
+      }).then(function () { Date.now = clock; assert.strictEqual(rig.kept.told, '[]'); }, function (e) { Date.now = clock; throw e; });
+  });
+});
+test('a grade, its undo and a new grade, all sent again from the start: only the new one is left', function () {
+  return rig.each([0, 1, 2, 3], function (heard) { // how many of them the phone had before
+    return rig.each(['anki', 'phone', 'away'], function (where) {
+      var c, at = secs() - 9, all = [['good', 0], ['undo', 0], ['again', 3]];
+      if (where === 'phone') deck(); else begin({ addon: true });
+      function send(some) {
+        return rig.each(some, function (g) { return (g[0] === 'undo' ? undo(c, at) : grade(c, g[0], at + g[1])).then(function (r) { assert.ok(!r.error, where + ' ' + heard + ' ' + g[0] + ': ' + r.text); }); });
+      }
+      return read('card').then(function (l) { c = where === 'phone' ? l[0] : named(l, 'cavarsela'); if (where === 'away') there.close(true); return send(all.slice(0, heard)); }).then(reread)
+        .then(function () { there.close(false); rig.kept.missed = '0'; return send(all); }).then(function () {
+          if (where !== 'phone') assert.deepStrictEqual([there.graded, there.log.length], [[['cavarsela', 1]], 1], where + ' ' + heard);
+          else assert.deepStrictEqual(store.log().map(function (g) { return g.rating; }), ['again'], 'phone ' + heard);
+        });
+    });
+  });
 });
 rig.start();

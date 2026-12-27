@@ -136,7 +136,7 @@ function grade(g) {
   var d = store.deck(), all = store.cards(), day = schedule.day(g.at / 1000), place = -1, c, done;
   all.forEach(function (x, i) { if (String(x.id) === g.card) place = i; });
   c = all[place];
-  if (!c || c.reps !== g.reviews) return false;
+  if (!c || c.reps !== g.reviews || taken(d, g)) return false;
   d.days[day] = (d.days[day] || 0) + 1;
   if (d.done.day !== day) d.done = { day: day };
   done = d.done[d.decks[c.deck].name] = d.done[d.decks[c.deck].name] || [0, 0]; // new ones, and all but those being learned
@@ -154,11 +154,14 @@ function grade(g) {
   return true;
 }
 
+function taken(d, g) { return !!d.back && d.back.card === g.card && d.back.at === g.at; } // whether it was taken back, and is only sent again
+
 // Takes the last grade back: the card, the counts and the log are as before it. Returns whether the card is without that grade.
 function undo(g) {
   var d = store.deck(), l = d && d.last, all = store.cards(), place = -1, done;
   all.forEach(function (x, i) { if (String(x.id) === g.card) place = i; });
   if (place < 0) return false;
+  if (taken(d, g)) return true;
   if (!l || l.card !== g.card || l.at !== g.at) {
     if (all[place].reps !== g.reviews) return false;
     store.dropLog(g); // it's taken back already, or a file had the card from before it
@@ -170,6 +173,7 @@ function undo(g) {
   done = d.done.day === l.day && d.done[l.name];
   if (done && !learning(l.was)) { done[1]--; if (l.was.type === schedule.NEW) done[0]--; }
   delete d.last;
+  d.back = { card: g.card, at: g.at };
   store.saveDeck(d);
   return true;
 }

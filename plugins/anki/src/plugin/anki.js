@@ -71,8 +71,7 @@ function refresh(address, chosen, soon, saving) {
       }).then(function (yes) {
         localStorage.setItem(HELPED, yes ? 1 : 0);
         began = Date.now();
-        grades.begin(began);
-        return there.read(chosen, began / 1000).then(function (all) { grades.end(began); return all; }, function (e) { grades.end(began); throw e; });
+        return there.read(chosen, began / 1000);
       }).then(function (all) {
         grades.keep(all, began);
         return saving ? there.open() : false;

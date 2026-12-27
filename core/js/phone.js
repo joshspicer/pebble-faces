@@ -79,16 +79,31 @@ function share(changed, first) {
 }
 
 function run(face) {
-  var config = configs.config(face.name, face.sections || []), last = null, asks = 0, holds = null; // the large thing the watch has
+  var config = configs.config(face.name, face.sections || []), last = null, asks = 0, holds = null; // the large thing the watch has, if that's known
+  var sends = 0, newest = {}; // by key, the number of the last message with it
   var shared = {}, live = {}, soon, ready = false;
 
-  function send(msg, tries, sent) {
-    Pebble.sendAppMessage(msg, function () {
-      console.log(face.name + ': sent');
-      if (sent) sent();
-    }, function () {
-      if (tries > 1) setTimeout(function () { send(msg, tries - 1, sent); }, AGAIN_MS);
-    });
+  // `id` is of the large thing in it, if there's one. A message that fails goes again, without what a newer one has had since: that would
+  // put the watch back to what was.
+  function send(msg, id) {
+    var mine = ++sends;
+    Object.keys(msg).forEach(function (k) { newest[k] = mine; });
+    if (msg.LARGE) holds = null; // it may arrive though it's said to fail
+    function attempt(tries) {
+      Pebble.sendAppMessage(msg, function () {
+        console.log(face.name + ': sent');
+        if (msg.LARGE && newest.LARGE === mine) holds = id;
+      }, function () {
+        if (tries > 1) setTimeout(again, AGAIN_MS, tries - 1);
+      });
+    }
+    function again(tries) {
+      var left = {};
+      Object.keys(msg).forEach(function (k) { if (newest[k] === mine) left[k] = msg[k]; });
+      msg = left;
+      if (Object.keys(msg).length) attempt(tries);
+    }
+    attempt(TRIES);
   }
 
   function wants(s) { return (typeof face.needs === 'function' ? face.needs(s) : face.needs) || {}; }
@@ -106,7 +121,7 @@ function run(face) {
       if (large && large.id !== holds) msg.LARGE = large.bytes;
       if (data !== undefined) msg.DATA = data;
     }
-    send(msg, TRIES, function () { if (msg.LARGE) holds = large.id; });
+    send(msg, large && large.id);
   }
 
   // Every answer it needs, then the message from them all; only the newest refresh's counts.
@@ -181,7 +196,7 @@ function run(face) {
   Pebble.addEventListener('showConfiguration', function () { Pebble.openURL(config.url()); });
   Pebble.addEventListener('webviewclosed', function (e) {
     if (!e || !e.response || !config.save(e.response)) return;
-    send({ OPTIONS: config.options() }, TRIES); // at once; what it needs for them follows
+    send({ OPTIONS: config.options() }); // at once; what it needs for them follows
     refresh();
   });
 }

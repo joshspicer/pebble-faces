@@ -5,6 +5,7 @@
 #define TOOK_MOST 60000   // ms, as Anki comes set
 #define KEY(i) (0x67720000 + (i))
 #define AGAIN_MS 20000     // for the phone to say it has one
+#define NEAR 60           // s: a last grade further ahead than this is from before the clock was set back
 #define UNDO "undo"        // the rating of one that takes back the one given at the same time
 #define LATE "late"        // what the phone says it is when that can't be done
 
@@ -14,6 +15,7 @@ _Static_assert(sizeof(Grade) * EACH <= PERSIST_DATA_MAX_LENGTH, "a stored value 
 static Grade s_grades[MOST]; // the oldest first; the phone has the first s_had, and has been sent the first s_sent
 static int s_count, s_had, s_sent, s_told; // it may have heard of the first s_told: those sent, though it hasn't answered
 static Grade s_last;                 // the last given, while it can be taken back
+static uint32_t s_at;                // when the last was given: no two are in the same second, as that's how the phone tells them apart
 static bool s_there, s_sending, s_late; // whether the phone has spoken: before that, a message to it is lost
 static AppTimer *s_again;
 
@@ -89,6 +91,8 @@ static bool add(const Grade *g) {
 
 void grades_add(const Card *card, const char *rating, int took) {
   Grade g = { .reviews = card->reviews, .at = time(NULL), .took = took < TOOK_MOST ? took : TOOK_MOST };
+  if (g.at <= s_at && s_at - g.at < NEAR) g.at = s_at + 1;
+  s_at = g.at;
   strncpy(g.id, card->id, sizeof(g.id) - 1);
   strncpy(g.rating, rating, sizeof(g.rating) - 1);
   s_last = add(&g) ? g : (Grade){ .at = 0 };

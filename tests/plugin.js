@@ -42,9 +42,12 @@ phone.empty = function () { phone.kept = {}; phone.secret = {}; phone.asked = []
 
 phone.test = function (name, fn) { tests.push([name, fn]); };
 phone.each = function (list, fn) { return list.reduce(function (before, x) { return before.then(function () { return fn(x); }); }, Promise.resolve()); };
+// Runs them all. The timers above don't keep node running, so this does until the last is done.
 phone.start = function () {
+  var going = setInterval(function () {}, 1000);
+  process.exitCode = 1;
   phone.each(tests, function (t) {
     return Promise.resolve().then(t[1]).then(function () { log('ok ' + t[0]); }, function (e) { console.log = log; failed++; log('not ok ' + t[0] + '\n  ' + (e.stack || e)); });
-  }).then(function () { process.exitCode = failed ? 1 : 0; });
+  }).then(function () { clearInterval(going); process.exitCode = failed ? 1 : 0; });
 };
 module.exports = phone;

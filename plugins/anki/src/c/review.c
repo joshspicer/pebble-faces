@@ -19,6 +19,7 @@
 #define TAB_AT (118 * PX) // from the middle of the screen; its words are nearer
 #define WORDS_AT (110 * PX)
 #define TAB_LINE 13       // px between two words
+#define TWICE_MS 500      // after an undo, in which the same button is only a second press of it
 #define STARTED_MIN 60    // s: a shorter session doesn't say how long it was
 
 typedef enum { DUE, PROBLEM, READY } Field; // of DATA (src/pkjs/index.js)
@@ -32,6 +33,7 @@ static bool s_undo, s_late;        // whether the last grade can be taken back; 
 static int s_done;
 static time_t s_started, s_ended;
 static int64_t s_since; // ms: when the card came up
+static int64_t s_undone; // and the last undo
 
 static int64_t now_ms(void) {
   time_t s;
@@ -77,7 +79,7 @@ static void draw_card(GContext *ctx) {
   cards_draw(ctx, &s_card, s_open, GRect(beside ? TEXT_X : 130 - TEXT_W / 2 - (over > 0 ? over : 0), TEXT_Y, TEXT_W, TEXT_H), GColorWhite, GColorCyan);
   if (!s_open) {
     snprintf(s, sizeof(s), "%d left", left() ? left() : 1);
-    text_draw(ctx, s_late ? "Too late to undo" : s, F_GOTHIC_18, 130, 212, CENTER, GColorLightGray);
+    if (!s_late) text_draw(ctx, s, F_GOTHIC_18, 130, 212, CENTER, GColorLightGray);
     tab(ctx, SIDE, "Show", NULL, true);
     return;
   }
@@ -112,6 +114,7 @@ static void draw(Layer *layer, GContext *ctx) {
   text_clock(time(NULL), clock, sizeof(clock));
   text_draw(ctx, clock, F_GOTHIC_18B, 130, 36, CENTER, GColorLightGray);
   if (s_any) draw_card(ctx); else draw_none(ctx);
+  if (s_late && !s_open) text_draw(ctx, "Too late to undo", F_GOTHIC_18, 130, 212, CENTER, GColorLightGray);
   if (s_undo && !s_open) tab(ctx, TOP, "Undo", NULL, false);
 }
 
@@ -122,9 +125,8 @@ static void changed(void) {
 
 static void middle(ClickRecognizerRef r, void *ctx) {
   if (!s_any) return;
-  if (s_open) s_more = !s_more;
+  if (s_open) s_more = !s_more; else s_late = false; // it's been seen
   s_open = true;
-  s_late = false;
   layer_mark_dirty(s_canvas);
 }
 
@@ -134,7 +136,7 @@ static void answer(const char *rating) {
   s_done++;
   s_was = s_card;
   s_undo = true;
-  s_open = s_more = s_any = s_late = false;
+  s_open = s_more = s_any = false;
   changed();
 }
 
@@ -145,19 +147,21 @@ static void undo(void) {
   s_card = s_was;
   s_any = s_open = true;
   s_ended = 0;
-  s_since = now_ms();
+  s_since = s_undone = now_ms();
   s_done--;
   layer_mark_dirty(s_canvas);
 }
-// It couldn't be: on to the next.
+// It couldn't be: the first grade stands, and it's said on the next question. On to that, unless the card was graded anew already.
 static void too_late(void) {
+  s_late = true;
   if (!s_open || strcmp(s_card.id, s_was.id)) return;
   s_open = s_more = s_any = false;
-  s_late = true;
   s_done++;
 }
 
 static void top(ClickRecognizerRef r, void *ctx) {
+  int64_t since = now_ms() - s_undone;
+  if (since >= 0 && since < TWICE_MS) return;
   if (s_open) answer(s_more ? "easy" : "good"); else undo();
 }
 static void bottom(ClickRecognizerRef r, void *ctx) { answer(s_more ? "hard" : "again"); }

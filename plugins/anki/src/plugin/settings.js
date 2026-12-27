@@ -42,7 +42,7 @@ module.exports = function (hasKey) {
       '1. In Anki, choose Tools, Add-ons, Get Add-ons, and enter 2055492159 (AnkiConnect).\n2. Select it, choose Config, ' +
       'and set webBindAddress to "0.0.0.0" and apiKey to a password you make up, in quotes. It keeps others on your network out.\n' +
       '3. Restart Anki, and enter your computer\'s address and that password here.\n' +
-      '4. So grades given away from home count from when you gave them, add the small add-on at ' + ADDON + '.\n' +
+      '4. So grades given away from home count from when you gave them, and Undo works on one Anki already has, add the small add-on at ' + ADDON + '.\n' +
       '5. To have the same on your other devices, press Sync in Anki once and sign in.', settings: [
       configs.text('address', 'Address', 'Its name or number on your network', address, { plain: true, placeholder: 'my-mac.local' }),
       configs.text('key', 'Password', 'The apiKey from step 2', function (v) { return v.trim(); }, { plain: true, secret: true, placeholder: hasKey ? 'Saved' : '' })] }].concat(decks('picked', file, names), decks('chosen', there, theirs)));

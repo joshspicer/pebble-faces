@@ -150,4 +150,67 @@ test('the calendar: the last event begun stays, all-day ones are left out, a can
   delete Pebble.subscribeToSource;
 });
 
+test('a message that fails goes again, but never over a newer one, and nothing only it had is lost', function () {
+  var wait = global.setTimeout, timers = [], tries = [], change, large = null, data = '1';
+  var FED = { name: 'Fed', live: function (f) { change = f; }, data: function () { return data; }, large: function () { return large; } };
+  function due() { var t = timers; timers = []; t.forEach(function (x) { x.f(x.with); }); }
+  function last() { return tries[tries.length - 1]; }
+  function keys(m) { return Object.keys(m.msg).sort().join(); }
+  var send = Pebble.sendAppMessage;
+  global.setTimeout = function (f, ms, x) { timers.push({ f: f, with: x }); return timers.length; };
+  Pebble.sendAppMessage = function (msg, ok, no) { tries.push({ msg: msg, ok: ok, no: no }); };
+  function list(id) { large = { id: id, bytes: [id] }; data = String(id); change('card', id); due(); }
+  try {
+    start(FED);
+    last().ok();
+    list(7); // the old list
+    var old = last();
+    list(8); // a newer one goes out before the old is given up
+    var now = last();
+    now.ok();
+    tries = [];
+    old.no();
+    due();
+    assert.deepStrictEqual(tries, [], 'the old isn\'t sent again');
+    data = '9'; // only the data is new: the watch has the list
+    change('x', 1);
+    due();
+    assert.strictEqual(keys(last()), 'DATA,OPTIONS');
+    last().ok();
+
+    list(10);
+    old = last();
+    old.no(); // though it did arrive
+    list(8);
+    assert.deepStrictEqual(last().msg.LARGE, [8], 'back to the one before is said, as the watch may have the other');
+    last().ok();
+
+    list(11);
+    old = last();
+    large = null; // the newer has none
+    data = '12';
+    change('x', 2);
+    due();
+    last().ok();
+    old.no();
+    due();
+    assert.deepStrictEqual(last().msg, { LARGE: [11] }, 'what only the old one had goes, and just that');
+    last().no();
+    due();
+    assert.deepStrictEqual(last().msg, { LARGE: [11] });
+    last().no();
+    tries = [];
+    due();
+    assert.deepStrictEqual(tries, [], 'three times at most');
+
+    on.webviewclosed({ response: encodeURIComponent('{}') });
+    var set = tries[0];
+    assert.deepStrictEqual(Object.keys(set.msg), ['OPTIONS']);
+    set.no();
+    tries = [];
+    due();
+    assert.deepStrictEqual(tries, [], 'the settings went with what followed them');
+  } finally { global.setTimeout = wait; Pebble.sendAppMessage = send; }
+});
+
 process.exit(failed ? 1 : 0);
