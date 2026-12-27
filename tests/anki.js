@@ -14,7 +14,7 @@ function anki(options) {
   var id = 1798345211000, cards = [], closed = false, day = [];
   (options.cards || CARDS).forEach(function (c) {
     var note = ++id, gaps = c[2] === null ? c[1].match(/\{[^}]+\}/g).length : 1;
-    for (var i = 0; i < gaps; i++) cards.push({ id: ++id, note: note, deck: c[0], front: c[1], back: c[2], gap: i, kind: c[3], days: c[4], reps: c[3] === 'new' ? 0 : 4 });
+    for (var i = 0; i < gaps; i++) cards.push({ id: ++id, note: note, deck: c[0], front: c[1], back: c[2], gap: i, kind: c[3], days: c[4], reps: c[3] === 'new' ? 0 : 4, due: 0 });
   });
   for (var i = 1; i < 100; i++) {
     var d = new Date(Date.now() - 4 * 3600000 - i * 86400000);
@@ -58,7 +58,7 @@ function anki(options) {
     cardsInfo: function (p) {
       return p.cards.map(function (n) {
         var c = card(n);
-        return c ? { cardId: c.id, note: c.note, deckName: c.deck, reps: c.reps, question: html(c, false), answer: html(c, true) } : {};
+        return c ? { cardId: c.id, note: c.note, deckName: c.deck, reps: c.reps, queue: ['new', 'learn'].indexOf(c.kind) < 0 ? 2 : ['new', 'learn'].indexOf(c.kind), due: c.due, question: html(c, false), answer: html(c, true) } : {};
       });
     },
     getNumCardsReviewedByDay: function () { return (today ? [[new Date(Date.now() - 4 * 3600000).toLocaleDateString('sv'), today]] : []).concat(day); },
@@ -69,6 +69,7 @@ function anki(options) {
         c.reps++;
         today++;
         c.kind = a.ease === 1 ? 'learn' : 'known';
+        c.due = Math.floor(Date.now() / 1000) + 60;
         out.graded.push([c.front, a.ease]);
         return true;
       });

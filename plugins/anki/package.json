@@ -153,6 +153,9 @@
             "as_of": [
               "timestamp"
             ],
+            "problem": [
+              "longText"
+            ],
             "daily_reviews": [
               "series.numericValue"
             ]

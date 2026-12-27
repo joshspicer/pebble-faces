@@ -15,7 +15,7 @@
 #define TAB_AT (117 * PX) // from the middle of the screen
 #define STARTED_MIN 60    // s: a shorter session doesn't say how long it was
 
-typedef enum { DUE, TROUBLE, READY } Field; // of DATA (src/pkjs/index.js)
+typedef enum { DUE, PROBLEM, READY } Field; // of DATA (src/pkjs/index.js)
 typedef enum { TAB_FLIP, TAB_GOOD, TAB_AGAIN } Tab;
 
 static Window *s_window;
@@ -76,7 +76,7 @@ static void draw_none(GContext *ctx) {
   bool more = data_field(data_text(SLOT_DATA), READY, s, sizeof(s)) && atoi(s) > 0; // the phone has yet to hear that those are done
   if (!data_text(SLOT_DATA)[0]) {
     text_box(ctx, "Getting your cards", F_GOTHIC_24B, GRect(40, 80, 180, 100), GColorWhite);
-  } else if (data_field(data_text(SLOT_DATA), TROUBLE, why, sizeof(why))) {
+  } else if ((left() || !data_field(data_text(SLOT_DATA), DUE, s, sizeof(s))) && data_field(data_text(SLOT_DATA), PROBLEM, why, sizeof(why))) {
     text_box(ctx, why, F_GOTHIC_24B, GRect(36, 66, 188, 128), GColorWhite);
   } else if (more && left()) {
     text_box(ctx, connection_service_peek_pebble_app_connection() ? "Getting more" : "More when your phone's back", F_GOTHIC_24B, GRect(40, 80, 180, 100), GColorWhite);
@@ -128,6 +128,7 @@ static void clicks(void *ctx) {
 
 static void inbox(DictionaryIterator *iter, void *ctx) {
   bool any = data_receive(iter);
+  grades_receive(iter);
   if (large_receive(iter)) grades_settle();
   else if (!any) return;
   changed();
@@ -155,7 +156,6 @@ int main(void) {
   app_message_open(SLOT_COUNT * (SLOT_LEN + 8) + LARGE_LEN + 8, 64);
   tick_timer_service_subscribe(MINUTE_UNIT, minute);
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
-  grades_send();
   app_event_loop();
   layer_destroy(s_canvas);
   window_destroy(s_window);

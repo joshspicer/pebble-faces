@@ -7,6 +7,7 @@ var CARDS = 30;        // to have ready
 var KNOWN_DAYS = 21;   // what Anki's own statistics call mature
 var DAYS = 91;         // of reviews
 var NEW_DAY = 4;       // o'clock, as Anki comes set
+var LEARNING = 1;      // Anki's queue of cards due again in minutes
 var EASE = { again: 1, hard: 2, good: 3, easy: 4 };
 
 function top(deck) { return deck.split('::')[0]; }
@@ -59,12 +60,14 @@ function open(post, key) {
       .then(function (found) { return [].concat.apply([], found).slice(0, CARDS); });
   }
 
-  function cards(ids) {
+  // As the watch shows them. One graded minutes ago waits its time, unless there's nothing else, as in Anki.
+  function cards(ids, now) {
     var notes = [];
+    function wait(c) { return c.queue === LEARNING && c.due > now ? c.due : 0; }
     if (!ids.length) return Promise.resolve([]);
     return ask('cardsInfo', { cards: ids }).then(function (list) {
-      return list.map(function (c) {
-        var s = c.question && notes.indexOf(c.note) < 0 ? words.sides(c.question, c.answer) : null;
+      return list.map(function (c, i) { return [c, i]; }).sort(function (a, b) { return wait(a[0]) - wait(b[0]) || a[1] - b[1]; }).map(function (pair) {
+        var c = pair[0], s = c.question && notes.indexOf(c.note) < 0 ? words.sides(c.question, c.answer) : null;
         if (!s) return null;
         notes.push(c.note); // its other cards wait, or one would give the next away
         return { id: String(c.cardId), front: s.front, back: s.back, deck: top(c.deckName), reviews: c.reps };
@@ -88,7 +91,7 @@ function open(post, key) {
       out.decks = names.map(function (n) { return { name: n, due: count(of(n)) }; });
       return Promise.all(names.map(function (n) { return of(n) ? due(n, of(n)) : []; }));
     }).then(function (lists) {
-      return cards(mixed(lists).slice(0, CARDS));
+      return cards(mixed(lists).slice(0, CARDS), now);
     }).then(function (list) {
       out.cards = list;
       var from = '(' + names.map(inDeck).join(' or ') + ') -is:suspended';

@@ -10,7 +10,7 @@ var SHAPES = {
   deck: [['name', 'longText', 'name'], ['due', 'numericValue', 'due'], ['as_of', 'timestamp', 'at']],
   card: [['front', 'longText', 'front'], ['back', 'longText', 'back'], ['deck', 'longText', 'deck'], ['reviews', 'numericValue', 'reviews']],
   progress: [['due', 'numericValue', 'due'], ['reviewed_today', 'numericValue', 'today'], ['known', 'numericValue', 'known'],
-    ['total', 'numericValue', 'total'], ['as_of', 'timestamp', 'at']]
+    ['total', 'numericValue', 'total'], ['as_of', 'timestamp', 'at'], ['problem', 'longText', 'problem']]
 };
 
 function instance(item, id, thing) {
@@ -28,11 +28,13 @@ function thing(item, one) {
 }
 
 // `all` is { at, decks: [{ name, due }], cards: [{ id, front, back, deck, reviews }], today, days, known, total }: days is how many were
-// reviewed each day, today last.
+// reviewed each day, today last. `problem` is why it can't get any newer; Pebble tells no one of a plugin's own errors. With no `at`
+// that's all there is.
 function instances(item, all) {
+  if (!all.at) return item === PROGRESS ? [instance(PROGRESS, 'all', all)] : [];
   if (item === DECK) return all.decks.map(function (d) { return instance(DECK, d.name, { name: d.name, due: d.due, at: all.at }); });
   if (item === CARD) return all.cards.map(function (c) { return instance(CARD, c.id, c); });
-  var one = instance(PROGRESS, 'all', { due: due(all.decks), today: all.today, known: all.known, total: all.total, at: all.at });
+  var one = instance(PROGRESS, 'all', { due: due(all.decks), today: all.today, known: all.known, total: all.total, at: all.at, problem: all.problem });
   one.properties.daily_reviews = { series: { start: all.at - (all.days.length - 1) * DAY, stepSec: DAY, numericValue: { values: all.days, min: 0 } } };
   return [one];
 }
@@ -65,8 +67,8 @@ function encode(cards, names) {
   return { id: id, bytes: bytes };
 }
 
-// Follows a plugin's flashcards: changed(item, what read() makes of it), and changed('trouble', why) while there's no answer ('' once there
-// is). `plugin` is whose; left out, whichever the wearer has.
+// Follows a plugin's flashcards: changed(item, what read() makes of it), and changed('trouble', why) if there's no such
+// plugin ('' once there is). `plugin` is whose; left out, whichever the wearer has.
 function follow(items, plugin, changed) {
   items.forEach(function (item) {
     var ask = { category: CATEGORY, item: item,

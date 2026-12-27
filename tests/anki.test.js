@@ -77,9 +77,13 @@ test('out of reach, it\'s kept, and counted; back in reach it goes, once', funct
   begin();
   return read('card').then(function (l) { first = l[2]; there.close(true); return grade(first, 'again'); }).then(function (r) {
     assert.ok(/^Saved/.test(r.text));
+    asked = [];
     return grade(first, 'again');
-  }).then(function () { later(); return read('progress'); }).then(function (p) {
-    assert.deepStrictEqual([p.today, p.due, there.graded.length], [1, 12, 0]);
+  }).then(function (r) {
+    assert.deepStrictEqual([/^Saved/.test(r.text), asked], [true, []], 'the next one doesn\'t wait for an answer again');
+    later();
+    return read('progress'); }).then(function (p) {
+    assert.deepStrictEqual([p.today, p.due, there.graded.length, p.problem], [1, 12, 0, 'No answer from mac.local']);
     there.close(false);
     return read('card');
   }).then(function () {
@@ -88,7 +92,12 @@ test('out of reach, it\'s kept, and counted; back in reach it goes, once', funct
     return read('card');
   }).then(function (l) {
     assert.strictEqual(there.graded.length, 1);
-    assert.ok(l.some(function (c) { return c.id === first.id && c.reviews === first.reviews + 1; }), 'it\'s being learned again');
+    assert.deepStrictEqual([l[l.length - 1].id, l[l.length - 1].reviews], [first.id, first.reviews + 1], 'due again in a minute, it comes last');
+    there.card(Number(first.id)).due -= 120;
+    later();
+    return read('card');
+  }).then(function (l) {
+    assert.ok(l.map(function (c) { return c.id; }).indexOf(first.id) < 3, 'and once the minute is over, it\'s among the first');
   });
 });
 test('two at once don\'t grade it twice', function () {
@@ -107,8 +116,11 @@ test('a card reviewed on the computer meanwhile keeps that grade', function () {
 });
 test('nothing set up, the wrong key, Anki closed: it says which', function () {
   begin({ key: 'right' }, {});
-  return read('deck').then(function (r) {
-    assert.ok(/settings/.test(r.text));
+  return read('progress').then(function (p) {
+    assert.deepStrictEqual([/settings/.test(p.problem), p.due, p.at], [true, null, null]);
+    return read('card');
+  }).then(function (l) {
+    assert.deepStrictEqual(l, []);
     return run('config', { save: { address: ' HTTP://Mac.local/ ', key: 'wrong' } });
   }).then(function (now) {
     var s = now.sections[0].settings;

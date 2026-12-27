@@ -1,8 +1,9 @@
 // The grades given on the watch, kept until Anki has them: it may be on a computer at home. And what's known of the cards meanwhile.
 var parse = require('../../../../core/js/config').parse;
 
-var GRADES = 'grades', SENDING = 'sending', KEPT = 'kept';
+var GRADES = 'grades', SENDING = 'sending', KEPT = 'kept', MISSED = 'missed';
 var SENDING_FOR = 20000; // ms before another go at it, if one was cut off
+var MISSED_FOR = 60000;  // ms in which, after no answer, one more grade doesn't wait for another
 
 function waiting() { return parse(localStorage.getItem(GRADES)) || []; }
 function same(a, b) { return a.card === b.card && a.reviews === b.reviews; }
@@ -44,8 +45,13 @@ function send(anki, now) {
       return next();
     });
   }
-  function over() { localStorage.removeItem(SENDING); }
-  return next().then(over, function (e) { over(); throw e; });
+  function over(missed) {
+    localStorage.removeItem(SENDING);
+    localStorage.setItem(MISSED, missed);
+  }
+  return next().then(function () { over(0); }, function (e) { over(now); throw e; });
 }
 
-module.exports = { add: add, send: send, waiting: waiting, keep: keep, kept: kept };
+function missed(now) { return now - Number(localStorage.getItem(MISSED)) < MISSED_FOR; }
+
+module.exports = { add: add, missed: missed, send: send, waiting: waiting, keep: keep, kept: kept };

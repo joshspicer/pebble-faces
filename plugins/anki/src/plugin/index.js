@@ -6,18 +6,18 @@ var grades = require('./grades');
 var settings = require('./settings');
 
 var PORT = 8765;          // AnkiConnect's own
-var ANSWER_BY = 15000;    // ms
+var ANSWER_BY = 15000, GRADE_BY = 6000; // ms: an app waits for the second
 var FRESH = 60;           // seconds what it read needs no asking again
 var FEW = 5;              // cards left, when there are more to get
 var KEY = 'key';          // in secureStorage
 var ITEMS = [cards.DECK, cards.CARD, cards.PROGRESS];
 var SOURCES = ITEMS.map(function (i) { return cards.CATEGORY + '/' + i; });
 
-function anki(address, key) {
+function anki(address, key, by) {
   var url = 'http://' + (address.indexOf(':') < 0 ? address + ':' + PORT : address);
   return connect.open(function (body) {
     return new Promise(function (done, fail) {
-      setTimeout(function () { fail(new Error('No answer from ' + address)); }, ANSWER_BY);
+      setTimeout(function () { fail(new Error('No answer from ' + address)); }, by);
       fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
         .then(function (r) { return r.json(); }).then(done, function () { fail(new Error('No answer from ' + address)); });
     });
@@ -27,9 +27,9 @@ function anki(address, key) {
 // Sends the grades that are waiting, then reads everything again.
 function refresh() {
   var s = settings().load();
-  if (!s.address) return Promise.reject(new Error('Say where Anki is in this plugin\'s settings'));
+  if (!s.address) return Promise.reject(new Error('Say where Anki is in the settings of Cards for Anki'));
   return Promise.resolve(Pebble.secureStorage.getItem(KEY)).then(function (key) {
-    var there = anki(s.address, key);
+    var there = anki(s.address, key, ANSWER_BY);
     return grades.send(there, Date.now()).then(function () { return there.read(s.chosen || [], Date.now() / 1000); });
   }).then(function (all) {
     localStorage.setItem(settings.DECKS, JSON.stringify(all.names));
@@ -45,7 +45,9 @@ Pebble.registerSourceHandler(function (request, respond) {
   if (had && !more && Date.now() / 1000 - had.at < FRESH) { answer(had); return; }
   refresh().then(answer, function (e) {
     console.log(e.message);
-    if (had) answer(grades.kept()); else respond.error('UNKNOWN', e.message);
+    var all = grades.kept() || {};
+    all.problem = e.message;
+    answer(all);
   });
 });
 
@@ -55,9 +57,12 @@ Pebble.registerActionHandler(function (request, respond) {
   if (!/^\d+$/.test(a.card) || !connect.EASE[a.rating] || typeof a.reviews !== 'number') { respond.error('INVALID_ARGS'); return; }
   grades.add({ card: a.card, reviews: a.reviews, rating: a.rating });
   var s = settings().load();
-  function saved(text) { respond.ok({ text: text, refreshed: SOURCES }); }
-  Promise.resolve(Pebble.secureStorage.getItem(KEY)).then(function (key) { return grades.send(anki(s.address, key), Date.now()); })
-    .then(function () { saved('Graded.'); }, function () { saved('Saved. Anki gets it when it\'s in reach.'); });
+  function saved() {
+    respond.ok({ text: grades.waiting().length ? 'Saved. Anki gets it when it\'s in reach.' : 'Graded.', refreshed: SOURCES });
+  }
+  if (grades.missed(Date.now())) { saved(); return; }
+  Promise.resolve(Pebble.secureStorage.getItem(KEY)).then(function (key) { return grades.send(anki(s.address, key, GRADE_BY), Date.now()); })
+    .then(saved, saved);
 });
 
 // The settings page (tools/plugin.js) asks what to show, and sends what's saved. The key is never sent back to it.
