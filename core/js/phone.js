@@ -9,6 +9,7 @@
 //   data(got, settings, events) → DATA; got.airport is a place (airport.js), got.limits the plugin's (plugins/airport), if they use it
 //   large(got, settings, events) → { id, bytes }, sent when the watch hasn't got it (core/c/large.h)
 //   live(changed): what comes by itself, like a plugin's source: changed(name, value) adds it to got
+//   notice(got) → what the settings say first of all, { title, text }, or null; asked whenever something comes by itself
 //   sources(settings) → what plugins it reads, if the wearer has them: { name: { category, item, read } }, in got.plugins
 //   fetch(ask, settings, got): more answers
 //   place(at, live, get, done): what it makes of the position, done({ data, large })
@@ -196,6 +197,7 @@ function run(face) {
     follow();
     if (face.live) face.live(function (name, value) {
       live[name] = value;
+      if (face.notice) config.notice(face.notice(live));
       clearTimeout(soon);
       soon = setTimeout(function () { if (last) message(); }, TOGETHER_MS);
     });

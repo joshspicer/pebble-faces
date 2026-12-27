@@ -17,9 +17,11 @@ test('nothing until everything has come; then the time, the day, the days and a 
   assert.deepStrictEqual([top[0], top[1], top[2].length], ['1798300000', '26', 91]);
 });
 test('no plugin, or no answer ever, says what to do', function () {
-  assert.ok(/Card Review/.test(study.data({ trouble: 'PLUGIN_UNAVAILABLE' })));
+  assert.ok(/Add the Card Review plugin/.test(study.data({ trouble: { code: 'PLUGIN_UNAVAILABLE' } })));
+  assert.ok(/Allow your cards in/.test(study.data({ trouble: { code: 'PERMISSION_DENIED' } })), 'it\'s there, but not allowed');
+  ['PLUGIN_UNAVAILABLE', 'PERMISSION_DENIED', 'TIMEOUT'].forEach(function (c) { assert.ok(Buffer.byteLength(study.help({ code: c }).face) < 60); });
   assert.strictEqual(study.data({ progress: { at: null, problem: 'Say where' }, deck: [] }), '\t\t\tSay where');
-  assert.ok(/^1798300000/.test(study.data(Object.assign({ trouble: 'late' }, got([])))), 'what it has stands');
+  assert.ok(/^1798300000/.test(study.data(Object.assign({ trouble: { code: 'TIMEOUT' } }, got([])))), 'what it has stands');
 });
 test('the watch keeps 255 bytes, whatever the decks are called', function () {
   var long = Array.from({ length: 9 }, function (_, i) { return { name: '日本語の漢字とことばを毎日べんきょうする' + i, due: 9999 }; });
@@ -41,5 +43,59 @@ test('cards about what\'s next come first, the rest in Anki\'s order, and none i
   assert.deepStrictEqual(first('Flight lesson'), [1, 0, 2, 3]);
   assert.deepStrictEqual(first('Dinner with Sam'), [0, 1, 2, 3]);
   assert.deepStrictEqual(first(undefined), [0, 1, 2, 3]);
+});
+
+// The whole phone side as Pebble runs it. `phone.plugin` is what a source answers now; a timer runs once its time is up.
+test('without the plugin the watch and the settings say so, and it\'s found when it comes later', function () {
+  var cards = require('../core/js/cards'), kept = {}, sent = [], on = {}, subs = [], timers = [], now = 0, wait = global.setTimeout, plugin, page;
+  global.setTimeout = function (f, ms) { timers.push({ f: f, at: now + (ms || 0) }); return timers.length; };
+  global.clearTimeout = function (n) { if (timers[n - 1]) timers[n - 1].f = null; };
+  global.localStorage = { getItem: function (k) { return k in kept ? kept[k] : null; }, setItem: function (k, v) { kept[k] = String(v); } };
+  global.Pebble = { addEventListener: function (n, f) { on[n] = f; }, sendAppMessage: function (m, ok) { sent.push(m); ok(); }, openURL: function (u) { page = decodeURIComponent(u); },
+    subscribeToSource: function (r) {
+      var sub = { r: r, open: true };
+      if (r.category !== 'flashcards') return { unsubscribe: function () {} };
+      subs.push(sub);
+      if (plugin) plugin(sub); else r.onError({ code: 'PLUGIN_UNAVAILABLE', message: 'No plugin for ' + r.item });
+      return { unsubscribe: function () { sub.open = false; } };
+    } };
+  function pass(ms) {
+    for (now += ms; ;) {
+      var due = timers.filter(function (t) { return t.f && t.at <= now; })[0], f = due && due.f;
+      if (!f) return;
+      due.f = null;
+      f();
+    }
+  }
+  function live() { return subs.filter(function (s) { return s.open; }); }
+  function answer(sub) { sub.r.onData({ instances: cards.instances(sub.r.item, { at: 1798300000, decks: [{ name: 'Italiano', due: 12 }], cards: [], today: 3, days: days, known: 1, total: 2 }) }); }
+  function said() { return sent.map(function (m) { return m.DATA; }).filter(function (d) { return d !== undefined; }).pop(); }
+  function settings() { on.showConfiguration(); return page; }
+  try {
+    delete require.cache[require.resolve('../faces/anki/src/pkjs/index')];
+    require('../faces/anki/src/pkjs/index');
+    on.ready();
+    pass(1000);
+    assert.strictEqual(said(), undefined, 'it may only be loading');
+    pass(5000); pass(1000);
+    assert.ok(/Add the Card Review plugin/.test(said()));
+    assert.ok(/First add Card Review/.test(settings()));
+    var before = sent.length;
+    for (var i = 0; i < 10; i++) pass(60000);
+    assert.strictEqual(sent.length, before, 'and says it once');
+    assert.strictEqual(live().length, 3);
+
+    plugin = function (sub) { sub.r.onError({ code: 'PERMISSION_DENIED', message: 'Card Stack is waiting for approval' }); };
+    pass(60000); pass(1000);
+    assert.ok(/Allow your cards in/.test(said()));
+    assert.ok(/Allow your cards/.test(settings()));
+    live().forEach(answer);
+    pass(1000);
+    assert.ok(/^1798300000/.test(said()), said());
+    assert.ok(!/Allow your cards|First add/.test(settings()));
+    var asked = subs.length;
+    pass(600000);
+    assert.deepStrictEqual([subs.length, live().length], [asked, 3], 'found, it isn\'t looked for again');
+  } finally { global.setTimeout = wait; }
 });
 process.exitCode = failed ? 1 : 0;

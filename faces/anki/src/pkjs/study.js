@@ -1,5 +1,6 @@
 // What the watch gets of the studying (src/c/study.h): when it was read, how much was reviewed that day and on each day, on one line; then
 // a line for each deck. Or only why there's nothing. And the cards, those about what's next first.
+var cards = require('./core/cards');
 var topics = require('./core/topics');
 
 var DECKS = 5, NAME = 18, PROBLEM = 60; // the watch's room, in bytes
@@ -30,10 +31,19 @@ function clean(s, most) {
   return out.trim();
 }
 
+// Why there are no cards, for the watch (`face`) and on top of the settings.
+function help(trouble) {
+  if (trouble.code === cards.MISSING) return { face: 'Add the Card Review plugin in the Pebble app', title: 'First add Card Review',
+    text: 'Your cards come from the plugin Card Review, which isn\u2019t on this phone yet. Search for it in the Pebble app\u2019s store and add it. They show within a minute or so.' };
+  if (trouble.code === cards.DENIED) return { face: 'Allow your cards in the Pebble app', title: 'Allow your cards',
+    text: 'Card Stack may not read your flashcards. Allow it on its page in the Pebble app, under Permissions.' };
+  return { face: 'No answer from Card Review', title: 'No answer', text: 'The plugin Card Review isn\u2019t answering. Its own settings may say why.' };
+}
+
 // undefined while there's no answer yet: the watch keeps what it has.
 function data(got) {
   var p = got.progress;
-  if (!p && got.trouble) return ['', '', '', 'Get Card Review in the Pebble app'].join('\t');
+  if (!p && got.trouble) return ['', '', '', help(got.trouble).face].join('\t');
   if (!p || !got.deck) return undefined;
   if (!p.at) return ['', '', '', clean(p.problem, PROBLEM)].join('\t');
   return [[p.at, p.today, levels(p.days)].join('\t')].concat(decks(got.deck).map(function (d) { return d.due + '\t' + clean(d.name, NAME); })).join('\n');
@@ -52,4 +62,4 @@ function order(cards, next) {
   return cards.filter(function (c) { return about(c, next); }).concat(cards.filter(function (c) { return !about(c, next); }));
 }
 
-module.exports = { data: data, decks: decks, levels: levels, order: order };
+module.exports = { data: data, help: help, decks: decks, levels: levels, order: order };

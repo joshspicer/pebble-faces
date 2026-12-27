@@ -3,7 +3,7 @@
 // isn't valid. One with `when: [id, [options]]` shows only while that choice is at one of those, and so does a section.
 var page = require('./settings_page');
 
-var KEY = 'settings', NOTES = 'notes';
+var KEY = 'settings', NOTES = 'notes', NOTICE = 'notice';
 
 function add(s, extra) { for (var k in extra) s[k] = extra[k]; return s; }
 
@@ -93,17 +93,19 @@ function config(name, sections) {
     notes[id] = { value: value, text: n.text, warn: n.warn };
     localStorage.setItem(NOTES, JSON.stringify(notes));
   }
+  // Keeps what the page says on top, { title, text }; null is nothing. It's kept as the page may open before the phone knows again.
+  function notice(n) { localStorage.setItem(NOTICE, JSON.stringify(n && { title: n.title, text: n.text })); }
   // What a page needs to draw them: their values, and each with what was found for the value it has.
   function shown() {
-    var v = load(), notes = parse(localStorage.getItem(NOTES)) || {};
-    return { values: v, sections: sections.map(function (sec) {
+    var v = load(), notes = parse(localStorage.getItem(NOTES)) || {}, first = parse(localStorage.getItem(NOTICE));
+    return { values: v, sections: (first ? [{ title: first.title, text: first.text, settings: [] }] : []).concat(sections.map(function (sec) {
       return { title: sec.title, text: sec.text, when: sec.when, settings: sec.settings.map(function (s) {
         return add(add({}, s), notes[s.id] && notes[s.id].value === v[s.id] ? { note: notes[s.id] } : {});
       }) };
-    }) };
+    })) };
   }
   function url() { var now = shown(); return page.url(name, now.values, now.sections); }
-  return { load: load, save: save, note: note, options: options, picked: picked, shown: shown, url: url };
+  return { load: load, save: save, note: note, notice: notice, options: options, picked: picked, shown: shown, url: url };
 }
 
 module.exports = { config: config, style: style, essentials: essentials, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };

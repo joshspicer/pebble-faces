@@ -67,16 +67,31 @@ function encode(cards, names) {
   return { id: id, bytes: bytes };
 }
 
-// Follows a plugin's flashcards: changed(item, what read() makes of it), and changed('trouble', why) if there's no such
-// plugin ('' once there is). `plugin` is whose; left out, whichever the wearer has.
+// Follows a plugin's flashcards: changed(item, what read() makes of it), and changed('trouble', { code, text }) when they can't be read,
+// null once they can. `plugin` is whose; left out, whichever the wearer has. Pebble looks for the plugin once, as it's asked, and then it
+// may be loading still or not be there yet: so this asks again, and says so from the second time.
+var MISSING = 'PLUGIN_UNAVAILABLE', DENIED = 'PERMISSION_DENIED', SOON_MS = 5000, AGAIN_MS = 60000;
 function follow(items, plugin, changed) {
+  var said;
+  function trouble(code, text) {
+    if (said !== code) changed('trouble', code ? { code: code, text: text } : null);
+    said = code;
+  }
   items.forEach(function (item) {
-    var ask = { category: CATEGORY, item: item,
-      onData: function (env) { changed('trouble', ''); changed(item, read(item, env && env.instances)); },
-      onError: function (e) { changed('trouble', (e && (e.message || e.code)) || 'No answer'); } };
+    var open, misses = 0, ask = { category: CATEGORY, item: item,
+      onData: function (env) { misses = 0; trouble(''); changed(item, read(item, env && env.instances)); },
+      onError: function (e) {
+        var code = (e && e.code) || 'UNKNOWN';
+        if (code === MISSING) setTimeout(subscribe, misses++ ? AGAIN_MS : SOON_MS);
+        if (code !== MISSING || misses > 1) trouble(code, (e && e.message) || 'No answer');
+      } };
     if (plugin) ask.plugin = plugin;
-    Pebble.subscribeToSource(ask);
+    function subscribe() {
+      if (open) open.unsubscribe();
+      open = Pebble.subscribeToSource(ask);
+    }
+    subscribe();
   });
 }
 
-module.exports = { encode: encode, follow: follow, CATEGORY: CATEGORY, DECK: DECK, CARD: CARD, PROGRESS: PROGRESS, GRADE: GRADE, UNDO: UNDO, TOO_LATE: TOO_LATE, SHAPES: SHAPES, instances: instances, read: read, due: due };
+module.exports = { encode: encode, follow: follow, CATEGORY: CATEGORY, DECK: DECK, CARD: CARD, PROGRESS: PROGRESS, GRADE: GRADE, UNDO: UNDO, TOO_LATE: TOO_LATE, MISSING: MISSING, DENIED: DENIED, SHAPES: SHAPES, instances: instances, read: read, due: due };

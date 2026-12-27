@@ -107,7 +107,7 @@ function pageScript(SECTIONS, S) {
   var root = document.getElementById('settings');
   root.innerHTML = '';
   SECTIONS.forEach(function (sec) {
-    var group = el('div', 'group'), whole = [el('h2', '', sec.title), sec.text ? el('p', 'about', sec.text) : null, group].filter(Boolean);
+    var group = el('div', 'group'), whole = [el('h2', '', sec.title), sec.text ? el('p', 'about', sec.text) : null, sec.settings.length ? group : null].filter(Boolean);
     whole.forEach(function (e) { root.appendChild(e); });
     if (sec.when) needy.push({ s: sec, els: whole });
     sec.settings.forEach(function (s) {

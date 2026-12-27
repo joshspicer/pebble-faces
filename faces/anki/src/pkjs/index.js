@@ -18,6 +18,7 @@ phone.run({
     config.essentials([['First line', 'date'], ['Second line', 'event', { sub: 'Sixty has room for the first only' }]], { when: ['style', ['pile', 'sixty', 'heatmap']] })],
   needs: { events: true },
   live: function (changed) { cards.follow([cards.DECK, cards.CARD, cards.PROGRESS], null, changed); },
+  notice: function (got) { return got.trouble ? study.help(got.trouble) : null; },
   data: study.data,
   large: function (got, settings, events) {
     var next = events.filter(function (e) { return e[0] > Date.now() / 1000; })[0];

@@ -12,7 +12,7 @@ phone.run({
   // How many are due, if it's known; what's wrong; and how many of them the watch can show (a picture it can't).
   data: function (got) {
     var p = got.progress;
-    return p && got.card ? [p.due === null ? '' : p.due, p.problem, got.card.length].join('\t') : got.trouble ? '\t' + got.trouble : undefined;
+    return p && got.card ? [p.due === null ? '' : p.due, p.problem, got.card.length].join('\t') : got.trouble ? '\t' + got.trouble.text : undefined;
   },
   large: function (got) { return got.card && cards.encode(got.card, []); }
 });
