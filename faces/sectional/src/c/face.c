@@ -16,8 +16,10 @@
 #define FIGURE_TOP 65
 #define FIGURE_GAP 6
 #define HERE PT(130, 163)
-#define LINE_Y 203
-#define LINE_ROOM 160              // inside the ring at that height
+#define EVENT_Y 49
+#define LINE_Y 197
+#define SPOT_Y 214
+#define CLEAR 110                  // px from the middle to clear the ring's thick dashes
 #define FINE 4095                  // steps across the chart its places come in
 #define SLIDE (44 * PX)            // the furthest the chart slides as the wrist is raised
 #define ASK_MOVING (5 * 60)
@@ -110,7 +112,7 @@ static bool airport(const Report *r, char *s, size_t size) {
   if (!r->known) return false;
   snprintf(code, sizeof(code), r->name[0] ? "(%s)" : "%s", r->faa);
   snprintf(s, size, "%s%s%s%s%s", r->name, r->name[0] ? " " : "", code, category[0] ? " " : "", category);
-  if (text_width(s, F_GOTHIC_18B) > LINE_ROOM) snprintf(s, size, "%s%s%s", r->faa, category[0] ? " " : "", category);
+  if (text_width(s, F_GOTHIC_18B) > text_room(LINE_Y, F_GOTHIC_18B, CLEAR)) snprintf(s, size, "%s%s%s", r->faa, category[0] ? " " : "", category);
   return true;
 }
 
@@ -159,11 +161,11 @@ static void draw(GContext *ctx, const State *st) {
 
   line(st, s, sizeof(s));
   if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, LINE_Y, CENTER, INK, PAPER);
-  spots_text(st, OPT_SPOT_1, F_GOTHIC_18B, 106, s, sizeof(s));
-  if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, 222, CENTER, INK, PAPER);
+  spots_text(st, OPT_SPOT_1, F_GOTHIC_18B, text_room(SPOT_Y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
+  if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, SPOT_Y, CENTER, INK, PAPER);
   if (app_icons(ctx, GPoint(130, 38), 80)) return;
-  spots_text(st, OPT_SPOT_2, F_GOTHIC_18B, 104, s, sizeof(s));
-  if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, 45, CENTER, INK, PAPER);
+  spots_text(st, OPT_SPOT_2, F_GOTHIC_18B, text_room(EVENT_Y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
+  if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, EVENT_Y, CENTER, INK, PAPER);
 }
 
 int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = true, .options = "00230" }); }

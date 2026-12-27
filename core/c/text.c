@@ -1,5 +1,6 @@
 #include "text.h"
 #include "app.h"
+#include <stdlib.h>
 #include <string.h>
 
 // Each font's key, line height, and where its digits' ink starts and how tall it is (the PebbleOS .pbf files).
@@ -41,14 +42,18 @@ void text_keyed(GContext *ctx, const char *s, Font f, int x, int y, Align align,
   text_draw(ctx, s, f, x, y, align, color);
 }
 
+int text_room(int y, Font f, int radius) {
+  int off = abs(y - PBL_DISPLAY_HEIGHT / 2) + kFonts[f].caps / 2 + 1, left = radius * radius - off * off, half = 0;
+  while ((half + 1) * (half + 1) <= left) half++;
+  return 2 * half;
+}
+
 void text_cut(char *s, size_t size, Font f, int room) {
   size_t len = strlen(s);
   if (text_width(s, f) <= room) return;
   while (len > 0) {
-    // Back off a word if one ends within the last third, else a character (not mid UTF-8 sequence).
-    char *space = strrchr(s, ' '), with[72];
-    if (space && space > s && (size_t)(space - s) * 3 > len * 2) len = space - s;
-    else do len--; while (len > 0 && (s[len] & 0xC0) == 0x80);
+    char with[72];
+    do len--; while (len > 0 && ((s[len] & 0xC0) == 0x80 || s[len - 1] == ' ')); // not mid UTF-8 sequence, nor after a space
     s[len] = '\0';
     snprintf(with, sizeof(with), "%s\xe2\x80\xa6", s);
     if (strlen(with) < size && text_width(with, f) <= room) { strcpy(s, with); return; }

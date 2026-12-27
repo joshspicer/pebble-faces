@@ -14,7 +14,10 @@ int text_width(const char *s, Font f);
 void text_draw(GContext *ctx, const char *s, Font f, int x, int y, Align align, GColor color);
 // The same with a keyline, for text in front of something.
 void text_keyed(GContext *ctx, const char *s, Font f, int x, int y, Align align, GColor color, GColor key);
-// Cuts s, in a buffer of `size`, to `room` px: at a word if it can, ending in "…".
+// How wide a line centred at y can be and stay within `radius` px of the middle of the screen: SCREEN_R clears its edge.
+#define SCREEN_R 126
+int text_room(int y, Font f, int radius);
+// Cuts s, in a buffer of `size`, to as much as `room` px holds, ending in "…".
 void text_cut(char *s, size_t size, Font f, int room);
 
 void text_upcase(char *s);
