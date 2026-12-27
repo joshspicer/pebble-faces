@@ -6,31 +6,33 @@ var KEPT_FOR = 24 * 3600; // seconds an answer stands in for one that didn't com
 
 // ask(name, url, done, fresh) from get(url, done(text or null)): the URL's JSON, kept under `name`. When one doesn't come, the last
 // kept for the same URL stands in for a day. done gets it and when it was fetched. With `fresh` (seconds), one kept less than that
-// long ago needs no asking.
+// long ago needs no asking. If get gives up (null) and the text comes after all, it's kept for the next time.
 function asker(get) {
   return function (name, url, done, fresh) {
-    var had = parse(localStorage.getItem(name)), now = Date.now() / 1000;
+    var had = parse(localStorage.getItem(name)), now = Date.now() / 1000, open = true;
+    function say(body, at) { if (open) { open = false; done(body, at); } }
     if (had && had.url !== url) had = null;
-    if (had && fresh && now - had.at < fresh) { done(had.body, had.at); return; }
+    if (had && fresh && now - had.at < fresh) { say(had.body, had.at); return; }
     get(url, function (text) {
       var body = parse(text);
       now = Date.now() / 1000;
       if (body) {
         localStorage.setItem(name, JSON.stringify({ url: url, at: now, body: body }));
-        done(body, now);
-      } else if (had && now - had.at < KEPT_FOR) done(had.body, had.at);
-      else done(null);
+        say(body, now);
+      } else if (had && now - had.at < KEPT_FOR) say(had.body, had.at);
+      else say(null);
     });
   };
 }
 
-// The phone's position, { lat, lon }, no older than `age` seconds, and true; if it won't give one, the last it gave (or null).
-function position(age, done) {
+// The phone's position, { lat, lon }, no older than `age` seconds, and true; if it won't give one within `by` ms, the last it gave (or
+// null).
+function position(age, done, by) {
   navigator.geolocation.getCurrentPosition(function (p) {
     var at = { lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 };
     localStorage.setItem(POSITION, JSON.stringify(at));
     done(at, true);
-  }, function () { done(parse(localStorage.getItem(POSITION)), false); }, { timeout: 15000, maximumAge: age * 1000 });
+  }, function () { done(parse(localStorage.getItem(POSITION)), false); }, { timeout: by || 15000, maximumAge: age * 1000 });
 }
 
 module.exports = { asker: asker, position: position };

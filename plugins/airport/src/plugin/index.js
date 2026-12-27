@@ -6,29 +6,36 @@ var net = require('../../../../core/js/net');
 var source = require('../../../../core/js/source');
 var settings = require('./settings');
 
-var POSITION_AGE = 10 * 60, GOOD_FOR = 15 * 60; // seconds
-
-function get(url, done) {
-  fetch(url).then(function (r) { return r.status === 204 ? '[]' : r.ok ? r.text() : null; }).then(done, function () { done(null); });
-}
-var ask = net.asker(get);
+var POSITION_AGE = 10 * 60, GOOD_FOR = 15 * 60, PART_FOR = 5 * 60; // seconds; the last for an answer with something missing
+// ms: Pebble waits 20 s for an answer, and the service can take as long.
+var ANSWER_BY = 17000, POSITION_BY = 5000, SAVE_BY = 30000;
 
 function answer(respond, instances, good) {
   respond.data({ validUntilMs: Date.now() + good * 1000, instances: instances });
 }
 
-function gather(id, at, want, done) { airports.gather(ask, id, at, want, Date.now() / 1000, done); }
+// done(place, whole) by `until` (ms): what hasn't come by then, or fails, is left out, and it isn't whole.
+function gather(id, at, want, until, done) {
+  var whole = true;
+  var ask = net.asker(function (url, then) {
+    var timer = setTimeout(function () { say(); }, Math.max(0, until - Date.now()));
+    function say(text) { clearTimeout(timer); whole = whole && Boolean(text); then(text || null); }
+    fetch(url).then(function (r) { return r.status === 204 ? '[]' : r.ok ? r.text() : null; })
+      .then(null, function () { return null; }).then(say);
+  });
+  airports.gather(ask, id, at, want, Date.now() / 1000, function (place) { done(place, whole); });
+}
 
 function airport(respond) {
-  var id = settings.load().airport, all = { runways: true, forecast: true, near: true };
-  function done(place) {
-    if (place) answer(respond, source.instances(place), GOOD_FOR);
+  var id = settings.load().airport, all = { runways: true, forecast: true, near: true }, until = Date.now() + ANSWER_BY;
+  function done(place, whole) {
+    if (place) answer(respond, source.instances(place), whole ? GOOD_FOR : PART_FOR);
     else respond.error('UNKNOWN', 'aviationweather.gov didn\'t answer');
   }
-  if (id) { gather(id, null, all, done); return; }
+  if (id) { gather(id, null, all, until, done); return; }
   net.position(POSITION_AGE, function (at) {
-    if (at) gather('', at, all, done); else respond.error('UNKNOWN', 'The phone gave no position');
-  });
+    if (at) gather('', at, all, until, done); else respond.error('UNKNOWN', 'The phone gave no position');
+  }, POSITION_BY);
 }
 
 Pebble.registerSourceHandler(function (request, respond) {
@@ -44,7 +51,7 @@ Pebble.registerConfigHandler(function (message, respond) {
   Pebble.refreshSources([source.CATEGORY + '/' + source.AIRPORT, source.CATEGORY + '/' + source.LIMITS]);
   var id = settings.load().airport;
   if (!id) { respond(settings.shown()); return; }
-  gather(id, null, {}, function (place) {
+  gather(id, null, {}, Date.now() + SAVE_BY, function (place) {
     if (place) settings.note('airport', id, place.here ? { text: place.here.name } : { text: 'No reports from here', warn: true });
     respond(settings.shown());
   });

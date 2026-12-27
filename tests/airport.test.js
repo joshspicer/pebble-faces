@@ -68,4 +68,59 @@ test('through the plugin it\'s the same, and only in shapes its manifest declare
   });
   assert.deepStrictEqual(source.limits(source.limitInstances({ wind: '15', cross: '7', gust: '' })), { wind: '15', cross: '7', gust: '' });
 });
-process.exitCode = failed ? 1 : 0;
+
+// The plugin as Pebble runs it. `slow` is what the service doesn't answer until late() is called.
+(function () {
+  var kept = {}, handler, held = [], slow = /^$/, timers = [], real = [global.setTimeout, global.fetch], position = { lat: 40.01, lon: -100 };
+  var BODIES = { 'metar?bbox': [AAA], 'metar?ids': [AAA], airport: [FIELD], 'taf?': [taf([group(0, 24, null, 180, 8)], 1e6)] };
+  AAA.obsTime = Math.floor(Date.now() / 1000);
+  global.localStorage = { getItem: function (k) { return k in kept ? kept[k] : null; }, setItem: function (k, v) { kept[k] = v; } };
+  Object.defineProperty(global, 'navigator', { configurable: true, value: { geolocation: { getCurrentPosition: function (yes, no) { if (position) yes({ coords: { latitude: position.lat, longitude: position.lon } }); else no(); } } } });
+  global.setTimeout = function (f) { return timers.push(f); };
+  global.clearTimeout = function (n) { timers[n - 1] = null; };
+  global.fetch = function (url) {
+    var body = BODIES[Object.keys(BODIES).filter(function (k) { return url.indexOf('data/' + k) > 0; })[0]], r = { ok: true, status: 200, text: function () { return JSON.stringify(body); } };
+    return slow.test(url) ? new Promise(function (go) { held.push(function () { go(r); }); }) : Promise.resolve(r);
+  };
+  global.Pebble = { registerSourceHandler: function (f) { handler = f; }, registerConfigHandler: function () {} };
+  require('../plugins/airport/src/plugin/index');
+  function turns() { return new Promise(function (go) { var n = 40; (function next() { if (n--) Promise.resolve().then(next); else go(); })(); }); }
+  function read() { var out = {}; handler({ category: 'aviation', item: 'airport' }, { data: function (d) { out.data = d; }, error: function (c, t) { out.error = t; } }); return out; }
+  function due() { var t = timers; timers = []; t.forEach(function (f) { if (f) f(); }); }
+  function minutes(r) { return Math.round((r.data.validUntilMs - Date.now()) / 60000); }
+  var tests = [['a slow service: the plugin answers in time with what there is, for less long, and has the rest the next time', async function () {
+    slow = /taf|airport\?/;
+    var r = read();
+    await turns();
+    assert.deepStrictEqual(r, {});
+    due();
+    var p = source.place(r.data.instances);
+    assert.deepStrictEqual([p.here.id, p.here.wind, p.here.cross, p.forecast, minutes(r)], ['KAAA', 10, null, null, 5]);
+    held.forEach(function (go) { go(); });
+    await turns();
+    r = read();
+    await turns();
+    p = source.place(r.data.instances);
+    assert.deepStrictEqual([p.here.cross, p.forecast.wind[0], minutes(r)], [10, 8, 15]);
+  }], ['one part fails: the rest, for less long', async function () {
+    kept = {}; slow = /^$/;
+    var was = global.fetch;
+    global.fetch = function (url) { return /airport\?/.test(url) ? Promise.resolve({ ok: false, status: 502 }) : was(url); };
+    var r = read();
+    await turns();
+    global.fetch = was;
+    assert.deepStrictEqual([source.place(r.data.instances).forecast.wind[0], minutes(r)], [8, 5]);
+  }], ['no answer in time, or no position, is an error', async function () {
+    kept = {}; slow = /metar/;
+    var r = read();
+    await turns();
+    due();
+    assert.ok(/didn't answer/.test(r.error));
+    kept = {}; position = null;
+    assert.ok(/no position/.test(read().error));
+  }]];
+  tests.reduce(function (before, t) {
+    return before.then(t[1]).then(function () { console.log('ok ' + t[0]); }, function (e) { failed++; console.log('not ok ' + t[0] + '\n  ' + e.message); });
+  }, Promise.resolve()).then(function () { global.setTimeout = real[0]; process.exit(failed ? 1 : 0); });
+  process.exitCode = 1; // if it stops before that
+})();

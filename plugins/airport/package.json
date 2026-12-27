@@ -2,6 +2,7 @@
   "name": "pebble-plugin-airport",
   "author": "Josh Spicer",
   "version": "1.0.0",
+  "category": "weather",
   "keywords": [
     "pebble-plugin"
   ],
