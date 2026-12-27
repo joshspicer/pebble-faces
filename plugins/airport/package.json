@@ -1,7 +1,7 @@
 {
   "name": "pebble-plugin-airport",
   "author": "Josh Spicer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "keywords": [
     "pebble-plugin"
   ],
@@ -53,7 +53,8 @@
               "longText"
             ],
             "observed": [
-              "timestamp"
+              "timestamp",
+              "shortText"
             ],
             "flight_category": [
               "shortText",
@@ -96,7 +97,8 @@
               "shortText"
             ],
             "forecast_issued": [
-              "timestamp"
+              "timestamp",
+              "shortText"
             ],
             "hourly_wind_speed": [
               "series.numericValue"

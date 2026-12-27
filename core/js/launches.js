@@ -62,6 +62,7 @@ function ahead(all, now) {
 function instances(all, now) {
   return ahead(all, now).map(function (l) {
     var p = { liftoff: shape('timestamp', l.at), checked: shape('timestamp', all.heard) };
+    if (l.exact < 2) delete p.liftoff.shortText; // no minute to tell anyone
     var texts = { name: l.name, rocket: l.rocket, site: l.site, precision: EXACTLY[l.exact], status: STATES[l.state], date: l.date };
     for (var k in texts) if (texts[k]) p[k] = shape('shortText', texts[k]);
     return { instanceId: l.id, properties: p };

@@ -121,7 +121,7 @@ static void connection(bool connected) {
 static void battery(BatteryChargeState state) { redraw(); }
 
 int app_option(int i) {
-  const char *set = data_text(SLOT_OPTIONS), *from = strlen(set) == strlen(s_face->options) ? set : s_face->options;
+  const char *set = data_text(SLOT_OPTIONS), *from = strcspn(set, "\t") == strlen(s_face->options) ? set : s_face->options;
   return from[i] - '0';
 }
 

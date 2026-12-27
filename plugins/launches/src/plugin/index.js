@@ -4,7 +4,7 @@ var launches = require('../../../../core/js/launches');
 var net = require('../../../../core/js/net');
 var settings = require('./settings');
 
-var ANSWER_BY = 17000;                    // ms: Pebble waits 20 s for an answer
+var ANSWER_BY = 9000;                     // ms: the Index assistant waits 10 s for an answer (guides/plugins/targeting-index)
 var ASK_AGAIN = 240;                      // seconds the schedule stands before it's asked again
 var GOOD_FOR = 30 * 60, SOON_FOR = 5 * 60, SOON = 90 * 60; // seconds; the second with a launch this near
 

@@ -35,7 +35,8 @@ function style(options, own) { return { title: 'Style', settings: [choice('style
 // for (all of them, unless extra.only lists some), the status icons, and whether it moves, if it can: true, or an extra. `day` is how
 // the face writes one, if it isn't in English.
 function essentials(spots, moves, day) {
-  var date = day || 'SAT 26', all = [['date', date], ['utc', '18:10Z'], ['date_utc', date + ' \u00b7 18:10Z'], ['event', 'Next event'], ['none', 'Nothing']];
+  var date = day || 'SAT 26', all = [['date', date], ['utc', '18:10Z'], ['date_utc', date + ' \u00b7 18:10Z'], ['event', 'Next event'], ['none', 'Nothing'],
+    ['picks', 'My picks', undefined, { means: 'Chosen in the Pebble app: Settings, Plugins, Complications' }]];
   return { title: 'On the face', settings: spots.map(function (s, i) {
     return choice('spot' + (i + 1), s[0], all, add({ watch: true, def: s[1], sub: i ? '' : '18:10Z is the time in UTC' }, s[2]));
   }).concat([choice('icons', 'Status icons', [
@@ -84,6 +85,8 @@ function config(name, sections) {
     return shared.concat(all.filter(function (s) { return s.watch && shared.indexOf(s.id) < 0; })
       .map(function (s) { return s.id; })).map(digit).join('');
   }
+  // Whether each spot shows one of the wearer's picks (picks.js).
+  function picked() { var v = load(); return [v.spot1 === 'picks', v.spot2 === 'picks']; }
   // Keeps what was found for a text setting's value, { text, warn }, to show under it while it has that value.
   function note(id, value, n) {
     var notes = parse(localStorage.getItem(NOTES)) || {};
@@ -100,7 +103,7 @@ function config(name, sections) {
     }) };
   }
   function url() { var now = shown(); return page.url(name, now.values, now.sections); }
-  return { load: load, save: save, note: note, options: options, shown: shown, url: url };
+  return { load: load, save: save, note: note, options: options, picked: picked, shown: shown, url: url };
 }
 
 module.exports = { config: config, style: style, essentials: essentials, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };

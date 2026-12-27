@@ -7,8 +7,9 @@ var source = require('../../../../core/js/source');
 var settings = require('./settings');
 
 var POSITION_AGE = 10 * 60, GOOD_FOR = 15 * 60, PART_FOR = 5 * 60; // seconds; the last for an answer with something missing
-// ms: Pebble waits 20 s for an answer, and the service can take as long.
-var ANSWER_BY = 17000, POSITION_BY = 5000, SAVE_BY = 30000;
+// ms: Pebble waits 20 s for an answer, and the service can take as long over the first of its kind. One that's after a part is quick
+// to answer, and may be the Index assistant, which waits 10 s (guides/plugins/targeting-index).
+var ANSWER_BY = 17000, PART_BY = 9000, POSITION_BY = 4000, SAVE_BY = 30000;
 
 function answer(respond, instances, good) {
   respond.data({ validUntilMs: Date.now() + good * 1000, instances: instances });
@@ -20,20 +21,26 @@ function gather(id, at, want, until, done) {
   airports.gather(ask, id, at, want, Date.now() / 1000, function (place) { done(place, whole); });
 }
 
-function airport(respond) {
-  var id = settings.load().airport, all = { runways: true, forecast: true, near: true }, until = Date.now() + ANSWER_BY;
+// What to get for a request, which may say the properties it's after and the most instances it takes.
+function wanted(request) {
+  function any(names) { return !request.properties || request.properties.some(function (p) { return names.test(p); }); }
+  return { runways: any(/runway|wind$|crosswind/), forecast: any(/^hourly_|^forecast/), near: request.limit ? request.limit - 1 : true };
+}
+
+function airport(request, respond) {
+  var id = settings.load().airport, want = wanted(request), until = Date.now() + (request.properties || request.limit ? PART_BY : ANSWER_BY);
   function done(place, whole) {
     if (place) answer(respond, source.instances(place), whole ? GOOD_FOR : PART_FOR);
     else respond.error('UNKNOWN', 'aviationweather.gov didn\'t answer');
   }
-  if (id) { gather(id, null, all, until, done); return; }
+  if (id) { gather(id, null, want, until, done); return; }
   net.position(POSITION_AGE, function (at) {
-    if (at) gather('', at, all, until, done); else respond.error('UNKNOWN', 'The phone gave no position');
+    if (at) gather('', at, want, until, done); else respond.error('UNKNOWN', 'The phone gave no position');
   }, POSITION_BY);
 }
 
 Pebble.registerSourceHandler(function (request, respond) {
-  if (request.category === source.CATEGORY && request.item === source.AIRPORT) airport(respond);
+  if (request.category === source.CATEGORY && request.item === source.AIRPORT) airport(request, respond);
   else if (request.category === source.CATEGORY && request.item === source.LIMITS) answer(respond, source.limitInstances(settings.load()), 24 * 3600);
   else respond.error('PLUGIN_UNAVAILABLE');
 });

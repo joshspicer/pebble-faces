@@ -6,9 +6,9 @@ var CATEGORY = 'aviation', AIRPORT = 'airport', LIMITS = 'limits';
 var STATION = [
   ['ident', 'shortText', 'faa'], ['name', 'longText', 'name'], ['observed', 'timestamp', 'at'],
   ['flight_category', 'shortText', 'category'], ['altimeter', 'shortText', 'altimeter'],
-  ['wind_direction', 'numericValue', 'direction', '°'], ['wind_speed', 'numericValue', 'wind', 'kt'], ['wind_gust', 'numericValue', 'gust', 'kt'],
+  ['wind_direction', 'numericValue', 'direction', '°'], ['wind_speed', 'numericValue', 'wind', 'knots'], ['wind_gust', 'numericValue', 'gust', 'knots'],
   ['runway', 'shortText', 'runway'], ['runway_heading', 'numericValue', 'heading', '°'],
-  ['headwind', 'numericValue', 'head', 'kt'], ['crosswind', 'numericValue', 'cross', 'kt'], ['distance', 'numericValue', 'away', 'NM']];
+  ['headwind', 'numericValue', 'head', 'knots'], ['crosswind', 'numericValue', 'cross', 'knots'], ['distance', 'numericValue', 'away', 'NM']];
 var HOURLY = [['hourly_wind_speed', 'wind'], ['hourly_crosswind', 'cross'], ['hourly_gust_spread', 'gust']];
 var LIMIT = [['wind_speed', 'wind'], ['crosswind', 'cross'], ['gust_spread', 'gust']]; // the wearer's own
 
@@ -17,9 +17,11 @@ function shape(kind, value, unit) {
   if (value === null || value === undefined || value === '') return undefined;
   if (kind === 'numericValue') {
     out.numericValue = { value: value, unit: unit };
-    out.shortText = { text: value + (!unit ? '' : unit === '°' ? unit : ' ' + unit) };
-  } else if (kind === 'timestamp') out.timestamp = { value: value };
-  else {
+    out.shortText = { text: value + (!unit ? '' : unit === '°' ? unit : ' ' + (unit === 'knots' ? 'kt' : unit)) };
+  } else if (kind === 'timestamp') {
+    out.timestamp = { value: value };
+    out.shortText = { text: new Date(value * 1000).toISOString().substring(11, 16) + 'Z' };
+  } else {
     if (kind === 'shortText') out.shortText = { text: value };
     out.longText = { text: value };
   }
@@ -33,7 +35,7 @@ function instances(place) {
     STATION.forEach(function (d) { var v = shape(d[1], s[d[2]], d[3]); if (v) p[d[0]] = v; });
     if (f) {
       p.forecast_issued = shape('timestamp', f.issued);
-      HOURLY.forEach(function (d) { p[d[0]] = { series: { start: f.start, stepSec: 3600, numericValue: { values: f[d[1]], unit: 'kt' } } }; });
+      HOURLY.forEach(function (d) { p[d[0]] = { series: { start: f.start, stepSec: 3600, numericValue: { values: f[d[1]], unit: 'knots' } } }; });
     }
     return { instanceId: s.id, properties: p };
   });
@@ -59,7 +61,7 @@ function place(list) {
 // The wearer's limits, { wind, cross, gust } in knots ('' for one that isn't set).
 function limitInstances(limits) {
   var p = {};
-  LIMIT.forEach(function (d) { var v = shape('numericValue', limits[d[1]] === '' ? null : Number(limits[d[1]]), 'kt'); if (v) p[d[0]] = v; });
+  LIMIT.forEach(function (d) { var v = shape('numericValue', limits[d[1]] === '' ? null : Number(limits[d[1]]), 'knots'); if (v) p[d[0]] = v; });
   return [{ instanceId: 'mine', properties: p }];
 }
 function limits(list) {

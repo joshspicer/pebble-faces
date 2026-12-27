@@ -50,7 +50,8 @@
               "longText"
             ],
             "liftoff": [
-              "timestamp"
+              "timestamp",
+              "shortText"
             ],
             "precision": [
               "shortText",
@@ -65,7 +66,8 @@
               "longText"
             ],
             "checked": [
-              "timestamp"
+              "timestamp",
+              "shortText"
             ]
           }
         }

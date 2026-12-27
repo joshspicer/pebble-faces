@@ -71,8 +71,9 @@ function box(at, tall) {
   return 'bbox=' + [at.lat - tall, at.lon - wide, at.lat + tall, at.lon + wide].map(function (n) { return n.toFixed(2); }).join(',');
 }
 
-// Gathers a place: the airport called `id`, or the nearest to `at` that reports. want: { runways, forecast, near }. ask(name, url,
-// then, fresh) fetches JSON (net.js). done(place), which has no `here` if there's no report; undefined if nobody answered.
+// Gathers a place: the airport called `id`, or the nearest to `at` that reports. want: { runways, forecast, near (true, or the most) }.
+// ask(name, url, then, fresh) fetches JSON (net.js). done(place, its whole name: "Boise Arpt, ID, US"); a place has no `here` if there's
+// no report, and there's none if nobody answered.
 function gather(ask, id, at, want, now, done) {
   function reports(where) { return API + 'metar?' + where + '&format=json'; }
   function detailed(m) {
@@ -84,7 +85,7 @@ function gather(ask, id, at, want, now, done) {
         var out = station(s, ends(s));
         out.away = Math.round(away(m, s));
         return out;
-      }) });
+      }) }, m.name);
     }
     function get(name, url, then, fresh) { waiting++; ask(name, url, function (body) { then(body || []); settle(); }, fresh); }
     function airports() {
@@ -96,7 +97,7 @@ function gather(ask, id, at, want, now, done) {
     if (want.near) {
       get('near', reports(box(m, ROUND / 60)), function (list) {
         got.near = list.filter(function (s) { return s.icaoId !== m.icaoId && away(m, s) <= ROUND; })
-          .sort(function (a, b) { return away(m, a) - away(m, b); }).slice(0, MOST);
+          .sort(function (a, b) { return away(m, a) - away(m, b); }).slice(0, want.near === true ? MOST : want.near);
         airports();
       });
     } else if (want.runways) airports();

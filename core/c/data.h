@@ -8,7 +8,7 @@ typedef enum {
   SLOT_SUN,     // sunrises and sunsets, "unix\tR\n" or "unix\tS\n"
   SLOT_REPORT,  // the airport's report (Report below), tab-separated
   SLOT_DATA,    // whatever else a face's own phone side sends
-  SLOT_OPTIONS, // the settings the watch needs (app.h app_option)
+  SLOT_OPTIONS, // the settings the watch needs (app.h app_option), and the wearer's picks (spots.c)
   SLOT_COUNT
 } Slot;
 #define SLOT_LEN 256

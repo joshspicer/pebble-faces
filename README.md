@@ -5,7 +5,7 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `faces/<face>/`: a face. `src/c/face.c` draws it, `src/pkjs/index.js` says what it needs from the phone, `fonts.txt` the fonts it brings, `description.txt` and `screenshots/` its listing.
 - `core/c/`: the watch side. `app.c` runs a face (the minute tick, the phone, the wrist gesture), `data.c` keeps what the
   phone sent, `text.c` places the watch's own fonts, `glyphs.c` draws a face's, `paint.c` smooth shapes, `icons.c` status icons,
-  `spots.c` the essentials (the date, UTC, the next event) in the spots a face has for them.
+  `spots.c` the essentials (the date, UTC, the next event, the wearer's complications) in the spots a face has for them.
 - `core/js/`: the phone side. `phone.js` gathers what a face needs, from sources that need no account, and sends it.
 - Every face has the same settings for its essentials (`core/js/config.js` `essentials`), with defaults that need no
   setting up. One with more than one style has them first (`style`).
@@ -19,7 +19,7 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   `node tests/moments.test.js list` prints a month of it.
 - `plugins/<plugin>/`: data any face or app can read, not only these ([Pebble plugins](https://developer.repebble.com/guides/plugins/)).
   `src/plugin/index.js` answers for it; `tools/plugin.js` makes the one script and settings page a plugin is. `plugins/anki/` is also an
-  app on the watch, to review the cards it serves (`core/js/cards.js` is their shape). It isn't in the store yet.
+  app on the watch, to review the cards it serves (`core/js/cards.js` is their shape).
 - `plugins/anki/src/plugin/` has the cards from one of two places, and who asks can't tell which. With a deck imported to the phone,
   `package.js` reads the `.apkg` file (`zip.js`, `fzstd.js`, `sqlite.js`, `template.js`), `store.js` keeps it and `phone.js` studies it,
   each card next when Anki's own scheduler would have it (`schedule.js`, `fsrs.js`). With Anki on a computer, `anki.js` has Anki sync,

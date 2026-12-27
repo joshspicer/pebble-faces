@@ -85,7 +85,7 @@ test('through the plugin it\'s the same, and only in shapes its manifest declare
   global.Pebble = { registerSourceHandler: function (f) { handler = f; }, registerConfigHandler: function () {} };
   require('../plugins/airport/src/plugin/index');
   function turns() { return new Promise(function (go) { var n = 40; (function next() { if (n--) Promise.resolve().then(next); else go(); })(); }); }
-  function read() { var out = {}; handler({ category: 'aviation', item: 'airport' }, { data: function (d) { out.data = d; }, error: function (c, t) { out.error = t; } }); return out; }
+  function read(more) { var out = {}; handler(Object.assign({ category: 'aviation', item: 'airport' }, more), { data: function (d) { out.data = d; }, error: function (c, t) { out.error = t; } }); return out; }
   function due() { var t = timers; timers = []; t.forEach(function (f) { if (f) f(); }); }
   function minutes(r) { return Math.round((r.data.validUntilMs - Date.now()) / 60000); }
   var tests = [['a slow service: the plugin answers in time with what there is, for less long, and has the rest the next time', async function () {
@@ -110,6 +110,15 @@ test('through the plugin it\'s the same, and only in shapes its manifest declare
     await turns();
     global.fetch = was;
     assert.deepStrictEqual([source.place(r.data.instances).forecast.wind[0], minutes(r)], [8, 5]);
+  }], ['a reader after less gets it with fewer requests', async function () {
+    var was = global.fetch, asked = [];
+    global.fetch = function (url) { asked.push(/data\/(\w+)\?(\w+)/.exec(url).slice(1).join()); return was(url); };
+    async function kinds(more) { kept = {}; asked = []; var r = read(more); await turns(); return [asked.join(' '), r.data.instances.length]; }
+    assert.deepStrictEqual(await kinds({ properties: ['name'], limit: 1 }), ['metar,bbox', 1]);
+    assert.deepStrictEqual(await kinds({ properties: ['wind_speed', 'crosswind'], limit: 1 }), ['metar,bbox airport,ids', 1]);
+    assert.deepStrictEqual(await kinds({ properties: ['hourly_wind_speed'], limit: 1 }), ['metar,bbox taf,ids', 1]);
+    assert.strictEqual((await kinds())[0].split(' ').length, 4);
+    global.fetch = was;
   }], ['no answer in time, or no position, is an error', async function () {
     kept = {}; slow = /metar/;
     var r = read();

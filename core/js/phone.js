@@ -17,6 +17,7 @@ var calendar = require('./calendar');
 var configs = require('./config');
 var metar = require('./metar');
 var net = require('./net');
+var picks = require('./picks');
 var schedule = require('./schedule');
 var source = require('./source');
 
@@ -82,7 +83,7 @@ function share(sources, changed, first) {
 function run(face) {
   var config = configs.config(face.name, face.sections || []), last = null, asks = 0, holds = null; // the large thing the watch has, if that's known
   var sends = 0, newest = {}; // by key, the number of the last message with it
-  var shared = {}, live = {}, soon, ready = false;
+  var shared = {}, live = {}, soon, repick, ready = false;
 
   // `id` is of the large thing in it, if there's one. A message that fails goes again, without what a newer one has had since: that would
   // put the watch back to what was.
@@ -109,8 +110,16 @@ function run(face) {
 
   function wants(s) { return (typeof face.needs === 'function' ? face.needs(s) : face.needs) || {}; }
 
+  function options() { return config.options() + picks.tail(config.picked()); }
+  function follow() {
+    if (config.picked().some(Boolean)) picks.follow(function () {
+      clearTimeout(repick);
+      repick = setTimeout(function () { send({ OPTIONS: options() }); }, TOGETHER_MS);
+    });
+  }
+
   function message() {
-    var s = config.load(), needs = wants(s), now = Date.now() / 1000, msg = { OPTIONS: config.options() }, events = needs.events ? calendar.list(now) : null, large = null;
+    var s = config.load(), needs = wants(s), now = Date.now() / 1000, msg = { OPTIONS: options() }, events = needs.events ? calendar.list(now) : null, large = null;
     if (events) msg.EVENTS = schedule.encode(events);
     if (last) {
       for (var k in live) last[k] = live[k];
@@ -155,9 +164,9 @@ function run(face) {
       if (!s.airport && theirs && theirs.here) { got.airport = theirs; return; }
       if (!s.airport && !at) return;
       waiting++;
-      airports.gather(answer, s.airport, at, needs, Date.now() / 1000, function (place) {
+      airports.gather(answer, s.airport, at, needs, Date.now() / 1000, function (place, whole) {
         if (place || s.airport) got.airport = place || { here: null }; // which it is, at least
-        if (place && s.airport) config.note('airport', s.airport, place.here ? { text: place.here.name } : { text: 'No reports from here', warn: true });
+        if (place && s.airport) config.note('airport', s.airport, place.here ? { text: whole || place.here.name } : { text: 'No reports from here', warn: true });
         settle();
       });
     }
@@ -184,13 +193,15 @@ function run(face) {
 
   Pebble.addEventListener('ready', function () {
     calendar.subscribe(message);
+    follow();
     if (face.live) face.live(function (name, value) {
       live[name] = value;
       clearTimeout(soon);
       soon = setTimeout(function () { if (last) message(); }, TOGETHER_MS);
     });
     function begin() { ready = true; refresh(); }
-    var s = config.load(), sources = wants(s).report ? AIRPORTS : face.sources ? face.sources(s) : {};
+    // A face that follows the wearer finds the nearest airport itself, sooner than the plugin's next answer.
+    var s = config.load(), sources = face.sources ? face.sources(s) : wants(s).report && !face.place ? AIRPORTS : {};
     if (!Object.keys(sources).length || typeof Pebble.subscribeToSource !== 'function') { begin(); return; }
     share(sources, function (name, value) {
       shared[name] = { value: value, at: Date.now() / 1000 };
@@ -205,7 +216,8 @@ function run(face) {
   Pebble.addEventListener('showConfiguration', function () { Pebble.openURL(config.url()); });
   Pebble.addEventListener('webviewclosed', function (e) {
     if (!e || !e.response || !config.save(e.response)) return;
-    send({ OPTIONS: config.options() }); // at once; what it needs for them follows
+    follow();
+    send({ OPTIONS: options() }); // at once; what it needs for them follows
     refresh();
   });
 }

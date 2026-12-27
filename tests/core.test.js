@@ -128,7 +128,7 @@ test('the watch gets the style, the icons and the spots in the order it reads th
   assert.strictEqual(c.options(), '000300');
   // The enums the digits are read as (core/c).
   var fs = require('fs'), c_of = function (n) { return fs.readFileSync(__dirname + '/../core/c/' + n, 'utf8'); };
-  assert.ok(/SPOT_DATE, SPOT_UTC, SPOT_DATE_UTC, SPOT_EVENT, SPOT_NOTHING/.test(c_of('spots.h')));
+  assert.ok(/SPOT_DATE, SPOT_UTC, SPOT_DATE_UTC, SPOT_EVENT, SPOT_NOTHING, SPOT_PICKS }/.test(c_of('spots.h')));
   assert.ok(/ICONS_PROBLEMS, ICONS_ALL, ICONS_OFF/.test(c_of('app.h')) && /OPT_STYLE, OPT_ICONS, OPT_SPOT_1, OPT_SPOT_2, OPT_STILL, OPT_OWN/.test(c_of('app.h')));
 });
 
@@ -212,6 +212,80 @@ test('a message that fails goes again, but never over a newer one, and nothing o
     due();
     assert.deepStrictEqual(tries, [], 'the settings went with what followed them');
   } finally { global.setTimeout = wait; Pebble.sendAppMessage = send; }
+});
+
+test('the wearer\'s picks: in order, the next for one that can\'t be shown, and what was shown until they answer', function () {
+  var wait = global.setTimeout, timers = [], was = Pebble.subscribeToSource, subs = {}, ended = 0, FED = { name: 'Fed', sections: [configs.essentials([['Top', 'date'], ['Bottom', 'event']])] };
+  function pick(item, property, index) { return { properties: { category: { shortText: { text: 'x' } }, item: { shortText: { text: item } }, property: { shortText: { text: property } }, index: { numericValue: { value: index || 0 } } } }; }
+  function give(item, props) { subs[item].onData({ validUntilMs: 0, instances: props }); }
+  function text(t) { return { properties: { v: { shortText: { text: t } } } }; }
+  function options() { due(); return sent[sent.length - 1].OPTIONS.split('\t').filter(function (f, i) { return i !== 1; }); }
+  function due() { var t = timers; timers = []; t.forEach(function (f) { if (f) f(); }); }
+  function save(a, b) { on.webviewclosed({ response: encodeURIComponent(JSON.stringify({ spot1: a, spot2: b })) }); }
+  global.setTimeout = function (f, ms) { return ms > 1000 ? 0 : timers.push(f); };
+  Pebble.subscribeToSource = function (r) { subs[r.item] = r; return { unsubscribe: function () { ended++; } }; };
+  try {
+    start(FED);
+    assert.strictEqual(subs.complications, undefined, 'nobody picked that');
+    assert.deepStrictEqual(options(), ['00030']);
+    save('picks', 'picks');
+    assert.deepStrictEqual(options(), ['00550']);
+    subs.complications.onData({ instances: [pick('a', 'v'), pick('b', 'v', 1), pick('c', 'v'), pick('d', 'v')] });
+    give('b', [text('no'), text('Second')]);
+    assert.strictEqual(subs.b.limit, 2);
+    assert.deepStrictEqual(options(), ['00550'], 'the first may still come');
+    subs.a.onError({ code: 'PERMISSION_DENIED' });
+    give('c', [{ properties: { v: { timestamp: { value: 1700000000 } } } }]);
+    assert.deepStrictEqual(options(), ['00550', 'Second', '\u00011700000000']);
+    give('a', [text('First\tand\nforemost')]);
+    subs.a.onError({ code: 'TIMEOUT' });
+    assert.deepStrictEqual(options(), ['00550', 'First and foremost', 'Second']);
+    save('date', 'picks');
+    assert.deepStrictEqual(options(), ['00050', '', 'First and foremost']);
+    subs.complications.onData({ instances: [pick('e', 'v')] });
+    assert.deepStrictEqual([ended, options()], [4, ['00050', '', 'First and foremost']], 'until the new one answers');
+    give('e', []);
+    assert.deepStrictEqual(options(), ['00050'], 'nothing there');
+    subs.complications.onData({ instances: [pick('f', 'v')] });
+    subs.f.onData({ validUntilMs: Date.now() + 1000, instances: [text('Brief')] });
+    subs.complications.onData({ instances: [pick('f', 'v'), pick('g', 'v')] });
+    subs.f.onData({ validUntilMs: Date.now() + 1000, instances: [text('Brief')] });
+    give('g', [text('Lasting')]);
+    assert.deepStrictEqual(options(), ['00050', '', 'Brief']);
+    var clock = Date.now, later = 2 * 3600e3;
+    Date.now = function () { return clock() + later; };
+    try {
+      on.appmessage({ payload: { REFRESH: 0 } });
+      assert.deepStrictEqual(options(), ['00050', '', 'Lasting'], 'what has no end stands, what has one goes');
+      subs.g.onError({ code: 'TIMEOUT' });
+      later *= 2;
+      on.appmessage({ payload: { REFRESH: 0 } });
+      assert.deepStrictEqual(options(), ['00050'], 'but not for ever without an answer');
+    } finally { Date.now = clock; }
+    save('date', 'event');
+    assert.deepStrictEqual(options(), ['00030']);
+  } finally { global.setTimeout = wait; Pebble.subscribeToSource = was; if (!was) delete Pebble.subscribeToSource; }
+});
+
+test('a pick as a line of text, whichever shapes it has', function () {
+  var words = require('../core/js/picks').words;
+  assert.deepStrictEqual([undefined, {}, { shortText: { text: '72°F' }, numericValue: { value: 72, unit: '°F' } }, { shortText: { text: 'Cloudy' }, longText: { text: 'Partly cloudy' } },
+    { shortText: { text: 'Rain' }, longText: { text: 'Rain on and off through the afternoon' } }, { numericValue: { value: 64.04, unit: '%' } }, { numericValue: { value: 0, unit: 'kg' } },
+    { boolean: { value: false } }, { timestamp: { value: 1700000000.5 }, shortText: { text: '14:00' } }, { icon: {} }].map(words),
+  ['', '', '72°F', 'Cloudy', 'Rain', '64%', '0 kg', 'Off', '\u00011700000000', '']);
+  var emoji = words({ longText: { text: new Array(40).join('\ud83d\ude80') } });
+  assert.strictEqual(emoji, new Array(16).join('\ud83d\ude80'));
+});
+
+test('a face that follows the wearer finds the airport itself, whatever the plugin says', function () {
+  var was = Pebble.subscribeToSource, subs = [];
+  Pebble.subscribeToSource = function (r) { subs.push(r.category); return { unsubscribe: function () {} }; };
+  try {
+    start(Object.assign({ place: function (at, live, get, done) { done(null); } }, FACE));
+    assert.deepStrictEqual([subs.indexOf('aviation'), sent.length], [-1, 1]);
+    start(FACE);
+    assert.ok(subs.indexOf('aviation') >= 0);
+  } finally { if (was) Pebble.subscribeToSource = was; else delete Pebble.subscribeToSource; }
 });
 
 test('the airport plugin never answers: the face goes on without it', function () {

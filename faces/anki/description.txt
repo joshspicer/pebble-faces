@@ -11,7 +11,7 @@ Flick your wrist twice to see a card, and twice more for its answer. In One card
 
 With Anki on a computer, if it hasn't answered since its day began, the face says which day the number is from.
 
-Two lines for the date, the time in UTC, your next calendar event, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
+Two lines for the date, the time in UTC, your next calendar event, a complication you picked in the Pebble app, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
 
 It needs the plugin Card Review: https://apps.repebble.com/4d52739dfec34b62b9afa6c6
 

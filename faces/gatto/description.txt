@@ -8,6 +8,6 @@ A cat that lives your day with you, and one line of Italian that says where it i
 - Flick your wrist three times, quickly, and the line and the date are in English for a few seconds.
 - Raise your wrist and it moves for about a second. You can turn that off.
 
-Your next event is under the time and the date is at the bottom, or the time in UTC, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
+Your next event is under the time and the date is at the bottom, or the time in UTC, a complication you picked in the Pebble app, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
 
 Your event titles are read on your phone and stay there and on your watch. The weather is from Open-Meteo, for where you are.

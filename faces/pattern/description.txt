@@ -7,6 +7,6 @@ You take off on the hour: upwind, crosswind, downwind, base, final, and you're l
 - After sunset the runway lights come on, and so do yours.
 - On a calm, clear day there may be someone else in the pattern.
 
-Under the leg and at the bottom: the date, the time in UTC, your next calendar event, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
+Under the leg and at the bottom: the date, the time in UTC, your next calendar event, a complication you picked in the Pebble app, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
 
 The pattern is just for fun, not for flying. Reports come from aviationweather.gov; sunrise and sunset from Open-Meteo.

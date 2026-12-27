@@ -6,7 +6,7 @@ Your airport's wind against your own solo limits. Built for Pebble Round 2.
 - Enter your limits in the settings. There are none until you do.
 - The age of the airport's report is always at the bottom, and when it's old the numbers go away.
 - The airport is the nearest one that reports, or the one you pick.
-- At the top and the bottom: the date, the time in UTC, your next calendar event, or nothing, as you like.
+- At the top and the bottom: the date, the time in UTC, your next calendar event, a complication you picked in the Pebble app, or nothing, as you like.
 
 It shows numbers. It never says go: that's for you and your instructor.
 
