@@ -130,18 +130,18 @@ function follow(minutes, at, live) {
 test('a new chart only for real movement, and what was true stands without a signal', function () {
   kept = {}; up = true;
   var first = follow(0, AT);
-  assert.ok(first.chart.whole && first.chart.bytes.length > 10 && fetched);
-  assert.strictEqual(follow(15, AT).chart.id, first.chart.id);
+  assert.ok(first.large.whole && first.large.bytes.length > 10 && fetched);
+  assert.strictEqual(follow(15, AT).large.id, first.large.id);
   assert.strictEqual(fetched, 0);
-  assert.strictEqual(follow(30, { lat: 40.04, lon: -100 }).chart.id, first.chart.id, 'a few miles');
+  assert.strictEqual(follow(30, { lat: 40.04, lon: -100 }).large.id, first.large.id, 'a few miles');
   var lost = follow(35, AT, false);
   assert.strictEqual(lost.data.split('\t')[0], String(DAY + 12 * 3600 + 30 * 60), 'the time it was true');
   up = false;
   assert.strictEqual(follow(40, { lat: 41, lon: -100 }).data, lost.data, 'no network, and off the chart');
   up = true;
   var next = follow(45, { lat: 41.2, lon: -100 });
-  assert.notStrictEqual(next.chart.id, first.chart.id);
-  assert.ok(next.chart.radius > 15 && next.data.split('\t')[2] === '800800');
+  assert.notStrictEqual(next.large.id, first.large.id);
+  assert.ok(next.large.radius > 15 && next.data.split('\t')[2] === '800800');
 });
 test('nothing at all, with no position ever', function () { kept = {}; assert.strictEqual(follow(0, null, false), null); });
 test('what the watch is sent fits, after the longest day', function () {

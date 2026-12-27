@@ -30,7 +30,7 @@ function store(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
 function follow(at, live, get, done) {
   var now = Date.now() / 1000, chart = parse(localStorage.getItem(CHART)), last = parse(localStorage.getItem(LAST));
   // No position now: what was true when there was one stands, with its own time on it.
-  if (!at || !live) { done(chart && last ? { data: last, chart: chart } : null); return; }
+  if (!at || !live) { done(chart && last ? { data: last, large: chart } : null); return; }
   var midnight = new Date(now * 1000).setHours(0, 0, 0, 0) / 1000;
   var places = travel.add(parse(localStorage.getItem(PLACES)) || [], at, now, midnight), been = travel.now(places, now);
   store(PLACES, places);
@@ -41,7 +41,7 @@ function follow(at, live, get, done) {
   function tell(on) {
     var text = data(at, now, on, been, places);
     store(LAST, text);
-    done({ data: text, chart: on });
+    done({ data: text, large: on });
   }
   if (chart && chart.whole && radius === chart.radius && off <= ROOM) { tell(chart); return; }
   charts.build(get, Math.round(now), at, radius, function (bytes, whole) {
@@ -50,7 +50,7 @@ function follow(at, live, get, done) {
       store(CHART, next);
       tell(next);
     } else if (chart && off <= ROOM) tell(chart);
-    else done(chart && last ? { data: last, chart: chart } : null);
+    else done(chart && last ? { data: last, large: chart } : null);
   });
 }
 

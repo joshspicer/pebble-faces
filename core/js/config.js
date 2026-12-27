@@ -1,5 +1,5 @@
 // A face's settings: `sections` as the settings page draws them (settings_page.js), kept in localStorage on the phone.
-// Each setting is a choice or a text, made with the functions below; a text is cleaned by its `clean`, and empty if it
+// Each setting is a choice, a text or many of a list, made with the functions below; a text is cleaned by its `clean`, and empty if it
 // isn't valid. One with `when: [id, [options]]` shows only while that choice is at one of those.
 var page = require('./settings_page');
 
@@ -14,6 +14,10 @@ function choice(id, name, options, extra) {
 function text(id, name, sub, clean, extra) {
   return add({ id: id, kind: 'text', name: name, sub: sub, def: '', clean: clean }, extra);
 }
+// Any of a list of names; none is all of them. A name that's not on the list for now stays picked.
+function many(id, name, names) {
+  return { id: id, kind: 'many', name: name, def: [], options: names.map(function (n) { return { id: n, name: n }; }) };
+}
 // A whole number of knots the wearer enters; there's no default, as only they know it.
 function knots(id, name, sub) {
   return text(id, name, sub, function (v) { return /^\s*[1-9]\d?\s*$/.test(v) ? String(Number(v)) : ''; },
@@ -25,12 +29,13 @@ function knots(id, name, sub) {
 // A face's styles, first of all its settings: [id, name, sub, { picture }] each, then what only one of them needs.
 function style(options, own) { return { title: 'Style', settings: [choice('style', '', options, { watch: true })].concat(own || []) }; }
 
-// The essentials (core/c/spots.h): one or two spots, [name, default, extra] each, with those of the options it has room
-// for (all of them, unless extra.only lists some), the status icons, and whether it moves, if it can: true, or an extra.
-var SPOTS = [['date', 'SAT 26'], ['utc', '18:10Z'], ['date_utc', 'SAT 26 \u00b7 18:10Z'], ['event', 'Next event'], ['none', 'Nothing']];
-function essentials(spots, moves) {
+// The essentials (core/c/spots.h): one or two spots, [name, default, extra] each (extra.id for one that isn't in the watch's order), with those of the options it has room
+// for (all of them, unless extra.only lists some), the status icons, and whether it moves, if it can: true, or an extra. `day` is how
+// the face writes one, if it isn't in English.
+function essentials(spots, moves, day) {
+  var date = day || 'SAT 26', all = [['date', date], ['utc', '18:10Z'], ['date_utc', date + ' \u00b7 18:10Z'], ['event', 'Next event'], ['none', 'Nothing']];
   return { title: 'On the face', settings: spots.map(function (s, i) {
-    return choice('spot' + (i + 1), s[0], SPOTS, add({ watch: true, def: s[1], sub: i ? '' : '18:10Z is the time in UTC' }, s[2]));
+    return choice('spot' + (i + 1), s[0], all, add({ watch: true, def: s[1], sub: i ? '' : '18:10Z is the time in UTC' }, s[2]));
   }).concat([choice('icons', 'Status icons', [
     ['problems', 'Problems only', undefined, { means: 'Watch battery low, phone disconnected' }],
     ['all', 'All', undefined, { means: 'Watch battery low, phone disconnected, Quiet Time, alarm, charging' }],
@@ -54,7 +59,8 @@ function config(name, sections) {
     var out = {};
     all.forEach(function (s) {
       var x = v && v[s.id];
-      if (s.kind === 'text') out[s.id] = s.clean(typeof x === 'string' ? x : s.def);
+      if (s.kind === 'many') out[s.id] = Array.isArray(x) ? x.filter(function (n) { return typeof n === 'string'; }) : s.def;
+      else if (s.kind === 'text') out[s.id] = s.clean(typeof x === 'string' ? x : s.def);
       else out[s.id] = s.options.some(function (o) { return o.id === x; }) ? x : s.def;
     });
     return out;
@@ -94,4 +100,4 @@ function config(name, sections) {
   return { load: load, save: save, note: note, options: options, shown: shown, url: url };
 }
 
-module.exports = { config: config, style: style, essentials: essentials, choice: choice, text: text, knots: knots, limits: limits, parse: parse };
+module.exports = { config: config, style: style, essentials: essentials, choice: choice, many: many, text: text, knots: knots, limits: limits, parse: parse };

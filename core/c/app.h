@@ -35,3 +35,4 @@ bool app_italian(void);
 // By default only the ones that mean something's wrong show. True if there were any.
 typedef enum { ICONS_PROBLEMS, ICONS_ALL, ICONS_OFF } StatusIcons;
 bool app_icons(GContext *ctx, GPoint top, int room);
+int app_icons_width(int room); // how wide that row is, 0 for none

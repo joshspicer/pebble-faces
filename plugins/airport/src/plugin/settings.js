@@ -1,6 +1,6 @@
 // The plugin's settings: which airport, and the wearer's own limits, entered once for every face that shows them.
-var configs = require('../../../core/js/config');
-var metar = require('../../../core/js/metar');
+var configs = require('../../../../core/js/config');
+var metar = require('../../../../core/js/metar');
 
 module.exports = configs.config('Airport weather', [
   { title: 'Airport', settings: [

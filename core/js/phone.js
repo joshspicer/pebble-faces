@@ -7,9 +7,10 @@
 //   name, sections (config.js)
 //   needs: { events, sun, weather, report, and of its airport: runways, forecast, near }, or a function of the settings
 //   data(got, settings, events) → DATA; got.airport is a place (airport.js), got.limits the plugin's (plugins/airport), if they use it
+//   large(got, settings, events) → { id, bytes }, sent when the watch hasn't got it (core/c/large.h)
+//   live(changed): what comes by itself, like a plugin's source: changed(name, value) adds it to got
 //   fetch(ask, settings): more answers
-//   place(at, live, get, done): what it makes of the position, done({ data, chart }); chart is { id, bytes } (core/c/chart.h), sent
-//     when the watch hasn't got it
+//   place(at, live, get, done): what it makes of the position, done({ data, large })
 var airports = require('./airport');
 var calendar = require('./calendar');
 var configs = require('./config');
@@ -22,6 +23,7 @@ var SHARED_FOR = 45 * 60;       // seconds the plugin's answer stands: it gives 
 var SHARED_BY = 8000;          // ms to wait for its first
 var AGE = 30 * 60, AGE_MOVING = 60; // seconds old a position may be, and for a face that follows it
 var TRIES = 3, AGAIN_MS = 4000;
+var TOGETHER_MS = 200;          // what comes by itself within this goes in one message
 
 function get(url, done, binary) {
   var x = new XMLHttpRequest();
@@ -77,8 +79,8 @@ function share(changed, first) {
 }
 
 function run(face) {
-  var config = configs.config(face.name, face.sections || []), last = null, asks = 0, holds = null; // the chart the watch has
-  var shared = {}, ready = false;
+  var config = configs.config(face.name, face.sections || []), last = null, asks = 0, holds = null; // the large thing the watch has
+  var shared = {}, live = {}, soon, ready = false;
 
   function send(msg, tries, sent) {
     Pebble.sendAppMessage(msg, function () {
@@ -92,18 +94,19 @@ function run(face) {
   function wants(s) { return (typeof face.needs === 'function' ? face.needs(s) : face.needs) || {}; }
 
   function message() {
-    var s = config.load(), needs = wants(s), now = Date.now() / 1000, msg = { OPTIONS: config.options() }, events = needs.events ? calendar.list(now) : null, chart = null;
+    var s = config.load(), needs = wants(s), now = Date.now() / 1000, msg = { OPTIONS: config.options() }, events = needs.events ? calendar.list(now) : null, large = null;
     if (events) msg.EVENTS = schedule.encode(events);
     if (last) {
+      for (var k in live) last[k] = live[k];
       if (needs.sun && last.weather) msg.SUN = sun(last.weather);
       // Nearest to where? Unknown, or no answer: the watch's own report stands until it's old.
       if (needs.report && last.airport !== undefined) msg.REPORT = report(last.airport.here, s.airport);
       var data = face.data ? face.data(last, s, events || []) : last.place && last.place.data;
-      chart = last.place && last.place.chart;
-      if (chart && chart.id !== holds) msg.CHART = chart.bytes;
+      large = face.large ? face.large(last, s, events || []) : last.place && last.place.large;
+      if (large && large.id !== holds) msg.LARGE = large.bytes;
       if (data !== undefined) msg.DATA = data;
     }
-    send(msg, TRIES, function () { if (msg.CHART) holds = chart.id; });
+    send(msg, TRIES, function () { if (msg.LARGE) holds = large.id; });
   }
 
   // Every answer it needs, then the message from them all; only the newest refresh's counts.
@@ -157,6 +160,11 @@ function run(face) {
 
   Pebble.addEventListener('ready', function () {
     calendar.subscribe(message);
+    if (face.live) face.live(function (name, value) {
+      live[name] = value;
+      clearTimeout(soon);
+      soon = setTimeout(function () { if (last) message(); }, TOGETHER_MS);
+    });
     function begin() { ready = true; refresh(); }
     if (!wants(config.load()).report || typeof Pebble.subscribeToSource !== 'function') { begin(); return; }
     share(function (item, value) {

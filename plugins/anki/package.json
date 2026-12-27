@@ -1,0 +1,205 @@
+{
+  "name": "pebble-plugin-anki",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Cards for Anki",
+    "uuid": "8c6b61c0-a5e3-4c59-b888-1704f0060279",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "configPage": "config.html",
+    "messageKeys": [
+      "REFRESH",
+      "EVENTS",
+      "SUN",
+      "REPORT",
+      "DATA",
+      "OPTIONS",
+      "LARGE",
+      "CARD",
+      "REVIEWS",
+      "GRADE"
+    ],
+    "resources": {
+      "media": []
+    },
+    "usesPermissions": [
+      {
+        "name": "LocalNetwork",
+        "required": true,
+        "reason": "To get your cards from Anki on your computer, and send it your grades"
+      },
+      {
+        "name": "ReadCards",
+        "plugin": "8c6b61c0-a5e3-4c59-b888-1704f0060279",
+        "required": true,
+        "reason": "To show your cards"
+      },
+      {
+        "name": "GradeCards",
+        "plugin": "8c6b61c0-a5e3-4c59-b888-1704f0060279",
+        "required": true,
+        "reason": "To grade them as you answer"
+      },
+      {
+        "name": "InvokeAction",
+        "plugin": "8c6b61c0-a5e3-4c59-b888-1704f0060279",
+        "required": true,
+        "reason": "To send your grades to Anki"
+      }
+    ],
+    "plugin": {
+      "description": "Flashcards due in Anki, how many are due in each deck, and how studying is going; and a way to grade a card.",
+      "script": "plugin.js",
+      "definesPermissions": [
+        {
+          "name": "ReadCards",
+          "label": "Read your flashcards",
+          "kind": "read"
+        },
+        {
+          "name": "GradeCards",
+          "label": "Grade your flashcards",
+          "kind": "write"
+        }
+      ],
+      "sources": [
+        {
+          "category": "flashcards",
+          "items": [
+            "deck"
+          ],
+          "supportsMultiple": true,
+          "suggestedRefreshIntervalSec": 900,
+          "callerPermissions": [
+            "ReadCards"
+          ],
+          "properties": {
+            "name": [
+              "longText"
+            ],
+            "due": [
+              "numericValue",
+              "shortText"
+            ],
+            "as_of": [
+              "timestamp"
+            ]
+          }
+        },
+        {
+          "category": "flashcards",
+          "items": [
+            "card"
+          ],
+          "supportsMultiple": true,
+          "suggestedRefreshIntervalSec": 900,
+          "callerPermissions": [
+            "ReadCards"
+          ],
+          "properties": {
+            "front": [
+              "longText"
+            ],
+            "back": [
+              "longText"
+            ],
+            "deck": [
+              "longText"
+            ],
+            "reviews": [
+              "numericValue",
+              "shortText"
+            ]
+          }
+        },
+        {
+          "category": "flashcards",
+          "items": [
+            "progress"
+          ],
+          "suggestedRefreshIntervalSec": 900,
+          "callerPermissions": [
+            "ReadCards"
+          ],
+          "properties": {
+            "due": [
+              "numericValue",
+              "shortText"
+            ],
+            "reviewed_today": [
+              "numericValue",
+              "shortText"
+            ],
+            "known": [
+              "numericValue",
+              "shortText"
+            ],
+            "total": [
+              "numericValue",
+              "shortText"
+            ],
+            "as_of": [
+              "timestamp"
+            ],
+            "daily_reviews": [
+              "series.numericValue"
+            ]
+          }
+        }
+      ],
+      "actions": [
+        {
+          "name": "grade",
+          "description": "Grade a flashcard as Anki does, once its answer has been seen.",
+          "callerPermissions": [
+            "GradeCards"
+          ],
+          "targets": [
+            "flashcards/card",
+            "flashcards/deck",
+            "flashcards/progress"
+          ],
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "card": {
+                "type": "string",
+                "description": "The card's instanceId"
+              },
+              "reviews": {
+                "type": "number",
+                "description": "Its reviews, as read with it: a card reviewed since is left alone"
+              },
+              "rating": {
+                "type": "string",
+                "enum": [
+                  "again",
+                  "hard",
+                  "good",
+                  "easy"
+                ]
+              }
+            },
+            "required": [
+              "card",
+              "reviews",
+              "rating"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

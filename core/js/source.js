@@ -17,7 +17,7 @@ function shape(kind, value, unit) {
   if (value === null || value === undefined || value === '') return undefined;
   if (kind === 'numericValue') {
     out.numericValue = { value: value, unit: unit };
-    out.shortText = { text: value + (unit === '°' ? unit : ' ' + unit) };
+    out.shortText = { text: value + (!unit ? '' : unit === '°' ? unit : ' ' + unit) };
   } else if (kind === 'timestamp') out.timestamp = { value: value };
   else {
     if (kind === 'shortText') out.shortText = { text: value };
@@ -68,4 +68,4 @@ function limits(list) {
   return out;
 }
 
-module.exports = { CATEGORY: CATEGORY, AIRPORT: AIRPORT, LIMITS: LIMITS, instances: instances, place: place, limitInstances: limitInstances, limits: limits };
+module.exports = { shape: shape, CATEGORY: CATEGORY, AIRPORT: AIRPORT, LIMITS: LIMITS, instances: instances, place: place, limitInstances: limitInstances, limits: limits };

@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KEYS = ['REFRESH', 'EVENTS', 'SUN', 'REPORT', 'DATA', 'OPTIONS', 'CHART']
+KEYS = ['REFRESH', 'EVENTS', 'SUN', 'REPORT', 'DATA', 'OPTIONS', 'LARGE']
 folder, name, needs = ROOT / 'faces' / sys.argv[1], sys.argv[2], sys.argv[3:]
 (folder / 'src/c').mkdir(parents=True, exist_ok=True)
 links = [('wscript', '../../wscript'), ('src/c/core', '../../../../core/c')]

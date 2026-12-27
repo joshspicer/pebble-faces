@@ -105,3 +105,20 @@ Font text_fit(char *s, size_t size, Font f, int room) {
   text_cut(s, size, f, room);
   return f;
 }
+
+void text_box(GContext *ctx, const char *s, Font f, GRect box, GColor color) {
+  static const Font kSizes[] = { F_GOTHIC_28B, F_GOTHIC_24B, F_GOTHIC_18B, F_GOTHIC_14B };
+  GSize size = GSizeZero;
+  GRect big = GRect(0, 0, box.size.w, 1000);
+  unsigned i = 0;
+  while (i < ARRAY_LENGTH(kSizes) - 1 && kSizes[i] != f) i++;
+  for (;; i++) {
+    size = graphics_text_layout_get_content_size(s, font(kSizes[i]), big, GTextOverflowModeWordWrap, GTextAlignmentCenter);
+    if (size.h <= box.size.h || i == ARRAY_LENGTH(kSizes) - 1) break;
+  }
+  int above = kFonts[kSizes[i]].top - 4; // the font's own space over its letters
+  int h = size.h < box.size.h ? size.h : box.size.h;
+  graphics_context_set_text_color(ctx, color);
+  graphics_draw_text(ctx, s, font(kSizes[i]), GRect(box.origin.x, box.origin.y + (box.size.h - h - above) / 2, box.size.w, h + 6),
+                     GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+}

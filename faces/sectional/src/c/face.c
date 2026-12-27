@@ -1,5 +1,6 @@
 #include "core/app.h"
 #include "core/chart.h"
+#include "core/large.h"
 #include "core/data.h"
 #include "core/glyphs.h"
 #include "core/paint.h"
@@ -75,7 +76,7 @@ static void wearer(GContext *ctx, int heading, bool lost, int ripple) {
 static void land(GContext *ctx, const State *st) {
   const char *data = data_text(SLOT_DATA);
   char where[8], from[8], trail[160];
-  bool here = data_field(data, WHERE, where, sizeof(where)) && chart_id() && (uint32_t)number(CHART, 10) == chart_id();
+  bool here = data_field(data, WHERE, where, sizeof(where)) && large_id() && (uint32_t)number(CHART, 10) == large_id();
   if (!here) {
     chart_draw(ctx, PT(130 - CHART_SIDE / 2, 163 - CHART_SIDE / 2)); // plain, if there's none
     return;
@@ -132,7 +133,7 @@ static void line(const State *st, char *s, size_t size) {
   Report r = data_report(st->now);
   time_t at = number(AT, 10);
   s[0] = '\0';
-  if (chart_id() && at > 0 && old(st->now)) {
+  if (large_id() && at > 0 && old(st->now)) {
     char clock[8];
     text_clock(at, clock, sizeof(clock));
     snprintf(s, size, "CHART FROM %s", clock);

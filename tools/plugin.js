@@ -1,5 +1,5 @@
 // node tools/plugin.js <plugin's folder> — a plugin's script and settings page are each one file in its .pbw, so this writes them from
-// its src: plugin.js, with every module src/index.js requires, and config.html, which draws the settings the plugin sends it.
+// its src/plugin: plugin.js, with every module src/plugin/index.js requires, and config.html, which draws the settings the plugin sends it.
 var fs = require('fs'), path = require('path');
 var shell = require('../core/js/settings_shell'), page = require('../core/js/settings_page');
 
@@ -14,7 +14,7 @@ function add(file) {
   }) + '\n}';
   return n;
 }
-var entry = add(path.join(folder, 'src/index.js'));
+var entry = add(path.join(folder, 'src/plugin/index.js'));
 fs.writeFileSync(path.join(folder, 'plugin.js'), '(function (modules) {\n  var made = [];\n  function require(n) {\n' +
   '    if (!made[n]) { made[n] = { exports: {} }; modules[n](require, made[n]); }\n    return made[n].exports;\n  }\n  require(' + entry + ');\n})([' +
   modules.join(', ') + ']);\n');

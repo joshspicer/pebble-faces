@@ -1,8 +1,8 @@
 #include "app.h"
-#include "chart.h"
 #include "data.h"
 #include "glyphs.h"
 #include "icons.h"
+#include "large.h"
 #include <string.h>
 
 // A watchface gets no buttons and no touch (pebble.h; PebbleOS applib/touch_service.c), so a wrist gesture is the
@@ -33,11 +33,11 @@ static void update(Layer *layer, GContext *ctx) {
 
 static void redraw(void) { layer_mark_dirty(s_canvas); }
 
-// Asks the phone for fresh data (core/js/phone.js), saying which chart it has.
+// Asks the phone for fresh data (core/js/phone.js), saying what it has of what's large.
 static void ask(void) {
   DictionaryIterator *out;
   if (app_message_outbox_begin(&out) != APP_MSG_OK) return;
-  dict_write_uint32(out, MESSAGE_KEY_REFRESH, chart_id());
+  dict_write_uint32(out, MESSAGE_KEY_REFRESH, large_id());
   if (app_message_outbox_send() == APP_MSG_OK) s_asked = time(NULL);
 }
 
@@ -96,7 +96,7 @@ static void light(bool on) {
 static void inbox(DictionaryIterator *iter, void *ctx) {
   int style = app_option(OPT_STYLE);
   bool any = data_receive(iter);
-  if (!chart_receive(iter) && !any) return;
+  if (!large_receive(iter) && !any) return;
   if (app_option(OPT_STYLE) != style) { // another style's fonts take the place of this one's
     glyphs_unload();
     if (s_face->init) s_face->init();
@@ -118,18 +118,31 @@ int app_option(int i) {
 
 bool app_italian(void) { return s_face->italian; }
 
-bool app_icons(GContext *ctx, GPoint top, int room) {
-  int counts[ICON_COUNT] = { 0 };
-  if (app_option(OPT_ICONS) == ICONS_OFF) return false;
+#define ICONS_GAP 7 // between two, as icons.c has them
+
+static void icon_counts(int counts[ICON_COUNT]) {
+  if (app_option(OPT_ICONS) == ICONS_OFF) return;
   icons_watch(time(NULL), counts);
   if (app_option(OPT_ICONS) == ICONS_PROBLEMS) counts[ICON_QUIET] = counts[ICON_ALARM] = counts[ICON_CHARGING] = 0;
+}
+
+int app_icons_width(int room) {
+  int counts[ICON_COUNT] = { 0 }, w = -ICONS_GAP;
+  icon_counts(counts);
+  for (int i = 0; i < ICON_COUNT; i++) if (counts[i] && w + ICONS_GAP + ICONS_H <= room) w += ICONS_GAP + ICONS_H;
+  return w > 0 ? w : 0;
+}
+
+bool app_icons(GContext *ctx, GPoint top, int room) {
+  int counts[ICON_COUNT] = { 0 };
+  icon_counts(counts);
   return icons_draw(ctx, top, room, GColorWhite, counts).size.w > 0;
 }
 
 void app_run(const Face *face) {
   s_face = face;
   data_load();
-  chart_load();
+  large_load();
   if (face->init) face->init();
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
@@ -140,7 +153,7 @@ void app_run(const Face *face) {
   layer_add_child(root, s_canvas);
 
   app_message_register_inbox_received(inbox);
-  app_message_open(SLOT_COUNT * (SLOT_LEN + 8) + CHART_LEN + 8, 64);
+  app_message_open(SLOT_COUNT * (SLOT_LEN + 8) + LARGE_LEN + 8, 64);
   tick_timer_service_subscribe(MINUTE_UNIT, tick);
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
   battery_state_service_subscribe(battery);

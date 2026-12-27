@@ -1,5 +1,5 @@
 // The settings page the Pebble app opens for a face, drawn from its settings (config.js): a text is a field, a choice whose
-// options have notes or pictures is a list to tick, any other a menu, with what its pick `means` under it. Save returns
+// options have notes or pictures, and many of a list, is a list to tick, any other a menu, with what its pick `means` under it. Save returns
 // every value (settings_shell.js). A text can carry a note from the phone about the value it last used ({ value, text,
 // warn }), shown under it until the value changes.
 var shell = require('./settings_shell');
@@ -25,10 +25,15 @@ function pageScript(SECTIONS, S) {
       rows.innerHTML = '';
       s.options.forEach(function (o) {
         var row = el('button', 'row');
-        row.appendChild(el('div', 'check', v[s.id] === o.id ? '\u2713' : ''));
+        var on = s.kind === 'many' ? v[s.id].indexOf(o.id) >= 0 : v[s.id] === o.id;
+        row.appendChild(el('div', 'check', on ? '\u2713' : ''));
         if (o.picture) { var img = el('img'); img.src = o.picture; row.appendChild(img); }
         label(row, o.name, o.sub);
-        row.onclick = function () { v[s.id] = o.id; draw(); shown(); };
+        row.onclick = function () {
+          v[s.id] = s.kind !== 'many' ? o.id : on ? v[s.id].filter(function (x) { return x !== o.id; }) : v[s.id].concat(o.id);
+          draw();
+          shown();
+        };
         rows.appendChild(row);
       });
     }
@@ -55,19 +60,19 @@ function pageScript(SECTIONS, S) {
   function field(group, s) {
     var row = el('label', 'row'), box = el('input');
     label(row, s.name, s.sub);
-    box.type = 'text';
+    box.type = s.secret ? 'password' : 'text';
     box.value = v[s.id];
     box.placeholder = s.placeholder || '';
     box.autocapitalize = s.number ? 'off' : 'characters';
     if (s.number) box.inputMode = 'numeric';
-    if (s.words) { box.autocapitalize = 'words'; box.className = 'words'; }
+    if (s.words || s.plain) { box.autocapitalize = s.plain ? 'off' : 'words'; box.className = 'words'; }
     box.autocomplete = 'off';
     box.spellcheck = false;
     var note = s.note && el('div', s.note.warn ? 'warn' : 'note', s.note.text);
     if (note) row.firstChild.appendChild(note);
     box.oninput = function () {
       v[s.id] = box.value;
-      if (note) note.style.display = box.value.trim().toUpperCase() === s.note.value ? '' : 'none';
+      if (note) note.style.display = box.value.trim().toUpperCase() === s.note.value.toUpperCase() ? '' : 'none';
     };
     row.appendChild(box);
     group.appendChild(row);
@@ -94,7 +99,7 @@ function pageScript(SECTIONS, S) {
       v[s.id] = S[s.id];
       var before = group.children.length;
       if (s.kind === 'text') field(group, s);
-      else if (s.options.some(function (o) { return o.sub || o.picture; })) list(group, s);
+      else if (s.kind === 'many' || s.options.some(function (o) { return o.sub || o.picture; })) list(group, s);
       else menu(group, s);
       if (s.when) needy.push({ s: s, els: [].slice.call(group.children, before) });
     });

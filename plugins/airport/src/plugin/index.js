@@ -1,9 +1,9 @@
 // The Airport weather plugin: an airport's report, its forecast by hour and the reports near it, and the wearer's own limits, for any
 // face or app (core/js/source.js has the names; developer.repebble.com/guides/plugins). It keeps nothing between requests but what's
 // in localStorage, and has fetch but not XMLHttpRequest.
-var airports = require('../../../core/js/airport');
-var net = require('../../../core/js/net');
-var source = require('../../../core/js/source');
+var airports = require('../../../../core/js/airport');
+var net = require('../../../../core/js/net');
+var source = require('../../../../core/js/source');
 var settings = require('./settings');
 
 var POSITION_AGE = 10 * 60, GOOD_FOR = 15 * 60; // seconds

@@ -1,0 +1,11 @@
+#pragma once
+#include "core/cards.h"
+
+// The grades given, each kept until the phone has it, through a restart too; and until then or longer, which cards are done.
+void grades_load(void);
+void grades_add(const Card *card, const char *rating);
+bool grades_has(const Card *card);
+int grades_waiting(void); // how many the phone's cards don't show yet
+void grades_send(void);
+// Forgets those the phone's new cards show it has taken in.
+void grades_settle(void);

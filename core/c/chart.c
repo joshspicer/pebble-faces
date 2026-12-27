@@ -1,9 +1,6 @@
 #include "chart.h"
+#include "large.h"
 
-#define PART PERSIST_DATA_MAX_LENGTH
-#define PARTS (CHART_LEN / PART)
-#define KEY(i) (0x63680000 + (i)) // clear of the message keys, which data.c keeps the slots under
-#define HEAD 4
 #define AIRPORT_R (5 * PX)
 #define DASH (6 * PX)
 #define PLAIN_LINE 65             // px between a plain sheet's lines
@@ -11,42 +8,14 @@
 typedef enum { WATER, HIGH, HIGHER, CLASS_B, CLASS_C, CLASS_D, AIRPORT, LINE } Kind;
 typedef struct { Kind kind; int n; const uint8_t *points; } Shape;
 
-static uint8_t s_chart[CHART_LEN];
-static int s_len;
-
-void chart_load(void) {
-  s_len = 0;
-  for (int i = 0; i < PARTS && persist_exists(KEY(i)); i++) {
-    int got = persist_read_data(KEY(i), s_chart + s_len, PART);
-    if (got > 0) s_len += got;
-    if (got < PART) break;
-  }
-}
-
-bool chart_receive(DictionaryIterator *iter) {
-  Tuple *t = dict_find(iter, MESSAGE_KEY_CHART);
-  if (!t || t->type != TUPLE_BYTE_ARRAY || t->length < HEAD || t->length > CHART_LEN) return false;
-  s_len = t->length;
-  memcpy(s_chart, t->value->data, s_len);
-  for (int i = 0; i < PARTS; i++) {
-    int left = s_len - i * PART;
-    if (left > 0) persist_write_data(KEY(i), s_chart + i * PART, left < PART ? left : PART);
-    else persist_delete(KEY(i));
-  }
-  return true;
-}
-
-uint32_t chart_id(void) {
-  return s_len < HEAD ? 0 : (uint32_t)s_chart[0] << 24 | s_chart[1] << 16 | s_chart[2] << 8 | s_chart[3];
-}
-
 // Steps through the shapes: `at` starts at 0. False at the end, or where the bytes make no sense.
 static bool next(int *at, Shape *out) {
-  if (!*at) *at = HEAD;
-  if (*at + 3 > s_len) return false;
-  *out = (Shape){ s_chart[*at], s_chart[*at + 1] << 8 | s_chart[*at + 2], s_chart + *at + 3 };
+  int len;
+  const uint8_t *shape = large_bytes(&len) + *at;
+  if (*at + 3 > len) return false;
+  *out = (Shape){ shape[0], shape[1] << 8 | shape[2], shape + 3 };
   *at += 3 + out->n * 2;
-  return *at <= s_len;
+  return *at <= len;
 }
 
 static int32_t along(int32_t from, uint8_t n) { return from + n * CHART_SIDE * PX / 255; }
@@ -102,8 +71,10 @@ static void across(GContext *ctx, bool parallel, int32_t at) {
 }
 
 void chart_draw(GContext *ctx, Pt corner) {
-  Pt *room = chart_id() ? malloc(s_len / 2 * sizeof(Pt)) : NULL;
-  uint16_t *ends = room ? malloc(s_len / 3 * sizeof(uint16_t)) : NULL;
+  int len;
+  large_bytes(&len);
+  Pt *room = large_id() ? malloc(len / 2 * sizeof(Pt)) : NULL;
+  uint16_t *ends = room ? malloc(len / 3 * sizeof(uint16_t)) : NULL;
   graphics_context_set_fill_color(ctx, ends ? GColorMintGreen : GColorPastelYellow);
   graphics_fill_rect(ctx, GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT), 0, GCornerNone);
   if (ends) {

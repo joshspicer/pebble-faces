@@ -16,7 +16,8 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   then the weather, the time of day and the season, then wandering, from shuffled decks. Titles are matched on the phone.
   `node tests/moments.test.js list` prints a month of it.
 - `plugins/<plugin>/`: data any face or app can read, not only these ([Pebble plugins](https://developer.repebble.com/guides/plugins/)).
-  `src/index.js` answers for it; `tools/plugin.js` makes the one script and settings page a plugin is.
+  `src/plugin/index.js` answers for it; `tools/plugin.js` makes the one script and settings page a plugin is. `plugins/anki/` is also an
+  app on the watch, to review the cards it serves (`core/js/cards.js` is their shape). It isn't in the store yet.
 - `core/js/airport.js` is an airport's weather: its report, the worst of each hour of its forecast, and the reports near it. A face
   runs it itself, or reads the same from `plugins/airport/` if the wearer has that (`core/js/source.js` is how it looks on the way);
   the airport and the limits in the face's own settings come first.

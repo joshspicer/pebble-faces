@@ -25,6 +25,9 @@ Font text_smaller(Font f);
 // The font for s in `room` px: f, or a size smaller, and then cut.
 Font text_fit(char *s, size_t size, Font f, int room);
 
+// As many lines as it takes, in the middle of a box: in f, one of the bold Gothics, or the largest under it that fits.
+void text_box(GContext *ctx, const char *s, Font f, GRect box, GColor color);
+
 void text_upcase(char *s);
 // "10:10" as the watch's 12/24-hour setting has it, and its two halves ("9", "05").
 void text_clock(time_t at, char *out, size_t size);
