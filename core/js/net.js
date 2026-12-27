@@ -25,6 +25,17 @@ function asker(get) {
   };
 }
 
+// A plugin's get: it has fetch, but not XMLHttpRequest, and has to answer in time, so it gives up at `until` (ms). missed() is called for
+// each that doesn't come.
+function fetcher(until, missed) {
+  return function (url, done) {
+    var timer = setTimeout(function () { say(null); }, Math.max(0, until - Date.now()));
+    function say(text) { clearTimeout(timer); if (!text && missed) missed(); done(text); }
+    fetch(url).then(function (r) { return r.status === 204 ? '[]' : r.ok ? r.text() : null; }) // aviationweather.gov's "none"
+      .then(null, function () { return null; }).then(say);
+  };
+}
+
 // The phone's position, { lat, lon }, no older than `age` seconds, and true; if it won't give one within `by` ms, the last it gave (or
 // null).
 function position(age, done, by) {
@@ -35,4 +46,4 @@ function position(age, done, by) {
   }, function () { done(parse(localStorage.getItem(POSITION)), false); }, { timeout: by || 15000, maximumAge: age * 1000 });
 }
 
-module.exports = { asker: asker, position: position };
+module.exports = { asker: asker, fetcher: fetcher, position: position };

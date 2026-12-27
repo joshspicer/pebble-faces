@@ -9,7 +9,8 @@
 //   data(got, settings, events) → DATA; got.airport is a place (airport.js), got.limits the plugin's (plugins/airport), if they use it
 //   large(got, settings, events) → { id, bytes }, sent when the watch hasn't got it (core/c/large.h)
 //   live(changed): what comes by itself, like a plugin's source: changed(name, value) adds it to got
-//   fetch(ask, settings): more answers
+//   sources(settings) → what plugins it reads, if the wearer has them: { name: { category, item, read } }, in got.plugins
+//   fetch(ask, settings, got): more answers
 //   place(at, live, get, done): what it makes of the position, done({ data, large })
 var airports = require('./airport');
 var calendar = require('./calendar');
@@ -19,8 +20,8 @@ var net = require('./net');
 var schedule = require('./schedule');
 var source = require('./source');
 
-var SHARED_FOR = 45 * 60;       // seconds the plugin's answer stands: it gives a new one every 15 minutes
-var SHARED_BY = 8000;          // ms to wait for its first
+var SHARED_FOR = 45 * 60;       // seconds a plugin's answer stands: ours give a new one within 30 minutes
+var SHARED_BY = 8000;           // ms to wait for its first
 var AGE = 30 * 60, AGE_MOVING = 60; // seconds old a position may be, and for a face that follows it
 var TRIES = 3, AGAIN_MS = 4000;
 var TOGETHER_MS = 200;          // what comes by itself within this goes in one message
@@ -58,24 +59,24 @@ function report(s, id) {
     s.runway, field(s.heading), field(s.head), field(s.cross)].join('\t');
 }
 
-// The Airport weather plugin's sources (source.js), if the wearer has it: calls `changed` with what's new, and `first` once it's
-// answered or won't.
-function share(changed, first) {
-  var waiting = 2, timer = setTimeout(function () { answered(true); }, SHARED_BY);
+// What plugins the wearer may have give (developer.repebble.com/guides/plugins), { name: { category, item, read } }: calls `changed`
+// with the name and what's new, and `first` once each has answered or won't.
+var AIRPORTS = { airport: { category: source.CATEGORY, item: source.AIRPORT, read: source.place },
+  limits: { category: source.CATEGORY, item: source.LIMITS, read: source.limits } };
+function share(sources, changed, first) {
+  var names = Object.keys(sources), waiting = names.length, timer = setTimeout(function () { answered(true); }, SHARED_BY);
   function answered(late) {
     if (!waiting || (late !== true && --waiting)) return;
     waiting = 0;
     clearTimeout(timer);
     first();
   }
-  function subscribe(item, read) {
+  names.forEach(function (name) {
     var open = true;
     function once() { if (open) { open = false; answered(); } }
-    Pebble.subscribeToSource({ category: source.CATEGORY, item: item,
-      onData: function (env) { changed(item, read(env && env.instances)); once(); }, onError: once });
-  }
-  subscribe(source.AIRPORT, source.place);
-  subscribe(source.LIMITS, source.limits);
+    Pebble.subscribeToSource({ category: sources[name].category, item: sources[name].item,
+      onData: function (env) { changed(name, sources[name].read(env && env.instances)); once(); }, onError: once });
+  });
 }
 
 function run(face) {
@@ -124,9 +125,16 @@ function run(face) {
     send(msg, large && large.id);
   }
 
+  // What the plugins gave that still stands.
+  function plugins() {
+    var out = {};
+    for (var name in shared) if (Date.now() / 1000 - shared[name].at < SHARED_FOR) out[name] = shared[name].value;
+    return out;
+  }
+
   // Every answer it needs, then the message from them all; only the newest refresh's counts.
   function refresh() {
-    var s = config.load(), needs = wants(s), got = {}, waiting = 1, mine = ++asks;
+    var s = config.load(), needs = wants(s), got = { plugins: plugins() }, waiting = 1, mine = ++asks;
     function settle() {
       if (--waiting || mine !== asks) return;
       last = got;
@@ -143,7 +151,8 @@ function run(face) {
     }
     // The plugin's airport, unless this face has its own; else the same from its source.
     function airport(at) {
-      if (!s.airport && shared.airport && Date.now() / 1000 - shared.at < SHARED_FOR) { got.airport = shared.airport; return; }
+      var theirs = got.plugins.airport;
+      if (!s.airport && theirs && theirs.here) { got.airport = theirs; return; }
       if (!s.airport && !at) return;
       waiting++;
       airports.gather(answer, s.airport, at, needs, Date.now() / 1000, function (place) {
@@ -152,7 +161,7 @@ function run(face) {
         settle();
       });
     }
-    got.limits = shared.limits;
+    got.limits = shared.limits && shared.limits.value;
     if (needs.report && s.airport) airport();
     if (needs.sun || needs.weather || face.place || (needs.report && !s.airport)) {
       waiting++;
@@ -169,7 +178,7 @@ function run(face) {
         settle();
       });
     }
-    if (face.fetch) face.fetch(ask, s);
+    if (face.fetch) face.fetch(ask, s, got);
     settle();
   }
 
@@ -181,10 +190,10 @@ function run(face) {
       soon = setTimeout(function () { if (last) message(); }, TOGETHER_MS);
     });
     function begin() { ready = true; refresh(); }
-    if (!wants(config.load()).report || typeof Pebble.subscribeToSource !== 'function') { begin(); return; }
-    share(function (item, value) {
-      shared[item === source.LIMITS ? 'limits' : 'airport'] = item === source.LIMITS ? value : value.here ? value : null;
-      shared.at = Date.now() / 1000;
+    var s = config.load(), sources = wants(s).report ? AIRPORTS : face.sources ? face.sources(s) : {};
+    if (!Object.keys(sources).length || typeof Pebble.subscribeToSource !== 'function') { begin(); return; }
+    share(sources, function (name, value) {
+      shared[name] = { value: value, at: Date.now() / 1000 };
       if (ready) refresh();
     }, begin);
   });

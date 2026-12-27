@@ -1,6 +1,6 @@
 // The Airport weather plugin: an airport's report, its forecast by hour and the reports near it, and the wearer's own limits, for any
 // face or app (core/js/source.js has the names; developer.repebble.com/guides/plugins). It keeps nothing between requests but what's
-// in localStorage, and has fetch but not XMLHttpRequest.
+// in localStorage.
 var airports = require('../../../../core/js/airport');
 var net = require('../../../../core/js/net');
 var source = require('../../../../core/js/source');
@@ -16,13 +16,7 @@ function answer(respond, instances, good) {
 
 // done(place, whole) by `until` (ms): what hasn't come by then, or fails, is left out, and it isn't whole.
 function gather(id, at, want, until, done) {
-  var whole = true;
-  var ask = net.asker(function (url, then) {
-    var timer = setTimeout(function () { say(); }, Math.max(0, until - Date.now()));
-    function say(text) { clearTimeout(timer); whole = whole && Boolean(text); then(text || null); }
-    fetch(url).then(function (r) { return r.status === 204 ? '[]' : r.ok ? r.text() : null; })
-      .then(null, function () { return null; }).then(say);
-  });
+  var whole = true, ask = net.asker(net.fetcher(until, function () { whole = false; }));
   airports.gather(ask, id, at, want, Date.now() / 1000, function (place) { done(place, whole); });
 }
 

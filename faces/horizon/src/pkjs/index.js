@@ -1,8 +1,9 @@
 // Horizon's phone side: its styles, and what each needs: the sun and the weather (Sky), the kind of each event (Calipers, Next stop) or the
-// launch schedule (T-minus).
+// next launch (T-minus): from the Launches plugin, if the wearer has it and names no mission here, or else from the schedule itself.
 var phone = require('./core/phone');
 var config = require('./core/config');
-var launches = require('./launches');
+var launches = require('./core/launches');
+var countdown = require('./countdown');
 var kinds = require('./kinds');
 var pictures = require('./pictures');
 var skies = require('./skies');
@@ -23,11 +24,14 @@ phone.run({
       function (v) { return v.trim().substring(0, 40); }, { words: true, placeholder: 'Next launch', when: ['style', ['tminus']] })]),
     config.essentials([['First line', 'date'], ['Second line', 'event', { sub: 'Calipers and Next stop show your next event already' }]], true)],
   needs: function (s) { return { events: true, sun: s.style === 'sky' }; },
-  fetch: function (ask, s) { if (s.style === 'tminus') ask('launches', launches.url(s.launch), null, ASK_AGAIN); },
+  sources: function (s) { return s.style === 'tminus' && !s.launch ? { launches: { category: launches.CATEGORY, item: launches.ITEM, read: launches.from } } : {}; },
+  fetch: function (ask, s, got) {
+    if (s.style === 'tminus' && (s.launch || !got.plugins.launches)) ask('launches', launches.url(s.launch), null, ASK_AGAIN);
+  },
   data: function (got, s, events) {
     if (s.style === 'sky') return skies.data(got.weather, Date.now() / 1000);
     if (s.style === 'station' || s.style === 'calipers') return kinds.data(events, Date.now() / 1000);
-    if (s.style !== 'tminus' || !got.launches) return undefined; // the watch keeps what it has
-    return launches.data(got.launches, got.launchesAt, Date.now() / 1000);
+    var all = got.launches ? launches.read(got.launches, got.launchesAt) : !s.launch && got.plugins.launches;
+    return s.style === 'tminus' && all ? countdown(all, Date.now() / 1000) : undefined; // the watch keeps what it has
   }
 });

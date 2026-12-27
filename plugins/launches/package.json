@@ -1,0 +1,76 @@
+{
+  "name": "pebble-plugin-launches",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-plugin"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Launches",
+    "uuid": "83c882af-ebf0-4540-86a2-7cc18da59dc2",
+    "sdkVersion": "3",
+    "projectType": "plugin",
+    "configPage": "config.html",
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "required": true,
+        "parameters": {
+          "domains": [
+            "ll.thespacedevs.com"
+          ]
+        },
+        "reason": "To get the launch schedule"
+      }
+    ],
+    "plugin": {
+      "description": "The next rocket launches: the mission, the rocket, the site, when it lifts off and how sure that is.",
+      "script": "plugin.js",
+      "sources": [
+        {
+          "category": "space",
+          "items": [
+            "launch"
+          ],
+          "supportsMultiple": true,
+          "suggestedRefreshIntervalSec": 1800,
+          "properties": {
+            "name": [
+              "shortText",
+              "longText"
+            ],
+            "rocket": [
+              "shortText",
+              "longText"
+            ],
+            "site": [
+              "shortText",
+              "longText"
+            ],
+            "liftoff": [
+              "timestamp"
+            ],
+            "precision": [
+              "shortText",
+              "longText"
+            ],
+            "status": [
+              "shortText",
+              "longText"
+            ],
+            "date": [
+              "shortText",
+              "longText"
+            ],
+            "checked": [
+              "timestamp"
+            ]
+          }
+        }
+      ],
+      "actions": []
+    }
+  }
+}

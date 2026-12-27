@@ -7,7 +7,7 @@ name is plugin-<its folder>:
 By hand, `release.py first <name>` does both for one that isn't on the store: a workflow may add releases to a listing
 but not make one, so the first is published signed in (`pebble login`), from a clean checkout of main.
 A release is the version in its package.json, its screenshots/gabbro_*.png and its description.txt. A plugin with nothing on the watch has
-no screenshots. A new listing goes in the `category` its package.json has, or the store tool's own choice.
+no screenshots.
 """
 import json
 import os
@@ -92,11 +92,9 @@ def build(names, out):
 def upload(name, pbw):
     """The store tool's own command for one: replacing screenshots needs some."""
     title, version, _, shots, about = details(name)
-    category = json.loads((FOLDERS[name] / 'package.json').read_text()).get('category')
     return ['pebble', 'publish', '--pbw', str(pbw.resolve()), '--non-interactive', '--is-published', '--no-gif-all-platforms',
             '--name', title, '--version', version, '--description', about, '--source', SOURCE,
-            '--release-notes', f'{SOURCE}/releases/tag/{name}-{version}', *(['--category', category] if category else []),
-            *(['--replace-screenshots', '--screenshots', *map(str, shots)] if shots else [])]
+            '--release-notes', f'{SOURCE}/releases/tag/{name}-{version}', *(['--replace-screenshots', '--screenshots', *map(str, shots)] if shots else [])]
 
 
 def publish(name, pbw, first=False):

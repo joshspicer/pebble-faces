@@ -50,8 +50,8 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   most 2 KB: `tiles.js` and `png.js` read the sources, `outline.js` traces them. `core/c/chart.c` keeps and draws it.
   `faces/sectional/src/pkjs/following.js` keeps one under the wearer: a new one only once they've gone some way
   (`core/js/travel.js` knows how far, how fast and where they stopped).
-- `faces/horizon/` has four styles: `sky.c`, `calipers.c`, `station.c` (Next stop) and `tminus.c`, whose launches are
-  `src/pkjs/launches.js`. Sky's weather and moon come by the hour from `skies.js` and `moon.js`; `kinds.js` gives an event's
+- `faces/horizon/` has four styles: `sky.c`, `calipers.c`, `station.c` (Next stop) and `tminus.c`, whose launches
+  come from `plugins/launches/` if the wearer has that, or else from the same schedule (`core/js/launches.js`, for both). Sky's weather and moon come by the hour from `skies.js` and `moon.js`; `kinds.js` gives an event's
   topic its color in Calipers and Next stop.
 - `faces/lancetta/` has eight styles, a file each (`styles.h`), and Carta's deck, `cards.txt`. `decks.txt` says which
   verbs, cards and foods go with an event's topic, the weather or the season; `src/pkjs/words.js` deals them. `tools/cards.py` packs both.
