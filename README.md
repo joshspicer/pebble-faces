@@ -11,7 +11,9 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   setting up. One with more than one style has them first (`style`).
 - `faces/gatto/` keeps its scenes as data. `props.txt` draws each thing and says where the cat can be with it, `decks.txt` says
   which go with what's on, and `tools/scenes.py` makes the Italian by rule and packs them. A line whose words `tools/italian.py`
-  hasn't confirmed (`italian.txt`) isn't packed. To add a scene, write it there and run both; no code changes.
+  hasn't confirmed (`italian.txt`) isn't packed. Each noun has its English beside it, for three flicks of the wrist; `tools/english.py`
+  checks that the same way (`english.txt`), and a scene without any stops the packing. To add a scene, write it there and run all
+  three; no code changes.
 - `core/js/moments.js` picks what shows when, for any face: the next event by its topic (`topics.js`, keyword lists to extend),
   then the weather, the time of day and the season, then wandering, from shuffled decks. Titles are matched on the phone.
   `node tests/moments.test.js list` prints a month of it.

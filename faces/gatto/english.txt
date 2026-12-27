@@ -1,0 +1,232 @@
+# What tools/english.py found: each phrase, the pages of English Wikipedia that have it and its most in a year of Google
+# Books' American corpus; then each noun and its English, and whether Wiktionary gives it. One it puts another way has
+# what it says instead, entered by hand after a look.
+at the computer	619	5.3e-07
+at the concert	1923	1.1e-07
+at the dentist	90	7.3e-08
+at the doctor	270	3.7e-07
+at the hairdresser	16	2.3e-08
+at the job site	25	1.7e-07
+at the movies	4549	2.2e-07
+at the table	3096	7.6e-06
+at the vet	87	6.1e-08
+at the window	999	2e-06
+in a meeting	4481	6.8e-07
+in flight	14589	1.9e-06
+in goal	3807	2.3e-07
+in the armchair	57	2e-07
+in the basket	374	5e-07
+in the bathtub	1074	3.9e-07
+in the boat	1576	9.1e-07
+in the box	5761	2.1e-06
+in the bush	2370	5.8e-07
+in the car	7447	7.7e-06
+in the carrier	240	2.7e-07
+in the cart	337	2.2e-07
+in the cup	4158	2.9e-07
+in the hot air balloon	15	2.2e-09
+in the pool	3309	1.3e-06
+in the puddle	30	4.8e-08
+in the tent	455	6.5e-07
+in the tree	1912	1e-06
+on the ball	2404	6.8e-07
+on the bandage	4	1.6e-08
+on the beach	12937	4.7e-06
+on the bed	1493	8.9e-06
+on the bench	9099	2.5e-06
+on the bookcase	7	3.2e-08
+on the books	2688	1.6e-06
+on the cabinet	269	6.3e-08
+on the car	1638	7.9e-07
+on the chair	403	1.1e-06
+on the couch	1785	5.9e-06
+on the cushion	36	1.4e-07
+on the desk	482	2.7e-06
+on the fence	805	4.4e-07
+on the moon	11106	1.3e-06
+on the phone	4471	7.7e-06
+on the piano	2959	6.2e-07
+on the plane	2346	1.5e-06
+on the platform	7435	1.2e-06
+on the radio	12995	3e-06
+on the roof	12429	2.7e-06
+on the rug	52	4.5e-07
+on the sled	48	6.8e-08
+on the suitcase	11	2.1e-08
+on the table	7606	1.6e-05
+on the train	4749	1.8e-06
+on the vacuum cleaner	3	7.9e-09
+on the wall	12997	7.6e-06
+on the washer	5	1.7e-08
+the TV	45596	5.5e-06
+the armchair	508	5.2e-07
+the backpack	365	6.7e-07
+the bag	5374	7.7e-06
+the ball	39135	1.6e-05
+the balloons	579	2.6e-07
+the bandage	193	6.9e-07
+the basket	2454	2.6e-06
+the bench	27034	5.6e-06
+the bicycle	2895	8.4e-07
+the board	136446	3.3e-05
+the bookcase	119	3.9e-07
+the books	26612	8.4e-06
+the bush	11167	2.1e-06
+the cabinet	33263	3e-06
+the cake	3047	3.7e-06
+the car	45662	4.6e-05
+the cart	2031	2.4e-06
+the chair	27315	1.3e-05
+the clock	19707	7.2e-06
+the clouds	9195	4.9e-06
+the computer	20630	2.8e-05
+the couch	3157	1e-05
+the croissant	61	3.5e-08
+the cup	24399	4.2e-06
+the desk	2462	1.1e-05
+the dinosaur	3205	2.7e-07
+the door	40198	0.00012
+the fence	5924	5.8e-06
+the fireplace	2307	3.1e-06
+the flowers	24350	3.6e-06
+the fountain	8627	1.7e-06
+the fridge	904	4e-06
+the groceries	181	3.8e-07
+the guitar	14453	1.5e-06
+the ladder	5597	4e-06
+the lamp	3446	2.7e-06
+the leaves	27821	4.9e-06
+the map	27398	7.7e-06
+the mirror	16087	1.1e-05
+the moka pot	13	3.2e-09
+the parasol	613	6.7e-08
+the phone	16163	3.3e-05
+the piano	22621	4.2e-06
+the pizza	1437	1.2e-06
+the plane	20386	1.3e-05
+the plant	46806	2.3e-05
+the popcorn	706	3e-07
+the pot	3373	5.5e-06
+the pots	719	5.3e-07
+the presents	466	3.1e-07
+the pumpkin	1019	4.2e-07
+the radio	49067	9.2e-06
+the rocket	7007	1.1e-06
+the scissors	409	4.7e-07
+the sheet music	1560	1.3e-07
+the snowman	1297	1.1e-07
+the spaghetti	1134	2.5e-07
+the streetlight	60	1.7e-07
+the suitcase	960	8.2e-07
+the table	56752	6e-05
+the tent	2624	5.8e-06
+the toothbrush	151	1.3e-07
+the tower	44050	4.5e-06
+the tree	25789	1.4e-05
+the umbrella	7191	1.2e-06
+the wall	90243	3.9e-05
+the washer	131	3.8e-07
+the weights	1675	2.2e-06
+the wine glass	70	4.7e-08
+the wing	22004	3e-06
+gli spaghetti = the spaghetti	the same
+i fiori = the flowers	plural of: flower
+i libri = the books	plural of: book
+i palloncini = the balloons	plural of: balloon (toy)
+i pesi = the weights	plural of: weight
+i popcorn = the popcorn	no Italian entry; the English word
+i regali = the presents	plural of regalo: gift, present
+i vasi = the pots	plural of: jar, pot
+il binario = the platform	the same
+il calice = the wine glass	large glass (of wine)
+il camino = the fireplace	the same
+il cantiere = the job site	building site
+il carrello = the cart	the same
+il cerotto = the bandage	sticking plaster, band-aid
+il cespuglio = the bush	the same
+il cesto = the basket	the same
+il cinema = the movies	movie theater
+il computer = the computer	the same
+il concerto = the concert	the same
+il cornetto = the croissant	the same
+il cuscino = the cushion	the same
+il dentista = the dentist	the same
+il dinosauro = the dinosaur	the same
+il divano = the couch	sofa
+il frigorifero = the fridge	the same
+il lampione = the streetlight	the same
+il letto = the bed	the same
+il medico = the doctor	the same
+il muro = the wall	the same
+il pallone = the ball	the same
+il parrucchiere = the hairdresser	the same
+il pianoforte = the piano	the same
+il pupazzo = the snowman	puppet; here a pupazzo di neve, as drawn
+il razzo = the rocket	the same
+il tappeto = the rug	the same
+il tavolo = the table	the same
+il telefono = the phone	the same
+il tetto = the roof	the same
+il trasportino = the carrier	the same
+il treno = the train	the same
+il veterinario = the vet	the same
+il volo = the flight	the same
+la TV = the TV	television
+la barca = the boat	the same
+la bicicletta = the bicycle	the same
+la borsa = the bag	the same
+la chitarra = the guitar	the same
+la finestra = the window	the same
+la fontana = the fountain	the same
+la lampada = the lamp	the same
+la lavagna = the board	the same
+la lavatrice = the washer	washing machine
+la libreria = the bookcase	the same
+la luna = the moon	the same
+la macchina = the car	the same
+la mappa = the map	the same
+la moka = the moka pot	the same
+la panca = the bench	the same
+la panchina = the bench	the same
+la pentola = the pot	the same
+la pianta = the plant	the same
+la piscina = the pool	the same
+la pizza = the pizza	the same
+la poltrona = the armchair	the same
+la porta = the door	the same
+la porta = the goal	the same
+la pozzanghera = the puddle	the same
+la radio = the radio	the same
+la riunione = the meeting	the same
+la scala = the ladder	the same
+la scatola = the box	the same
+la scrivania = the desk	the same
+la sedia = the chair	the same
+la slitta = the sled	the same
+la spesa = the groceries	the same
+la spiaggia = the beach	the same
+la staccionata = the fence	the same
+la tavola = the table	the same
+la tazza = the cup	the same
+la tenda = the tent	the same
+la torre = the tower	the same
+la torta = the cake	the same
+la valigia = the suitcase	the same
+la vasca = the bathtub	the same
+la zucca = the pumpkin	the same
+le foglie = the leaves	plural of: leaf
+le forbici = the scissors	the same
+le nuvole = the clouds	plural of: cloud
+lo spartito = the sheet music	the same
+lo spazzolino = the toothbrush	the same
+lo specchio = the mirror	the same
+lo zaino = the backpack	the same
+l’aereo = the plane	airplane
+l’ala = the wing	the same
+l’albero = the tree	the same
+l’armadio = the cabinet	the same
+l’aspirapolvere = the vacuum cleaner	the same
+l’ombrello = the umbrella	the same
+l’ombrellone = the parasol	beach umbrella
+l’orologio = the clock	the same
+la mongolfiera = the hot air balloon	hot-air balloon

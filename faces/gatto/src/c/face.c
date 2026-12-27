@@ -6,7 +6,8 @@
 
 // Il gatto: a cat, and a line of Italian that says where it is and what it's doing, so the small words that say where
 // things are get practice. Where it goes is what matters to the wearer next, planned on the phone (core/js/moments.js). One
-// spot is under the time, for the next event, and the other under the line, for the date and the status icons.
+// spot is under the time, for the next event, and the other under the line, for the date and the status icons. Three
+// flicks of the wrist say it all in English for a moment.
 #define SPACE 5             // between words, in Gothic 28 bold and 24 bold alike
 #define LINE_ROOM 176
 #define TIME_Y 34
@@ -17,6 +18,7 @@
 #define BOTTOM_ROOM 112     // for the date and the icons, which are taller
 #define ICONS_ROOM 40       // two
 #define ICONS_SPACE 9
+#define ENGLISH_FOR 4       // s
 
 // The line, its small word in red: "sul tavolo", "accanto alla pianta", "sull’albero".
 static void line(GContext *ctx, const SceneWords *w, int y) {
@@ -40,8 +42,10 @@ static void bottom(GContext *ctx, const State *st) {
 
 static void draw(GContext *ctx, const State *st) {
   Scene scene = scene_now(st->now);
-  SceneWords words = scene_words(&scene);
+  bool english = st->more;
+  SceneWords words = scene_words(&scene, english);
   char s[32];
+  app_set_italian(!english);
   graphics_context_set_fill_color(ctx, GColorPastelYellow);
   graphics_fill_rect(ctx, GRect(0, 0, 260, 260), 0, GCornerNone);
   graphics_context_set_fill_color(ctx, GColorWindsorTan);
@@ -50,7 +54,7 @@ static void draw(GContext *ctx, const State *st) {
 
   text_clock(st->now, s, sizeof(s));
   text_draw(ctx, s, F_LECO_36, 130, TIME_Y, CENTER, GColorBlack);
-  snprintf(s, sizeof(s), "Il gatto %s", scene_verb(&scene));
+  snprintf(s, sizeof(s), "%s %s", english ? "The cat" : "Il gatto", scene_verb(&scene, english));
   text_draw(ctx, s, F_GOTHIC_24, 130, VERB_Y, CENTER, GColorBlack);
   line(ctx, &words, LINE_Y);
 
@@ -58,4 +62,4 @@ static void draw(GContext *ctx, const State *st) {
   bottom(ctx, st);
 }
 
-int main(void) { app_run(&(Face){ .init = scene_load, .draw = draw, .moves = true, .italian = true, .options = "00030" }); }
+int main(void) { app_run(&(Face){ .init = scene_load, .draw = draw, .more_for = ENGLISH_FOR, .flicks = 3, .moves = true, .italian = true, .options = "00030" }); }

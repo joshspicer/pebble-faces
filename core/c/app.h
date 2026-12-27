@@ -6,7 +6,7 @@
 typedef struct {
   time_t now;
   struct tm t;      // local time
-  int more;         // how often the wearer has just asked for more, with two wrist flicks (the first lights the screen); 0 again after `more_for`
+  int more;         // how often the wearer has just asked for more, with the face's flicks of the wrist (the first lights the screen); 0 again after `more_for`
   int ms;           // into the second of movement as the wrist is raised, up to MOVE_FOR; 0 at rest
 } State;
 
@@ -16,6 +16,7 @@ typedef struct {
   void (*init)(void);                              // loads its style's fonts, if it has any (again for a new style)
   void (*draw)(GContext *ctx, const State *st);    // on black, 260 x 260
   int more_for;                                    // seconds `more` lasts; 0 for a face without it
+  int flicks;                                      // how many ask for it, if it isn't two
   int (*ask_every)(time_t now);                    // seconds between asking the phone for more, if it isn't the usual
   int moves;                                       // which of its styles have something to move as the wrist is raised, a bit each
   bool italian;                                    // writes its days in Italian
@@ -29,7 +30,8 @@ void app_run(const Face *face);
 // every face: its style, its status icons, its spots (spots.h), and whether it moves.
 typedef enum { OPT_STYLE, OPT_ICONS, OPT_SPOT_1, OPT_SPOT_2, OPT_STILL, OPT_OWN } Option;
 int app_option(int i);
-bool app_italian(void);
+bool app_italian(void);             // the language of its days: Face.italian, unless it's been changed since
+void app_set_italian(bool italian);
 
 // The status icons (icons.h) as the settings say, at most `room` px of them, in a row whose top edge's middle is `top`.
 // By default only the ones that mean something's wrong show. True if there were any.

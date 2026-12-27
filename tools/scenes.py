@@ -2,16 +2,17 @@
 
 faces/<face>/props.txt, a picture each, its shapes in px, y up from the floor and x from its middle:
     cat <pose>                         the cat, in a pose; `tail` and `eye` before a shape say which of them it is; its scarves
-    prop <id> = <article and noun> : <tags>
+    prop <id> = <article and noun> / <the same in English> : <tags>
       box x0 y0 x1 y1 <colour>         panel is one with an edge: ... <colour> <edge colour>
       poly x y x y ... <colour>
       oval x y rx ry degrees <colour>
       line <width> x y x y ... <colour>
       front                            the shapes after it are in front of a cat that's in it
-      at <place> x y size [open] [far] <poses> [= the words, if they aren't the place and the noun]; open is in plain sight,
-                                       so the cat's never said to be hiding there; far is meant to be small, as in a plane
+      at <place> x y size [open] [far] <poses> [= the words, if they aren't the place and the noun] [/ the same in English];
+                                       open is in plain sight, so the cat's never said to be hiding there; far is meant to be
+                                       small, as in a plane
 A place is su, sotto, in, da, a, tra, accanto, davanti, dietro or sopra: the Italian is made from it and the article, "sul
-tavolo", "accanto alla pianta". A cat that's dietro is drawn before the prop, one that's in it between its back and front.
+tavolo", "accanto alla pianta", and the English, "next to the plant". Words of its own need English of their own. A cat that's dietro is drawn before the prop, one that's in it between its back and front.
 A place where the prop covers the cat's eyes, or the cat's too small to make out, isn't packed (unseen).
 
 faces/<face>/decks.txt says which go with what. Writes resources/PICTURES.bin (core/c/pictures.c), PLACES.bin and
@@ -31,6 +32,9 @@ POSES = ['sit', 'loaf', 'sleep']
 VERBS = ['è', 'aspetta', 'si nasconde', 'si riposa', 'dorme']
 WITH = {'su': 'su', 'in': 'ne', 'a': 'a', 'da': 'da'}
 ENDS = {'il': 'l', 'lo': 'llo', 'la': 'lla', 'l’': 'll’', 'i': 'i', 'gli': 'gli', 'le': 'lle'}
+ENGLISH = {'su': 'on', 'in': 'in', 'a': 'at', 'da': 'at', 'sotto': 'under', 'sopra': 'above', 'dietro': 'behind', 'tra': 'among',
+           'accanto': 'next to', 'davanti': 'in front of'}
+WHERE, WHAT = 15, 27  # bytes of a line's two parts, at most (scene.h)
 LEAST = 50  # hundredths, a cat that isn't far
 BASE36 = '0123456789abcdefghijklmnopqrstuvwxyz'
 
@@ -54,6 +58,13 @@ def words(place, noun):
         end = joined('a', article)
         return place, end + ('' if end.endswith('’') else ' ') + rest
     return place, noun  # sotto, sopra, dietro, tra
+
+
+def translated(place, noun, own, english_own):
+    """The line in English, "in front of" and "the door": None if there's none to say it with."""
+    if english_own:
+        return next((p, english_own[len(p) + 1:]) for p in sorted((*ENGLISH.values(), 'between'), key=len, reverse=True) if english_own.startswith(p + ' '))
+    return (ENGLISH[place], noun) if noun and not own else None
 
 
 def verbs(place, pose, hidden):
@@ -142,21 +153,23 @@ def read(text):
             continue
         tokens = line.split()
         if tokens[0] in ('cat', 'prop'):
-            head = re.match(r'prop (\S+) = (.+?) : (.+)', line)
+            head = re.match(r'prop (\S+) = (.+?)(?: / (.+?))? : (.+)', line)
             key = head[1] if head else tokens[1]
             assert key not in out, key
-            now, front = dict(noun=head and head[2], tags=head[3].split() if head else [], data=b'', shapes=[], box=None, places=[]), False
+            now, front = dict(noun=head and head[2], english=head and head[3], tags=head[4].split() if head else [], data=b'', shapes=[], box=None, places=[]), False
             out[key] = now
         elif tokens[0] == 'front':
             front = True
         elif tokens[0] == 'at':
+            line, _, english_own = line.partition(' / ')
             place, own = line.split('=') if '=' in line else (line, None)
             _, where, x, y, size, *poses = place.split()
             hidden = 'open' not in poses
             far = 'far' in poses
             poses = [p for p in poses if p not in ('open', 'far')]
             now['places'].append(dict(where=where, x=float(x), y=float(y), size=int(size), poses=poses, hidden=hidden, far=far,
-                                      words=tuple(own.strip().replace('’', '’ ').split(' ', 1)) if own else words(where, now['noun'])))
+                                      words=tuple(own.strip().replace('’', '’ ').split(' ', 1)) if own else words(where, now['noun']),
+                                      english=translated(where, now['english'], own, english_own.strip())))
         else:
             box = reach(tokens)
             old = now['box'] or box
@@ -230,13 +243,24 @@ def load(face, checked=True):
     pictures = read((folder / 'props.txt').read_text(encoding='utf-8'))
     spots = places(pictures)
     if checked:
+        silent = [k for k, s in spots.items() if not s['english']]
+        if silent:
+            sys.exit('no English: ' + ', '.join(silent))
+        long = [k for k, s in spots.items() for where, what in (s['words'], s['english']) if len(where.encode()) > WHERE or len(what.encode()) > WHAT]
+        if long:
+            sys.exit('too long for the watch: ' + ', '.join(long))
         if unseen(pictures, spots):
             sys.exit('the cat can’t be made out:\n' + '\n'.join(unseen(pictures, spots)))
+        import english
         import italian
         parts, _ = italian.record(folder / 'italian.txt')
         missing = [p for p in sorted({italian.part(s['words']) for s in spots.values()}) if not all(parts.get(p, (0, 0)))]
         if missing:
             sys.exit('not confirmed (run tools/italian.py, or leave them out): ' + ', '.join(missing))
+        parts, nouns = italian.record(folder / 'english.txt')
+        missing = [p for p in english.wanted(spots) if not all(parts.get(p, (0, 0)))] + [n for n in english.nouns(pictures) if n not in nouns]
+        if missing:
+            sys.exit('not confirmed (run tools/english.py, or put them another way): ' + ', '.join(missing))
     return folder, pictures, spots, decks((folder / 'decks.txt').read_text(encoding='utf-8'), spots, pictures)
 
 
@@ -245,7 +269,7 @@ if __name__ == '__main__':
     ORDER = {'dietro': 0, 'in': 1}
     packed = pack([p['data'] for p in pictures.values()])
     where = pack([struct.pack('<BbBbbB', p['prop'], p['shift'], ORDER.get(p['where'], 2), round(p['x']) + p['shift'], round(p['y']), p['size']) +
-                  '\0'.join(p['words']).encode() + b'\0' for p in spots.values()])
+                  '\0'.join(p['words'] + p['english']).encode() + b'\0' for p in spots.values()])
     (folder / 'resources').mkdir(exist_ok=True)
     (folder / 'resources/PICTURES.bin').write_bytes(packed)
     (folder / 'resources/PLACES.bin').write_bytes(where)

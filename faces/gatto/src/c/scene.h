@@ -13,7 +13,7 @@ typedef struct { char where[16], what[28]; } SceneWords; // "sotto", "il tavolo"
 void scene_load(void);
 // The scene for now: the one the phone's plan has (DATA, core/js/moments.js), or once that's run out, one for the hour.
 Scene scene_now(time_t now);
-SceneWords scene_words(const Scene *s);
-const char *scene_verb(const Scene *s); // "è", "dorme"
+SceneWords scene_words(const Scene *s, bool english);
+const char *scene_verb(const Scene *s, bool english); // "è", "dorme"
 // Draws it between y 68 and the floor; `ms` into its second of movement, or 0 at rest.
 void scene_draw(GContext *ctx, const Scene *s, int ms);

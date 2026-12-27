@@ -5,8 +5,8 @@
 #include <string.h>
 
 // PLACES.bin (tools/scenes.py): a count, where each starts and the last ends (16 bits), then for each its prop, how far that
-// is moved over, whether it's in front of the cat, round it or behind, the cat's place and size, and its words.
-typedef struct __attribute__((__packed__)) { uint8_t prop; int8_t shift; uint8_t order; int8_t x, y; uint8_t size; char words[48]; } Place;
+// is moved over, whether it's in front of the cat, round it or behind, the cat's place and size, and its words, in Italian and in English.
+typedef struct __attribute__((__packed__)) { uint8_t prop; int8_t shift; uint8_t order; int8_t x, y; uint8_t size; char words[88]; } Place;
 enum { BEFORE, ROUND, BEHIND };
 #define MIDDLE_X 130
 #define SCARVES POSES        // the pictures after the poses, a scarf for each but the last
@@ -56,17 +56,20 @@ Scene scene_now(time_t now) {
   return (Scene){ s[0], s[1], s[2], 0 };
 }
 
-SceneWords scene_words(const Scene *s) {
+static const char *next_word(const char *s) { return s + strlen(s) + 1; }
+
+SceneWords scene_words(const Scene *s, bool english) {
   Place p = read_place(s->place);
   SceneWords w;
-  snprintf(w.where, sizeof(w.where), "%.*s", (int)sizeof(w.where) - 1, p.words);
-  snprintf(w.what, sizeof(w.what), "%.*s", (int)sizeof(w.what) - 1, p.words + strlen(p.words) + 1);
+  const char *where = english ? next_word(next_word(p.words)) : p.words;
+  snprintf(w.where, sizeof(w.where), "%.*s", (int)sizeof(w.where) - 1, where);
+  snprintf(w.what, sizeof(w.what), "%.*s", (int)sizeof(w.what) - 1, next_word(where));
   return w;
 }
 
-const char *scene_verb(const Scene *s) {
-  static const char *const kVerbs[VERBS] = { "è", "aspetta", "si nasconde", "si riposa", "dorme" };
-  return kVerbs[s->verb % VERBS];
+const char *scene_verb(const Scene *s, bool english) {
+  static const char *const kVerbs[VERBS][2] = { { "è", "is" }, { "aspetta", "is waiting" }, { "si nasconde", "is hiding" }, { "si riposa", "is resting" }, { "dorme", "is asleep" } };
+  return kVerbs[s->verb % VERBS][english];
 }
 
 // The sky behind it: rain or snow either side, falling while it moves, and a moon at night.

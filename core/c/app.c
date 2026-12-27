@@ -11,7 +11,8 @@ _Static_assert(PBL_DISPLAY_WIDTH == 260 && PBL_DISPLAY_HEIGHT == 260, "the faces
 #define ASK_EVERY (30 * 60)
 #define ASK_DUE (5 * 60)       // while the airport's next report is due
 #define REPORT_DUE (62 * 60)
-#define FLICKS_WITHIN_MS 1500
+#define FLICKS 2                // that ask for more, if the face doesn't say
+#define FLICK_GAP_MS(n) (3000 / (n)) // the next comes this soon: the more there are, the quicker
 #define FRAME_MS 70
 #define LOW_PERCENT 20         // no movement on a battery this low
 
@@ -20,7 +21,8 @@ static Window *s_window;
 static Layer *s_canvas;
 static time_t s_asked, s_more_until;
 static AppTimer *s_more_timer, *s_flick_timer, *s_frame_timer;
-static int s_ms, s_more;
+static int s_ms, s_more, s_flicks;
+static bool s_italian;
 static uint16_t s_frame_at; // the last frame's milliseconds into its second
 
 static void update(Layer *layer, GContext *ctx) {
@@ -58,15 +60,21 @@ static void more_done(void *ctx) {
   s_more_until = 0; // whatever the clock was set to meanwhile
   redraw();
 }
-static void flick_late(void *ctx) { s_flick_timer = NULL; }
+
+static void flick_late(void *ctx) {
+  s_flick_timer = NULL;
+  s_flicks = 0;
+}
 
 static void flick(AccelAxisType axis, int32_t direction) {
-  if (!s_flick_timer) {
-    s_flick_timer = app_timer_register(FLICKS_WITHIN_MS, flick_late, NULL);
+  int n = s_face->flicks ? s_face->flicks : FLICKS;
+  if (s_flick_timer) app_timer_cancel(s_flick_timer);
+  s_flick_timer = NULL;
+  if (++s_flicks < n) {
+    s_flick_timer = app_timer_register(FLICK_GAP_MS(n), flick_late, NULL);
     return;
   }
-  app_timer_cancel(s_flick_timer);
-  s_flick_timer = NULL;
+  s_flicks = 0;
   if (s_more_timer) app_timer_cancel(s_more_timer);
   s_more = s_more_until > time(NULL) ? s_more + 1 : 1;
   s_more_until = time(NULL) + s_face->more_for;
@@ -117,7 +125,8 @@ int app_option(int i) {
   return from[i] - '0';
 }
 
-bool app_italian(void) { return s_face->italian; }
+bool app_italian(void) { return s_italian; }
+void app_set_italian(bool italian) { s_italian = italian; }
 
 #define ICONS_GAP 7 // between two, as icons.c has them
 
@@ -142,6 +151,7 @@ bool app_icons(GContext *ctx, GPoint top, int room) {
 
 void app_run(const Face *face) {
   s_face = face;
+  s_italian = face->italian;
   data_load();
   large_load();
   if (face->init) face->init();

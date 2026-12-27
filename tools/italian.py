@@ -41,9 +41,11 @@ def get(url):
         time.sleep(wait)
         answer = subprocess.run(['curl', '-s', '-m', '25', '-A', 'italian-line-check/1.0', url], capture_output=True, text=True).stdout
         try:
-            return json.loads(answer)
+            found = json.loads(answer)
         except ValueError:
-            pass
+            continue
+        if 'error' not in found or found['error'].get('code') == 'missingtitle': # any other is that it's busy
+            return found
     sys.exit('no answer from ' + url.split('/')[2])
 
 
