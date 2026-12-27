@@ -6,7 +6,7 @@ typedef enum { SIT, LOAF, SLEEP, POSES } CatPose;
 typedef enum { LAYER_RAIN = 1, LAYER_SNOW = 2, LAYER_NIGHT = 4, LAYER_SCARF = 8 } Weather;
 typedef struct { uint8_t place, pose, verb, layers; } Scene;
 #define VERBS 5
-#define FLOOR 160
+#define FLOOR 168
 
 typedef struct { char where[16], what[28]; } SceneWords; // "sotto", "il tavolo": the first is the one to learn
 
@@ -15,5 +15,5 @@ void scene_load(void);
 Scene scene_now(time_t now);
 SceneWords scene_words(const Scene *s);
 const char *scene_verb(const Scene *s); // "è", "dorme"
-// Draws it between y 60 and the floor; `ms` into its second of movement, or 0 at rest.
+// Draws it between y 68 and the floor; `ms` into its second of movement, or 0 at rest.
 void scene_draw(GContext *ctx, const Scene *s, int ms);

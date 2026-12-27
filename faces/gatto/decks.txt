@@ -1,4 +1,4 @@
-# Which scenes go with what's on, for Il gatto (tools/scenes.py). A deck is a topic of core/js/topics.js and when it is:
+# Which scenes go with what's on, for Il gatto (tools/scenes.py). A deck is a topic of core/js/topics.js, or `evento` for one without, and when it is:
 # prima (hours before), poco (about an hour before), durante, dopo (just after). Or a kind of weather, a season, a time of
 # day, or `casa` and `fuori` for when nothing's on. An entry is a prop, a prop.place or a prop.place.pose; #tag is every
 # prop with that tag; +deck is that deck's too. One place left out with a -.
@@ -6,6 +6,10 @@ volo.prima: borsa bagaglio mappa.davanti
 volo.poco: mappa.davanti aereo.dietro ala.sotto borsa.accanto
 volo.durante: aereo.su cielo nuvole
 volo.dopo: aereo.su ala.sotto +riposo
+aereo.prima: bagaglio borsa.accanto mappa.davanti zaino.accanto
+aereo.poco: bagaglio.accanto bagaglio.su aereo.dietro mappa.davanti
+aereo.durante: aereo.su cielo nuvole
+aereo.dopo: bagaglio aereo.su +riposo
 dentista.prima: spazzolino specchio.davanti
 dentista.poco: spazzolino dentista.da
 dentista.durante: dentista.da spazzolino
@@ -94,6 +98,10 @@ pulizie.prima: aspirapolvere lavatrice
 pulizie.poco: aspirapolvere
 pulizie.durante: aspirapolvere lavatrice
 pulizie.dopo: lavatrice.su +riposo
+evento.prima: orologio.accanto finestra borsa.accanto libreria.davanti
+evento.poco: porta.davanti orologio borsa
+evento.durante: finestra porta.davanti orologio.davanti borsa.dietro specchio.davanti
+evento.dopo: borsa finestra +riposo
 riposo: divano.su.sleep letto.su.sleep cuscino.su.sleep poltrona.su.sleep tappeto.su.sleep cesto.in.sleep
 pioggia: ombrello pozzanghera finestra
 neve: pupazzo slitta finestra

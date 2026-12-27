@@ -4,7 +4,7 @@ var topics = require('./core/topics');
 
 // By number, as src/c/kinds.c has their colours; 0 is anything else.
 var KINDS = {
-  1: ['volo', 'viaggio', 'treno'],
+  1: ['volo', 'aereo', 'viaggio', 'treno'],
   2: ['cena', 'colazione', 'caffe', 'spesa'],
   3: ['dentista', 'medico', 'veterinario'],
   4: ['cinema', 'concerto', 'festa', 'parrucchiere'],

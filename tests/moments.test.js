@@ -78,6 +78,16 @@ test('rain, night and a scarf only outdoors, and only when so', function () {
     assert.strictEqual(!!(s.layers & 4), out && !w.day);
   });
 });
+test('an event with no topic isn\'t nothing on; one with a topic comes first', function () {
+  var at = FROM + 5 * HOUR, hold = { start: at, end: at + 2 * HOUR, title: 'Hold' };
+  function decks(events, from) { return moments.plan({ now: FROM, events: events }, from || pack, null, r).scenes.slice(2, 8).map(function (s) { return s.deck; }); }
+  assert.deepStrictEqual(decks([hold]), ['evento.prima', 'evento.prima', 'evento.poco', 'evento.durante', 'evento.durante', 'evento.dopo']);
+  assert.deepStrictEqual(decks([hold, { start: at + 3 * HOUR, end: at + 4 * HOUR, title: 'Dinner' }]), ['evento.prima', 'evento.prima', 'evento.poco', 'cena.prima', 'cena.prima', 'cena.poco']);
+  var few = { outdoors: pack.outdoors, decks: {} };
+  Object.keys(pack.decks).forEach(function (d) { if (!/^(evento|aereo)/.test(d)) few.decks[d] = pack.decks[d]; });
+  assert.ok(decks([hold], few).every(function (d) { return d.indexOf('.') < 0; }), 'a face without scenes for it');
+  assert.strictEqual(decks([{ start: at, title: 'BOS-SEA' }], few)[2], 'viaggio.poco');
+});
 test('a message holds a day and more', function () {
   var m = moments.encode(shown[0].next);
   assert.ok(m.length <= 255 && shown[0].next[33].at - FROM > 24 * HOUR, m.length);

@@ -1,9 +1,12 @@
-// What an event is about, from its title, matched here on the phone; only a scene or a word it picks goes further. Each topic
-// has whole words that settle it, English and Italian, and phrases that would fool them. Anything vague is no topic: a
+// What an event is about, from its title, matched here on the phone; only a scene or a word it picks goes further. Its words say
+// first, then its signs, like an emoji or a flight's number (signs.js). Each topic has whole words that settle it, English and Italian, and phrases that would fool them. Anything vague is no topic: a
 // wrong picture is worse than none. To add one, list its words; tests/topics.test.js has titles that must and mustn't match.
+var signs = require('./signs');
+
 var TOPICS = {
   volo: { words: ['flight', 'flight lesson', 'flying lesson', 'fly', 'checkride', 'solo flight', 'ground school', 'discovery flight', 'pattern work',
-    'volo', 'lezione di volo'], not: ['flight club', 'fly fishing', 'preflight checklist review', 'flight risk'] },
+    'volo', 'lezione di volo'], not: ['flight club', 'flight 93', 'fly fishing', 'preflight checklist review', 'flight risk'] },
+  aereo: { words: ['flight to', 'flight from', 'flight home', 'connecting flight', 'layover', 'volo per', 'volo da'], not: ['flight simulator'] },
   dentista: { words: ['dentist', 'dental', 'teeth cleaning', 'orthodontist', 'hygienist', 'dentista', 'ortodontista', 'igiene dentale'], not: ['dental insurance'] },
   veterinario: { words: ['vet', 'veterinarian', 'vet appointment', 'veterinario'], not: ['vet the', 'vet candidates'] },
   medico: { words: ['doctor', 'doctors', 'dr appointment', 'physical therapy', 'checkup', 'check-up', 'annual physical', 'blood test', 'vaccine', 'flu shot',
@@ -25,7 +28,7 @@ var TOPICS = {
     not: ['third party', 'third-party', 'party of', 'work anniversary'] },
   spiaggia: { words: ['beach', 'beach day', 'spiaggia', 'mare'], not: ['beach body'] },
   treno: { words: ['train to', 'train from', 'amtrak', 'train station', 'eurostar', 'shinkansen', 'treno', 'stazione', 'frecciarossa'], not: [] },
-  viaggio: { words: ['flight to', 'flight from', 'airport', 'trip', 'trip to', 'road trip', 'vacation', 'holiday', 'hotel', 'check in', 'check out', 'travel',
+  viaggio: { words: ['airport', 'trip', 'trip to', 'road trip', 'vacation', 'holiday', 'hotel', 'check in', 'check out', 'travel',
     'viaggio', 'vacanza', 'vacanze', 'aeroporto', 'partenza', 'gita'], not: ['bank holiday', 'trip report', 'travel policy', 'travel expenses'] },
   spesa: { words: ['groceries', 'grocery', 'grocery shopping', 'supermarket', 'farmers market', 'costco', 'spesa', 'supermercato', 'mercato'],
     not: ['go to market', 'spesa pubblica'] },
@@ -38,15 +41,19 @@ var TOPICS = {
   lavoro: { words: ['work', 'shift', 'office', 'office hours', 'deadline', 'focus time', 'lavoro', 'turno', 'ufficio', 'scadenza'], not: ['work out', 'shift dress'] }
 };
 
+var LIKE = { aereo: 'viaggio' };                // a topic that's one kind of another, for whoever has nothing for it
+var COULD_BE = { aereo: ['volo', 'viaggio'] };   // words a flight's marks settle, unless they're these:
+var SURE = /lesson|lezione|checkride|solo|school|pattern|discovery/i;
+
 function plain(s) { return ' ' + String(s || '').toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z0-9àèéìòù':+-]+/g, ' ').trim() + ' '; }
 function has(title, phrase) { return title.indexOf(' ' + phrase.toLowerCase() + ' ') >= 0; }
 
-// The topic of a title: the one with the longest phrase in it, so "flight to Rome" is a trip and "flight lesson" isn't.
-// null for none, or when two topics have as good a claim.
-function topic(title) {
-  var t = plain(title), best = null, length = 0, tied = false;
+// The topic with the longest phrase in a title, so "road trip" is a trip and "flight lesson" isn't. null for none, or when two have as
+// good a claim.
+function worded(t) {
+  var best = null, length = 0, tied = false;
   Object.keys(TOPICS).forEach(function (name) {
-    if (TOPICS[name].not.some(function (n) { return has(t, n); })) return;
+    if (fooled(t, name)) return;
     TOPICS[name].words.forEach(function (w) {
       if (!has(t, w) || w.length < length) return;
       tied = w.length === length && best !== name;
@@ -54,7 +61,16 @@ function topic(title) {
       length = w.length;
     });
   });
-  return tied ? null : best;
+  return { topic: tied ? null : best, any: !!best };
+}
+function fooled(t, name) { return TOPICS[name].not.some(function (n) { return has(t, n); }); }
+
+function topic(title) {
+  var s = String(title || ''), t = plain(s), words = worded(t), picture;
+  if (signs.flight(s) && (!words.any || (COULD_BE.aereo.indexOf(words.topic) >= 0 && !SURE.test(s)))) return 'aereo';
+  if (words.any) return words.topic;
+  picture = signs.emoji(s);
+  return picture && !fooled(t, picture) ? picture : null;
 }
 
-module.exports = { TOPICS: TOPICS, topic: topic };
+module.exports = { TOPICS: TOPICS, LIKE: LIKE, topic: topic };

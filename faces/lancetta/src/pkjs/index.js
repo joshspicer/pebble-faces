@@ -19,7 +19,7 @@ phone.run({
       style('coniugazione', 'Coniugazione', 'A verb an hour, a person every ten minutes'),
       style('mercato', 'Al mercato', 'The hour is how many you bought'),
       style('tombola', 'Tombola', 'The minute, and what it means in Naples')]),
-    config.essentials([['First line', 'date'], ['Second line', 'event', { sub: 'La lancetta’s own dial has room for the first only' }]], { when: ['style', ['mercato']] })],
+    config.essentials([['First line', 'date'], ['Second line', 'event', { sub: 'La lancetta’s own dial has room for the first only' }]], { when: ['style', ['mercato']] }, 'SAB 26')],
   needs: function (s) { return { events: true, weather: s.style === 'frase' || words.has(s.style), sun: s.style === 'italica' }; },
   data: function (got, s, events) {
     if (words.has(s.style)) return words.plan(s.style, got.weather, events, Date.now() / 1000);

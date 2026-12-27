@@ -1,12 +1,12 @@
 A cat that lives your day with you, and one line of Italian that says where it is. Built for Pebble Round 2.
 
-- It follows your calendar. Before a flight it waits in front of the map, then it's in volo, then asleep under the wing. Before dinner it hides behind the spaghetti. At the dentist, dal dentista.
+- It follows your calendar, in English or Italian, and knows a flight from “BOS-SEA”, “Alaska 25” or a ✈. Before one it waits by the suitcase, then it's in volo. Before dinner it hides behind the spaghetti. At the dentist, dal dentista. For anything else, it's by the clock, then at the door.
 - It follows the weather: under the umbrella in the rain, in a scarf by the snowman, on the roof under the moon.
 - With nothing on, it wanders: sul divano, nella vasca, dietro la torta.
 - It doesn't get stale. Hundreds of scenes, shuffled, and each one shows before any comes round again, so the same meeting looks different every week.
 - The small word that says where is in red: sul, sotto, dietro, accanto. Every line has been checked against real Italian.
 - Raise your wrist and it moves for about a second. You can turn that off.
 
-By the time and at the bottom: the date, the time in UTC, your next event, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
+Your next event is under the time and the date is at the bottom, or the time in UTC, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
 
 Your event titles are read on your phone and stay there and on your watch. The weather is from Open-Meteo, for where you are.

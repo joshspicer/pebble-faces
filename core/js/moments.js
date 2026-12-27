@@ -9,6 +9,7 @@ var topics = require('./topics');
 
 var HOUR = 3600, AHEAD = 36 * HOUR;
 var BEFORE = 3 * HOUR, SOON = HOUR, AFTER = HOUR, LONGEST = 8 * HOUR; // round an event
+var ANY = 'evento';                   // the decks for an event with no topic, if there are any; one with a topic comes before it
 var TREAT = 30;                       // about one hour in this many
 var COLD = 2, HOT = 29, SCARF = 5;    // °C
 var RAIN = 1, SNOW = 2, NIGHT = 4, WARM = 8; // layers, as the watch has them
@@ -53,10 +54,10 @@ function deal(state, decks, name, previous, random) {
   return deck.last;
 }
 
-// The deck a pack has for a name: its own, its topic's, or ''.
+// The deck a pack has for a name: its own, its topic's, the same of a topic it's like, or ''.
 function named(pack, name) {
-  var topic = name.split('.')[0];
-  return pack.decks[name] ? name : pack.decks[topic] ? topic : '';
+  var topic = name.split('.')[0], like = topics.LIKE[topic];
+  return pack.decks[name] ? name : pack.decks[topic] ? topic : like ? named(pack, name.replace(topic, like)) : '';
 }
 
 // What an event has to say at a time: { deck, key, rank }, the lower the more it matters.
@@ -67,7 +68,7 @@ function phase(e, t, pack) {
   else if (t >= end && t < end + AFTER) at = ['dopo', 2];
   else if (t >= e.start - BEFORE && t < e.start - SOON) at = ['prima', 3];
   else return null;
-  return { deck: named(pack, e.topic + '.' + at[0]), rank: at[1], key: e.start + e.topic + at[0] };
+  return { deck: named(pack, e.topic + '.' + at[0]), rank: at[1] + (e.topic === ANY ? 4 : 0), key: e.start + e.topic + at[0] };
 }
 
 function eventAt(events, t, pack) {
@@ -110,8 +111,8 @@ function plan(ctx, pack, state, random) {
   state = state && state.decks ? state : { salt: Math.floor(random() * 0x7fffffff), decks: {}, dealt: [] };
   var from = Math.floor(ctx.now / HOUR) * HOUR, to = from + AHEAD, cuts = [], events = [];
   (ctx.events || []).forEach(function (e) {
-    var topic = topics.topic(e.title);
-    if (!topic || !named(pack, topic + '.prima')) return;
+    var topic = topics.topic(e.title) || ANY;
+    if (!named(pack, topic + '.prima')) return;
     var end = Math.max(e.end || e.start, e.start + HOUR / 2);
     events.push({ start: e.start, end: end, topic: topic });
     end = Math.min(end, e.start + LONGEST);

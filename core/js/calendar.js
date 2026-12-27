@@ -2,7 +2,7 @@
 // Pebble.subscribeToSource({ category, item, properties, onData, onError }), where onData gets { instances:
 // [{ properties: { name {shortText}, starts_at and ends_at {timestamp: {value: unix s}}, all_day {boolean} } }] }
 // (developer.repebble.com/guides/communication/using-pebblekit-js "Plugins"). It needs the Calendar permission.
-var TITLE = 36;         // characters kept: the watch cuts a title to fit
+var TITLE = 36;         // characters kept, never half an emoji: the watch cuts a title to fit
 var KEY = 'last-event'; // localStorage: the last event that started, which the source drops once it's over
 
 var events = null;
@@ -16,7 +16,7 @@ function timed(instances) {
   (instances || []).forEach(function (i) {
     var p = i.properties || {}, start = time(p.starts_at);
     if (!start || (p.all_day && p.all_day.boolean && p.all_day.boolean.value)) return;
-    out.push([start, String(text(p.name) || 'Event').replace(/[\t\n]/g, ' ').substring(0, TITLE), time(p.ends_at) || start]);
+    out.push([start, String(text(p.name) || 'Event').replace(/[\t\n]/g, ' ').substring(0, TITLE).replace(/[\ud800-\udbff]$/, ''), time(p.ends_at) || start]);
   });
   return out.sort(function (a, b) { return a[0] - b[0]; });
 }
