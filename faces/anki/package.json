@@ -1,0 +1,50 @@
+{
+  "name": "pebble-face-anki",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Stack for Anki",
+    "uuid": "3c92b141-7980-48d2-8861-bdc0cfbe230d",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "messageKeys": [
+      "REFRESH",
+      "EVENTS",
+      "SUN",
+      "REPORT",
+      "DATA",
+      "OPTIONS",
+      "LARGE"
+    ],
+    "resources": {
+      "media": []
+    },
+    "usesPermissions": [
+      {
+        "name": "Calendar",
+        "required": false,
+        "reason": "To show your events"
+      },
+      {
+        "name": "ReadCards",
+        "plugin": "8c6b61c0-a5e3-4c59-b888-1704f0060279",
+        "required": true,
+        "reason": "To show your cards and how many are due"
+      }
+    ]
+  }
+}

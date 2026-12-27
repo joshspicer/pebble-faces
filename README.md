@@ -30,6 +30,12 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   topic its color in Calipers and Next stop.
 - `faces/lancetta/` has eight styles, a file each (`styles.h`), and Carta's deck, `cards.txt`. `decks.txt` says which
   verbs, cards and foods go with an event's topic, the weather or the season; `src/pkjs/words.js` deals them. `tools/cards.py` packs both.
+- `faces/anki/` has four styles of what's due in Anki, a file each (`styles.h`), and reads the cards from `plugins/anki/`: it needs that
+  plugin. `study.js` puts what the watch needs in 255 bytes. `core/c/cards_draw.c` lays out a card, for the face and the app.
+  Neither is in the store yet.
+
+  ![The stack](faces/anki/screenshots/gabbro_1.png) ![One card](faces/anki/screenshots/gabbro_2.png)
+  ![Sixty](faces/anki/screenshots/gabbro_3.png) ![Heatmap](faces/anki/screenshots/gabbro_4.png)
 - Each face links to both (`src/c/core`, `src/pkjs/core`).
 
 `icons.c` and `icons.h` are the same files as in [Pilot Briefing GMT](https://github.com/joshspicer/pebble-round-pilot-gmt)
@@ -46,7 +52,7 @@ or wind limit of its own: only the wearer can enter one. A forecast's hour is th
 ## Work on one
 
 ```bash
-python3 tools/new.py <face> "<Name>" [report] [events] [sun] [weather] [chart] [settings] [<domain>]   # start it, or update package.json
+python3 tools/new.py <face> "<Name>" [report] [events] [sun] [weather] [chart] [cards] [settings] [<domain>]   # start it, or update package.json
 python3 tools/glyphs.py <face>       # draw its fonts (needs skia-python and numpy)
 python3 tools/pictures.py <face> <style>=<screenshot.png>...   # its styles' pictures, for the settings page (needs Pillow)
 cd faces/<face> && pebble build && pebble install --emulator gabbro

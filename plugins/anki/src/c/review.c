@@ -58,15 +58,13 @@ static void tab(GContext *ctx, Tab kind, int degrees) {
 
 static void draw_card(GContext *ctx) {
   char s[24];
+  cards_draw(ctx, &s_card, s_open, GRect(TEXT_X, 50, TEXT_W, 152), GColorWhite, GColorCyan);
   if (!s_open) {
-    text_box(ctx, s_card.front, F_GOTHIC_28B, GRect(TEXT_X, 54, TEXT_W, 144), GColorWhite);
     snprintf(s, sizeof(s), "%d left", left() ? left() : 1);
     text_draw(ctx, s, F_GOTHIC_18, TEXT_MIDDLE, 212, CENTER, GColorLightGray);
     tab(ctx, TAB_FLIP, 90);
     return;
   }
-  text_box(ctx, s_card.front, F_GOTHIC_18B, GRect(TEXT_X + 8, 52, TEXT_W - 8, 58), GColorLightGray);
-  text_box(ctx, s_card.back, F_GOTHIC_28B, GRect(TEXT_X, 114, TEXT_W, 92), GColorCyan);
   tab(ctx, TAB_GOOD, 60);
   tab(ctx, TAB_AGAIN, 120);
 }
@@ -77,7 +75,7 @@ static void draw_none(GContext *ctx) {
   if (!data_text(SLOT_DATA)[0]) {
     text_box(ctx, "Getting your cards", F_GOTHIC_24B, GRect(40, 80, 180, 100), GColorWhite);
   } else if ((left() || !data_field(data_text(SLOT_DATA), DUE, s, sizeof(s))) && data_field(data_text(SLOT_DATA), PROBLEM, why, sizeof(why))) {
-    text_box(ctx, why, F_GOTHIC_24B, GRect(36, 66, 188, 128), GColorWhite);
+    cards_words(ctx, why, F_GOTHIC_24B, GRect(36, 66, 188, 128), GColorWhite);
   } else if (more && left()) {
     text_box(ctx, connection_service_peek_pebble_app_connection() ? "Getting more" : "More when your phone's back", F_GOTHIC_24B, GRect(40, 80, 180, 100), GColorWhite);
   } else {

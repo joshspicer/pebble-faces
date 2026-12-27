@@ -20,12 +20,12 @@ static Window *s_window;
 static Layer *s_canvas;
 static time_t s_asked, s_more_until;
 static AppTimer *s_more_timer, *s_flick_timer, *s_frame_timer;
-static int s_ms;
+static int s_ms, s_more;
 static uint16_t s_frame_at; // the last frame's milliseconds into its second
 
 static void update(Layer *layer, GContext *ctx) {
   time_t now = time(NULL);
-  State st = { .now = now, .t = *localtime(&now), .more = s_more_until > now, .ms = s_ms };
+  State st = { .now = now, .t = *localtime(&now), .more = s_more_until > now ? s_more : 0, .ms = s_ms };
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, layer_get_bounds(layer), 0, GCornerNone);
   s_face->draw(ctx, &st);
@@ -68,6 +68,7 @@ static void flick(AccelAxisType axis, int32_t direction) {
   app_timer_cancel(s_flick_timer);
   s_flick_timer = NULL;
   if (s_more_timer) app_timer_cancel(s_more_timer);
+  s_more = s_more_until > time(NULL) ? s_more + 1 : 1;
   s_more_until = time(NULL) + s_face->more_for;
   s_more_timer = app_timer_register(s_face->more_for * 1000 + 100, more_done, NULL);
   redraw();

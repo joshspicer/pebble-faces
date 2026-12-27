@@ -6,7 +6,7 @@
 typedef struct {
   time_t now;
   struct tm t;      // local time
-  bool more;        // the wearer has just asked for more: two wrist flicks (the first lights the screen)
+  int more;         // how often the wearer has just asked for more, with two wrist flicks (the first lights the screen); 0 again after `more_for`
   int ms;           // into the second of movement as the wrist is raised, up to MOVE_FOR; 0 at rest
 } State;
 

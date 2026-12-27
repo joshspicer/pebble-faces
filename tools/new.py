@@ -1,4 +1,4 @@
-"""Starts a face's folder: python tools/new.py <folder> "<Name>" [report|events|sun|weather|<domain>]...
+"""Starts a face's folder: python tools/new.py <folder> "<Name>" [report|events|sun|weather|chart|cards|settings|<domain>]...
 
 The words after the name are what it needs: they set its permissions, and one with none has no phone side. A folder that's there keeps its files; only
 package.json's needs and its fonts (fonts.txt) are brought up to date.
@@ -40,6 +40,9 @@ if domains:
                         'reason': 'To get what the face shows'})
 if 'events' in needs:
     permissions.append({'name': 'Calendar', 'required': False, 'reason': 'To show your events'})
+if 'cards' in needs:
+    plugin = json.loads((ROOT / 'plugins/anki/package.json').read_text())['pebble']['uuid']
+    permissions.append({'name': 'ReadCards', 'plugin': plugin, 'required': True, 'reason': 'To show your cards and how many are due'})
 fonts = folder / 'fonts.txt'
 media = [{'type': 'raw', 'name': n, 'file': n + '.bin'} for n in
          ([line.split()[0] for line in fonts.read_text().splitlines()] if fonts.exists() else [])]
