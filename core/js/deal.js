@@ -1,5 +1,6 @@
 // Dealing at random: every one of a deck has its turn before any comes round again, and never the same twice running.
 var HOUR = 3600;
+var EARLY = 30; // seconds the watch's clock may be ahead of the phone's as it asks on the hour
 
 function shuffled(list, random) {
   var out = list.slice();
@@ -40,4 +41,4 @@ function hourly(state, all, now, hours, random) {
   return out;
 }
 
-module.exports = { shuffled: shuffled, refill: refill, hourly: hourly };
+module.exports = { EARLY: EARLY, shuffled: shuffled, refill: refill, hourly: hourly };

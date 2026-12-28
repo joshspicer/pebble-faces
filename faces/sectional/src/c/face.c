@@ -27,7 +27,7 @@
 #define ASK_STILL (15 * 60)
 #define MISSED 2                   // askings without a position make the chart an old one
 
-typedef enum { AT, CHART, WHERE, FROM, HEADING, STOP, TRAIL } Field; // of DATA (src/pkjs/following.js)
+typedef enum { AT, CHART, WHERE, FROM, HEADING, STOP, TRAIL, YOU } Field; // of DATA (src/pkjs/following.js)
 
 static const Glyphs *s_hour, *s_minute;
 static char s_slid[8]; // where the chart last slid to
@@ -60,19 +60,19 @@ static int32_t eased(int32_t from, int ms) { // to nothing, slower as it gets th
 
 static int32_t within(int32_t n, int32_t most) { return n > most ? most : n < -most ? -most : n; }
 
-static void wearer(GContext *ctx, int heading, bool lost, int ripple) {
+static void wearer(GContext *ctx, Pt at, int heading, bool lost, int ripple) {
   static const Pt kArrow[] = { PT(0, -11), PT(8, 9), PT(0, 5), PT(-8, 9) };
-  if (ripple) paint_arc(ctx, HERE, (8 + 18 * ripple / MOVE_FOR) * PX, 0, TRIG_MAX_ANGLE, 2 * PX, GColorSunsetOrange);
+  if (ripple) paint_arc(ctx, at, (8 + 18 * ripple / MOVE_FOR) * PX, 0, TRIG_MAX_ANGLE, 2 * PX, GColorSunsetOrange);
   if (heading >= 0) {
-    paint_shape(ctx, kArrow, ARRAY_LENGTH(kArrow), HERE, DEG(heading), lost ? GColorDarkGray : GColorRed, 2 * PX, GColorWhite);
+    paint_shape(ctx, kArrow, ARRAY_LENGTH(kArrow), at, DEG(heading), lost ? GColorDarkGray : GColorRed, 2 * PX, GColorWhite);
     return;
   }
-  paint_disc(ctx, HERE, 8 * PX, GColorWhite);
-  paint_disc(ctx, HERE, 6 * PX, lost ? GColorDarkGray : GColorRed);
-  if (lost) paint_disc(ctx, HERE, 3 * PX, GColorWhite);
+  paint_disc(ctx, at, 8 * PX, GColorWhite);
+  paint_disc(ctx, at, 6 * PX, lost ? GColorDarkGray : GColorRed);
+  if (lost) paint_disc(ctx, at, 3 * PX, GColorWhite);
 }
 
-// The chart, slid under the wearer, and the way they came.
+// The chart, slid under the wearer, and the way they came. Or an airport's, with them on it only where they are.
 static void land(GContext *ctx, const State *st) {
   const char *data = data_text(SLOT_DATA);
   char where[8], from[8], trail[160];
@@ -103,7 +103,10 @@ static void land(GContext *ctx, const State *st) {
     paint_disc(ctx, p, 3 * PX, GColorMelon);
     last = p;
   }
-  wearer(ctx, number(HEADING, 10), old(st->now), new ? 0 : st->ms);
+  if (data_field(data, YOU, where, sizeof(where))) { // it's of an airport near them
+    at = place(where);
+    if (where[0] != 'o') wearer(ctx, (Pt){ at.x + corner.x, at.y + corner.y }, -1, old(st->now), st->ms);
+  } else wearer(ctx, HERE, number(HEADING, 10), old(st->now), new ? 0 : st->ms);
 }
 
 // "PAINE (PAE) VFR", less the name where there's no room for it.
@@ -169,4 +172,4 @@ static void draw(GContext *ctx, const State *st) {
   if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, EVENT_Y, CENTER, INK, PAPER);
 }
 
-int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = true, .options = "00230" }); }
+int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = true, .turns = OPT_OWN, .options = "002300" }); }

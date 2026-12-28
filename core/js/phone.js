@@ -15,10 +15,12 @@
 //   notice(got) → what the settings say first of all, { title, text }, or null; asked whenever something comes by itself
 //   sources(settings) → what plugins it reads, if the wearer has them: { name: { category, item, read } }, in got.plugins
 //   fetch(ask, settings, got): more answers
-//   place(at, live, get, done): what it makes of the position, done({ data, large })
+//   place(at, live, get, done, near): what it makes of the position, done({ data, large, airport }), the last a place whose report it shows, if
+//     it isn't the nearest; `near` are the stations round there, if it needs those
 var airports = require('./airport');
 var calendar = require('./calendar');
 var configs = require('./config');
+var deal = require('./deal');
 var following = require('./follow');
 var metar = require('./metar');
 var net = require('./net');
@@ -30,7 +32,6 @@ var SHARED_FOR = 45 * 60;       // seconds a plugin's answer stands: ours give a
 var SHARED_BY = 8000;           // ms to wait for its first
 var AGE = 30 * 60, AGE_MOVING = 60; // seconds old a position may be, and for a face that follows it
 var TRIES = 3, AGAIN_MS = 4000;
-var EARLY = 30;                 // seconds the watch's clock may be ahead of the phone's as it asks on the hour
 var TOGETHER_MS = 200;          // what comes by itself within this goes in one message
 
 function get(url, done, binary) {
@@ -127,7 +128,7 @@ function run(face) {
   }
 
   function turn() {
-    var now = Date.now() / 1000 + EARLY, events = calendar.list(now) || [];
+    var now = Date.now() / 1000 + deal.EARLY, events = calendar.list(now) || [];
     config.turn(now, function (style) { return !!face.idle && face.idle(style, events, live, now); });
   }
 
@@ -157,9 +158,10 @@ function run(face) {
   // Every answer it needs, then the message from them all; only the newest refresh's counts.
   function refresh() {
     turn();
-    var s = config.load(), needs = wants(s), got = { plugins: plugins() }, waiting = 1, mine = ++asks;
+    var s = config.load(), needs = wants(s), got = { plugins: plugins() }, waiting = 1, mine = ++asks, placing = null;
     function settle() {
       if (--waiting || mine !== asks) return;
+      if (placing) { var go = placing; placing = null; go(); return; }
       if (face.airport && got.airport && got.airport.here) got.airport = face.airport(got.airport, s, config);
       last = got;
       message();
@@ -193,13 +195,17 @@ function run(face) {
     if (needs.sun || needs.weather || face.place || (needs.report && !s.airport)) {
       waiting++;
       net.position(face.place ? AGE_MOVING : AGE, function (at, live) {
-        if (face.place) {
+        function place() {
           waiting++;
           face.place(at, live, function (url, binary, then) { get(url, then, binary); }, function (place) {
             got.place = place;
+            if (needs.near && place) config.note('turns', 'hour', { text: place.airport ? 'Now ' + (place.airport.here.whole || place.airport.here.name) : '' });
+            if (place && place.airport) got.airport = place.airport;
             settle();
-          });
+          }, needs.near && got.airport && got.airport.near);
         }
+        if (face.place && needs.near) placing = place; // it may be of one of those
+        else if (face.place) place();
         if (at && (needs.sun || needs.weather)) ask('weather', weatherURL(at));
         if (needs.report && !s.airport) airport(at);
         settle();

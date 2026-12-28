@@ -12,9 +12,8 @@ function near(s) { return s.turns === 'hour'; }
 phone.run({
   name: 'Pattern',
   sections: [
-    { title: 'Airport', settings: [phone.AIRPORT,
-      config.turns('This airport', 'One nearby', 'At random, wherever the wind favors a runway. Its code is at the top.'),
-      config.choice('round', 'How near', [['10', '10 NM'], ['25', '25 NM'], ['50', '50 NM']], { def: '25', when: ['turns', ['hour']] })] },
+    { title: 'Airport', settings: [phone.AIRPORT].concat(
+      config.nearby('This airport', 'One nearby', 'At random, wherever the wind favors a runway. Its code is at the top.', '25')) },
     { title: 'Runway', settings: [
       config.choice('runway', 'If several suit the wind', [['long', 'Longest'], ['short', 'Shortest']]),
       config.choice('number', 'Its number', [['shown', 'Shown'], ['hidden', 'Hidden']], { watch: true })] },

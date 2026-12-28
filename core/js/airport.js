@@ -105,7 +105,7 @@ function gather(ask, id, at, want, now, done) {
       done({ here: here, forecast: forecast(got.taf, ends(m), now), near: got.near.map(function (s) {
         var out = station(s, ends(s), want.short);
         out.away = Math.round(away(m, s));
-        if (want.round) out.whole = s.name;
+        if (want.round) { out.whole = s.name; out.lat = s.lat; out.lon = s.lon; }
         return out;
       }) }, m.name);
     }

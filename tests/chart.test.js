@@ -77,6 +77,14 @@ test('airports don\'t crowd, and the ones with towers go first', function () {
   assert.deepStrictEqual(shown.map(function (a) { return a.tower; }), [true, false]);
   assert.strictEqual(shown[0].heading, 160);
 });
+test('the airport a chart is of is on it, however busy its neighbours', function () {
+  function one(id, faa, lat, tower) { return { icaoId: id, faaId: faa, lat: lat, lon: -100, tower: tower, priority: '5', runways: [{ dimension: '5000x100', alignment: 90 }] }; }
+  var list = [one('KBIG', 'BIG', 40.005, 'T'), one(null, '0S9', 40, '-')];
+  function first(id) { return chart.airports(chart.square({ id: id, lat: 40, lon: -100 }, 15), list).map(function (a) { return a.tower; }); }
+  assert.deepStrictEqual(first('K0S9'), [false]);
+  assert.deepStrictEqual(first(undefined), [true]);
+  assert.deepStrictEqual(first('KS31'), [false], 'not in the list');
+});
 test('however busy the coast, a chart fits what the watch keeps', function () {
   var rings = [];
   for (var i = 0; i < 40; i++) {
@@ -118,12 +126,12 @@ function get(url, binary, then) {
   else if (/airport/.test(url)) then('[]');
   else then('{"features":[]}');
 }
-function follow(minutes, at, live) {
+function follow(minutes, at, live, near) {
   var out;
   fetched = 0;
   clock = DAY + 12 * 3600 + minutes * 60;
   Date.now = function () { return clock * 1000; };
-  following.follow(at, live !== false, get, function (p) { out = p; });
+  following.follow(at, live !== false, get, function (p) { out = p; }, near);
   Date.now = realNow;
   return out;
 }
@@ -142,6 +150,32 @@ test('a new chart only for real movement, and what was true stands without a sig
   var next = follow(45, { lat: 41.2, lon: -100 });
   assert.notStrictEqual(next.large.id, first.large.id);
   assert.ok(next.large.radius > 15 && next.data.split('\t')[2] === '800800');
+});
+test('an airport near them each hour, while they\'re still; its chart is kept, and they\'re on it only where they are', function () {
+  kept = {}; up = true;
+  function near(minutes) {
+    return [['KAAA', 40.1, -100], ['KBBB', 40, -99], ['KCCC', 39, -100]].map(function (a) { return { id: a[0], lat: a[1], lon: a[2], at: DAY + 12 * 3600 + minutes * 60 - 900 }; });
+  }
+  var seen = [], where = {};
+  for (var h = 0; h < 9; h++) {
+    var one = follow(h * 60 + 1, AT, true, near(h * 60)), id = one.airport.here.id, fields = one.data.split('\t');
+    if (h >= 3) assert.strictEqual(fetched, 0, 'kept');
+    assert.strictEqual(String(one.large.id), fields[1]);
+    assert.deepStrictEqual([one.large.lat, one.large.lon], [one.airport.here.lat, one.airport.here.lon]);
+    where[id] = fields.slice(5).join('|');
+    assert.strictEqual(follow(h * 60 + 40, AT, true, near(h * 60 + 40)).airport.here.id, id, 'through the hour');
+    seen.push(id);
+  }
+  for (var i = 0; i < 9; i += 3) assert.strictEqual(new Set(seen.slice(i, i + 3)).size, 3);
+  assert.ok(/^6 NM NORTH OF YOU\|\|[0-9a-f]{6}$/.test(where.KAAA), where.KAAA);
+  assert.strictEqual(where.KBBB, '46 NM EAST OF YOU||off');
+  assert.strictEqual(where.KCCC, '60 NM SOUTH OF YOU||off');
+  assert.strictEqual(follow(9 * 60 + 5, AT, true, []).airport, undefined, 'none reports: round them');
+  assert.ok(follow(9 * 60 + 6, null, false, near(9 * 60)).data.split('\t')[5] === '', 'nowhere is known');
+  var moved = follow(9 * 60 + 15, { lat: 40.3, lon: -100 }, true, near(9 * 60 + 15));
+  assert.ok(!moved.airport && moved.data.split('\t')[4] === '0', 'on the move it follows them');
+  up = false; kept = {};
+  assert.strictEqual(follow(10 * 60, AT, true, near(10 * 60)), null, 'no network');
 });
 test('nothing at all, with no position ever', function () { kept = {}; assert.strictEqual(follow(0, null, false), null); });
 test('what the watch is sent fits, after the longest day', function () {

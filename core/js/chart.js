@@ -83,15 +83,21 @@ function airspace(sq, features) {
   return out;
 }
 
-// The airports to show, the busiest first and none on top of another: [x, y, has a tower, its longest runway's heading].
+var UNSAID = 255; // for a heading
+var AIRPORT = 'https://aviationweather.gov/api/data/airport?format=json&';
+
+// The airports to show, the one it's of before any (`middle.id`; it's there even if nothing's known of it), then the busiest, and none on
+// top of another: [x, y, has a tower, its longest runway's heading].
 function airports(sq, list) {
-  var shown = [];
+  var id = sq.middle.id, shown = id && !list.some(its) ? [{ at: sq.place(sq.middle.lat, sq.middle.lon), tower: false, heading: null }] : [];
+  function its(a) { return Boolean(id) && (a.icaoId || 'K' + a.faaId) === id; } // small fields have only the FAA's
   list.map(function (a) {
     var runway = (a.runways || []).slice().sort(function (p, q) { return parseInt(q.dimension, 10) - parseInt(p.dimension, 10); })[0];
-    return { at: sq.place(a.lat, a.lon), tower: a.tower === 'T', order: Number(a.priority) - (a.tower === 'T' ? 10 : 0), heading: runway && runway.alignment };
+    return { at: sq.place(a.lat, a.lon), tower: a.tower === 'T', heading: runway && runway.alignment > 0 ? runway.alignment : null,
+      its: its(a), order: Number(a.priority) - (a.tower === 'T' ? 10 : 0) };
   }).filter(function (a) {
-    return a.heading > 0 && a.at[0] > 0 && a.at[0] < 1 && a.at[1] > 0 && a.at[1] < 1;
-  }).sort(function (a, b) { return a.order - b.order; }).forEach(function (a) {
+    return (a.heading || a.its) && a.at[0] > 0 && a.at[0] < 1 && a.at[1] > 0 && a.at[1] < 1;
+  }).sort(function (a, b) { return b.its - a.its || a.order - b.order; }).forEach(function (a) {
     var clear = shown.every(function (b) { return Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) * 2 * HALF >= APART; });
     if (clear && shown.length < AIRPORTS) shown.push(a);
   });
@@ -140,7 +146,7 @@ function byte(n) { return Math.max(0, Math.min(255, Math.round(n * 255))); }
 // The chart's bytes: each outline simplified as little as makes them all fit.
 function encode(id, layers, fields, grid) {
   var head = [id >>> 24, id >>> 16 & 255, id >>> 8 & 255, id & 255], tail = [];
-  fields.forEach(function (a) { tail.push(KIND.AIRPORT, 0, 2, byte(a.at[0]), byte(a.at[1]), Math.round(a.heading) % 180, a.tower ? 1 : 0); });
+  fields.forEach(function (a) { tail.push(KIND.AIRPORT, 0, 2, byte(a.at[0]), byte(a.at[1]), a.heading ? Math.round(a.heading) % 180 : UNSAID, a.tower ? 1 : 0); });
   grid.forEach(function (l) { tail.push(KIND.LINE, 0, 1, l[0], byte(l[1])); });
   for (var least = 3; ; least *= 1.4) { // px²
     var body = [], unit = 1 / (4 * HALF * HALF);
@@ -156,7 +162,8 @@ function encode(id, layers, fields, grid) {
   }
 }
 
-// Gathers a chart round `middle` and gives done(its bytes, or null; whether every source answered). get(url, binary, then) fetches: then(text or bytes, or null).
+// Gathers a chart round `middle`, which has an `id` if it's an airport, and gives done(its bytes, or null; whether every source answered).
+// get(url, binary, then) fetches: then(text or bytes, or null).
 function build(get, id, middle, radius, done) {
   var sq = square(middle, radius), got = { water: [], air: null, airports: null }, waiting = 1, failed = false;
   var sums = new Float64Array(HEIGHTS * HEIGHTS), counts = new Uint16Array(HEIGHTS * HEIGHTS);
@@ -167,7 +174,7 @@ function build(get, id, middle, radius, done) {
       outline.smooth(sums.map(function (h, i) { return h / counts[i]; }), HEIGHTS, CELLS, way, way);
     if (heights) steps(heights).forEach(function (feet, i) { layers.push({ kind: KIND.HIGH + i, rings: outline.trace(heights, CELLS, feet / FEET) }); });
     layers.push({ kind: KIND.WATER, rings: outline.trace(outline.cover(got.water, CELLS), CELLS, 0.5) });
-    done(encode(id, layers.concat(airspace(sq, got.air || [])), airports(sq, got.airports || []), lines(sq)), Boolean(heights && got.airports && got.air));
+    done(encode(id, layers.concat(airspace(sq, got.air || [])), airports(sq, (got.its || []).concat(got.airports || [])), lines(sq)), Boolean(heights && got.airports && got.air && (got.its || !middle.id)));
   }
   function ask(url, binary, then) {
     function answered(body) { then(body); settle(); }
@@ -195,9 +202,10 @@ function build(get, id, middle, radius, done) {
       if (picture) climb(s, picture, sums, counts);
     });
   });
-  ask('https://aviationweather.gov/api/data/airport?format=json&zoom=9&bbox=' + [sq.south, sq.west, sq.north, sq.east].map(function (n) { return n.toFixed(2); }), false, function (text) {
+  ask(AIRPORT + 'zoom=9&bbox=' + [sq.south, sq.west, sq.north, sq.east].map(function (n) { return n.toFixed(2); }), false, function (text) {
     got.airports = json(text);
   });
+  if (middle.id) ask(AIRPORT + 'ids=' + middle.id + ',' + middle.id.replace(/^K/, ''), false, function (text) { got.its = json(text); }); // the others are only the larger ones
   ask('https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Class_Airspace/FeatureServer/0/query?f=json&where=' +
     encodeURIComponent("CLASS IN ('B','C','D')") + '&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&outFields=IDENT,CLASS,LOWER_VAL&geometryPrecision=3&maxAllowableOffset=0.002&geometry=' +
     [sq.west, sq.south, sq.east, sq.north].map(function (n) { return n.toFixed(2); }), false, function (text) {

@@ -33,7 +33,7 @@ Keep it simple, cohesive and well thought out. Less is more, and never over-desi
 
 ## Passive info
 
-- Something new to notice now and then, without doing anything: another runway nearby, another style, another card. Pattern can move to an airport nearby. Horizon, La lancetta and Card Stack can take a new style each hour from the ones you tick, and One card a new card. Il gatto has always worked this way, and you pick how often it moves.
+- Something new to notice now and then, without doing anything: another runway nearby, another style, another card. Pattern and Sectional can move to an airport nearby. Horizon, La lancetta and Card Stack can take a new style each hour from the ones you tick, and One card a new card. Il gatto has always worked this way, and you pick how often it moves.
 - It's slow and random, and you set the options, like how far away "nearby" is.
 - A style with nothing to show doesn't get a turn.
 - It's off until you turn it on, and it changes on the hour, so nothing jumps while you're looking at it.

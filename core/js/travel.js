@@ -8,6 +8,7 @@ var RESTED = 12 * 60;     // this long in a place isn't moving
 var KEPT = 80;
 
 function off(a, b) { return { x: (b[1] - a[1]) * Math.cos((a[0] + b[0]) / 2 * DEG) * NM, y: (b[0] - a[0]) * NM }; }
+function course(a, b) { var o = off(a, b); return Math.round((Math.atan2(o.x, o.y) / DEG + 360) % 360); }
 function distance(a, b) { var o = off(a, b); return Math.sqrt(o.x * o.x + o.y * o.y); }
 
 // The places with a new position: those since `midnight`, and the last stop before.
@@ -24,13 +25,12 @@ function now(places, time) {
   var here = places[places.length - 1], last = places[places.length - 2], out = { speed: 0, heading: null, stop: null, trail: [] };
   if (!here) return out;
   if (last && here[2] - last[3] < GAP && time - here[2] < RESTED) {
-    var o = off(last, here);
     out.speed = distance(last, here) / Math.max(60, here[2] - last[3]) * 3600;
-    out.heading = Math.round((Math.atan2(o.x, o.y) / DEG + 360) % 360);
+    out.heading = course(last, here);
   }
   for (var i = places.length - 2; i >= 0 && !out.stop; i--) if (places[i][3] - places[i][2] >= STOP) out.stop = places[i];
   out.trail = places.slice();
   return out;
 }
 
-module.exports = { add: add, now: now, distance: distance };
+module.exports = { add: add, now: now, distance: distance, course: course };

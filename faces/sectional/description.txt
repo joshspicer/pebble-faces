@@ -3,6 +3,7 @@ A chart of where you are, moving under the time. Built for Pebble Round 2.
 - Real coast, lakes, high ground, airports and airspace round you, drawn pale like an aeronautical chart so the time comes first.
 - It follows you. The view widens as you speed up, a dotted line shows the way you've come today, and the chart slides into place as you raise your wrist.
 - When you're still, the bottom line takes turns: the nearest airport and its flight category, its wind, and how far you are from your last stop.
+- If you like, each hour while you're still it shows the chart of another airport within 10, 25 or 50 nautical miles, with its name and weather, and how far it is from you.
 - The time is set like a chart's elevation figure: big hours, small raised minutes, and sixty dashes round the edge for the minutes.
 - The date, the time in UTC, your next event or a complication you picked in the Pebble app, where you want them.
 

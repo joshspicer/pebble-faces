@@ -6,7 +6,7 @@
 // under a face's own marks. Its bytes are shapes, each its kind, how many points (2, the highest first) and an x and a y
 // for each, 0 to 255 across a square CHART_SIDE px wide:
 //   water, ground over the first height and over the second, class B, C and D airspace: outlines (a hole goes the other way)
-//   an airport: its place, then its runway's heading and whether it has a tower
+//   an airport: its place, then its runway's heading (255 if it isn't known) and whether it has a tower
 //   a line across the chart: 0 for a meridian or 1 for a parallel, then where
 #define CHART_SIDE 420
 

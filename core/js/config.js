@@ -56,6 +56,11 @@ function essentials(spots, moves, day) {
 function turns(same, other, means, extra) {
   return choice('turns', 'Each hour', [['same', same], ['hour', other, undefined, { means: means }]], extra);
 }
+// The same for airports, and how near they are (airport.js `round`).
+function nearby(same, other, means, round, extra) {
+  return [turns(same, other, means, extra),
+    choice('round', 'How near', ['10', '25', '50'].map(function (n) { return [n, n + ' NM']; }), { def: round, when: ['turns', ['hour']] })];
+}
 
 function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 
@@ -141,4 +146,4 @@ function config(name, sections) {
   return { load: load, turn: turn, save: save, note: note, notice: notice, options: options, picked: picked, shown: shown, url: url };
 }
 
-module.exports = { config: config, style: style, essentials: essentials, turns: turns, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };
+module.exports = { config: config, style: style, essentials: essentials, turns: turns, nearby: nearby, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };

@@ -62,7 +62,7 @@ static void outline(GContext *ctx, Pt corner, const Shape *s, int32_t width, boo
 static void airport(GContext *ctx, Pt c, int heading, bool tower) {
   Pt end = paint_polar((Pt){ 0, 0 }, AIRPORT_R - PX, DEG(heading));
   paint_disc(ctx, c, AIRPORT_R, tower ? GColorVeryLightBlue : GColorFashionMagenta);
-  paint_line(ctx, (Pt){ c.x - end.x, c.y - end.y }, (Pt){ c.x + end.x, c.y + end.y }, 3 * PX / 2, GColorWhite);
+  if (heading < 180) paint_line(ctx, (Pt){ c.x - end.x, c.y - end.y }, (Pt){ c.x + end.x, c.y + end.y }, 3 * PX / 2, GColorWhite);
 }
 
 static void across(GContext *ctx, bool parallel, int32_t at) {
