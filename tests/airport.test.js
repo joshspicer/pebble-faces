@@ -11,6 +11,10 @@ function group(from, to, change, dir, speed, gust, extra) {
 }
 function taf(groups, hours) { return { issueTime: new Date(T * 1000).toISOString(), validTimeTo: T + (hours || 24) * HOUR, fcsts: groups }; }
 
+test('an airport is called by its FAA code where that is what pilots call it', function () {
+  assert.deepStrictEqual(['KPAE', 'KS31', 'K0S9', 'K12S', 'K1B1', 'KW29', 'PAJN', 'CYVR', 'EGLL', 'LIRF', 'K'].map(airports.short),
+    ['PAE', 'S31', '0S9', '12S', '1B1', 'W29', 'PAJN', 'CYVR', 'EGLL', 'LIRF', 'K']);
+});
 test('each hour is the worst of what may happen in it', function () {
   var f = airports.forecast(taf([group(0, 4, null, 180, 8), group(2, 3, 'TEMPO', 270, 15, 25), group(4, 24, 'FM', 180, 20)]), ENDS, T + 100);
   assert.deepStrictEqual(f.wind.slice(0, 6), [8, 8, 15, 8, 20, 20]);

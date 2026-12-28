@@ -9,8 +9,8 @@
 
 // Sectional: a chart of where the wearer is, pale, that moves under them. Over it the time, set as a chart's maximum elevation
 // figure (big hours, small raised minutes), in a ring of 60 dashes that thicken as the minutes go. The wearer's a red dot
-// under the time, or an arrow while they travel, on a dotted line of the way they've come today. Under that a line that takes
-// turns while they're still, and a spot for the date and the time in UTC; the other spot's over the time.
+// under the time, or an arrow while they travel, on a dotted line of the way they've come today. Under that a spot for the date and
+// the time in UTC, and over it, if they like, a line that takes turns while they're still; the other spot's over the time.
 #define INK GColorDukeBlue
 #define PAPER GColorPastelYellow
 #define RING (117 * PX)
@@ -20,6 +20,7 @@
 #define EVENT_Y 49
 #define LINE_Y 197
 #define SPOT_Y 214
+#define SPOT_ALONE 206             // with no line over it
 #define CLEAR 110                  // px from the middle to clear the ring's thick dashes
 #define FINE 4095                  // steps across the chart its places come in
 #define SLIDE (44 * PX)            // the furthest the chart slides as the light comes on
@@ -29,6 +30,7 @@
 #define ASK_STILL (15 * 60)
 #define MISSED 2                   // askings without a position make the chart an old one
 
+#define OPT_LINE (OPT_OWN + 1)     // the setting after the one for each hour's (src/pkjs/index.js)
 typedef enum { AT, CHART, WHERE, FROM, HEADING, STOP, TRAIL, YOU } Field; // of DATA (src/pkjs/following.js)
 
 static const Glyphs *s_hour, *s_minute;
@@ -128,8 +130,8 @@ static bool weather(const Report *r, char *s, size_t size) {
   return true;
 }
 
-// What the line says this minute: that the chart's old, or the airport; and while the wearer's still, its wind and how far
-// they've come, in turn.
+// What the line says this minute: that the chart's old, whether or not the wearer has the line; or the airport, and while they're
+// still, its wind and how far they've come, in turn.
 static void line(const State *st, char *s, size_t size) {
   Report r = data_report(st->now);
   time_t at = number(AT, 10);
@@ -140,6 +142,7 @@ static void line(const State *st, char *s, size_t size) {
     snprintf(s, size, "CHART FROM %s", clock);
     return;
   }
+  if (!app_option(OPT_LINE)) return;
   int turn = number(HEADING, 10) >= 0 ? 0 : st->t.tm_min % 3;
   if (turn == 1 && weather(&r, s, size)) return;
   if (turn == 2 && data_field(data_text(SLOT_DATA), STOP, s, size)) return;
@@ -163,11 +166,12 @@ static void draw(GContext *ctx, const State *st) {
 
   line(st, s, sizeof(s));
   if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, LINE_Y, CENTER, INK, PAPER);
-  Font f = spots_text(st, OPT_SPOT_1, F_GOTHIC_18B, text_room(SPOT_Y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
-  if (s[0]) text_keyed(ctx, s, f, 130, SPOT_Y, CENTER, INK, PAPER);
+  int y = s[0] || app_option(OPT_LINE) ? SPOT_Y : SPOT_ALONE;
+  Font f = spots_text(st, OPT_SPOT_1, F_GOTHIC_18B, text_room(y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
+  if (s[0]) text_keyed(ctx, s, f, 130, y, CENTER, INK, PAPER);
   if (app_icons(ctx, GPoint(130, 38), 80)) return;
   f = spots_text(st, OPT_SPOT_2, F_GOTHIC_18B, text_room(EVENT_Y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
   if (s[0]) text_keyed(ctx, s, f, 130, EVENT_Y, CENTER, INK, PAPER);
 }
 
-int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = true, .turns = OPT_OWN, .options = "002300" }); }
+int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = true, .turns = OPT_OWN, .options = "0023000" }); }

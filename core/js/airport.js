@@ -23,8 +23,9 @@ function away(a, b) {
   return Math.sqrt(x * x + y * y) * 60;
 }
 
-// Charts and pilots use the three letters of a contiguous US airport.
-function short(id) { return /^K[A-Z]{3}$/.test(id) ? id.substring(1) : id; }
+// Charts and pilots use the FAA's code of a contiguous US airport. Where that has a number in it the airport has no ICAO code of its own
+// (they're four letters: ICAO Doc 7910), and the API puts the K there.
+function short(id) { return /^K[A-Z0-9]{3}$/.test(id) ? id.substring(1) : id; }
 
 // `least`: the shortest of the runways that are as good (runways.js).
 function station(m, ends, least) {

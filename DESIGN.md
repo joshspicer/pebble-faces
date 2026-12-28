@@ -23,6 +23,7 @@ Keep it simple, cohesive and well thought out. Less is more, and never over-desi
 - It's a round screen, and the top and bottom are the narrowest part, so a long event goes where it's wide. This got us on Il gatto, and again on Pattern.
 - One thing alone on a line goes in the middle.
 - You have to be able to read it at a glance. On a real watch the backlight washes colors out, and dim blue goes first.
+- Too busy? Make the extra line a setting, and leave it off. Sectional's airport line is.
 - If the picture already says it, drop the word. Pattern doesn't need "downwind" next to a plane that's on downwind.
 
 ## Tied to the real world
