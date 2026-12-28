@@ -92,11 +92,12 @@ function hours(w) {
 }
 
 // The scenes from now on: [{ at, card, deck }]. `events` are [{ start, end, title }], `weather` [{ start, code, temp, day }]
-// by the hour, `pack` { decks, outdoors: places with weather (layers), hourly: a scene only ever changes on the hour }, `state` what this returned last time in its `state` ({} at first).
+// by the hour, `pack` { decks, outdoors: places with weather (layers), hourly: a scene only ever changes on the hour,
+// every: seconds between scenes, if it isn't an hour }, `state` what this returned last time in its `state` ({} at first).
 function plan(ctx, pack, state, random) {
   random = random || Math.random;
   state = state && state.decks ? state : { salt: Math.floor(random() * 0x7fffffff), decks: {}, dealt: [] };
-  var from = Math.floor(ctx.now / HOUR) * HOUR, to = from + AHEAD, cuts = [], events = [];
+  var every = pack.every || HOUR, from = Math.floor(ctx.now / every) * every, to = from + AHEAD, cuts = [], events = [];
   (ctx.events || []).forEach(function (e) {
     var topic = topics.topic(e.title) || ANY;
     if (!named(pack, topic + '.prima')) return;
@@ -105,7 +106,7 @@ function plan(ctx, pack, state, random) {
     end = Math.min(end, e.start + LONGEST);
     if (!pack.hourly) cuts.push(e.start - BEFORE, e.start - SOON, e.start, end, end + AFTER);
   });
-  for (var t = from; t < to; t += HOUR) cuts.push(t);
+  for (var t = from; t < to; t += every) cuts.push(t);
   cuts = cuts.filter(function (c, i, all) { return c >= from && c < to && all.indexOf(c) === i; }).sort(function (a, b) { return a - b; });
 
   var before = {}, out = [], previous = null;
@@ -114,8 +115,8 @@ function plan(ctx, pack, state, random) {
     var w = (ctx.weather || []).filter(function (x) { return x.start <= at && at < x.start + HOUR; })[0], on = eventAt(events, at, pack);
     var deck = on ? on.deck : named(pack, idle(at, w, ctx, state.salt)), key = (on ? on.key : deck) + '@' + at;
     var last = out[out.length - 1], had = before[key];
-    // A cut that changes nothing isn't one: only the hour and what matters move the cat.
-    if (last && last.on === (on ? on.key : deck) && at % HOUR) return;
+    // A cut that changes nothing isn't one: only its time and what matters move the cat.
+    if (last && last.on === (on ? on.key : deck) && at % every) return;
     if (had) delete before[key];
     var card = had ? had.card : deal(state, pack.decks, deck, previous, random);
     previous = card;

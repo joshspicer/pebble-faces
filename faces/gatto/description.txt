@@ -2,7 +2,7 @@ A cat that lives your day with you, and one line of Italian that says where it i
 
 - It follows your calendar, in English or Italian, and knows a flight from “BOS-SEA”, “Alaska 25” or a ✈. Before one it waits by the suitcase, then it's in volo. Before dinner it hides behind the spaghetti. At the dentist, dal dentista. For anything else, it's by the clock, then at the door.
 - It follows the weather: under the umbrella in the rain, in a scarf by the snowman, on the roof under the moon.
-- With nothing on, it wanders: sul divano, nella vasca, dietro la torta.
+- With nothing on, it wanders: sul divano, nella vasca, dietro la torta. Every hour, every half hour or every two, as you like.
 - It doesn't get stale. Hundreds of scenes, shuffled, and each one shows before any comes round again, so the same meeting looks different every week.
 - The small word that says where is in red: sul, sotto, dietro, accanto. Every line has been checked against real Italian.
 - Flick your wrist three times, quickly, and the line and the date are in English for a few seconds.

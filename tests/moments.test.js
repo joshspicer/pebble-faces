@@ -96,6 +96,20 @@ test('no events, no weather, no memory: still a cat', function () {
   assert.ok(moments.plan({ now: FROM }, pack, null, r).scenes.length === 36);
   assert.ok(moments.plan({ now: FROM }, pack, { nonsense: 1 }, r).scenes.length === 36);
 });
+test('it can move every half hour or every two, and by the hour it\'s as without a pace', function () {
+  [1800, 3600, 7200].forEach(function (every) {
+    var state = null, plain = null, paced = { decks: pack.decks, outdoors: pack.outdoors, every: every }, rnd = random(9), same = random(9), last = null;
+    for (var t = FROM; t < FROM + 4 * DAY; t += 900) {
+      var ctx = { now: t }, p = moments.plan(ctx, paced, state, rnd);
+      state = JSON.parse(JSON.stringify(p.state));
+      p.scenes.forEach(function (s, n) { assert.ok(s.at % every === 0 && (!n || s.at - p.scenes[n - 1].at === every)); });
+      assert.ok(p.scenes[0].at <= t && t < p.scenes[0].at + every && moments.encode(p.scenes).length < 256);
+      if (last) assert.strictEqual(p.scenes[0].card === last.card, p.scenes[0].at === last.at);
+      last = p.scenes[0];
+      if (every === 3600) assert.strictEqual(moments.encode((plain = moments.plan(ctx, pack, plain && plain.state, same)).scenes), moments.encode(p.scenes));
+    }
+  });
+});
 
 var places = new Set(turns.map(function (s) { return s.card.substring(0, 2); })), cards = {};
 turns.forEach(function (s) { cards[s.card] = (cards[s.card] || 0) + 1; });
