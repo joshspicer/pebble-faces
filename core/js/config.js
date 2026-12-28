@@ -1,6 +1,7 @@
 // A face's settings: `sections` as the settings page draws them (settings_page.js), kept in localStorage on the phone.
 // Each setting is a choice, a text, many of a list or a button, made with the functions below; a text is cleaned by its `clean`, and empty if it
-// isn't valid. One with `when: [id, [options]]` shows only while that choice is at one of those, and so does a section.
+// isn't valid. One with `when: [id, [options]]` shows only while that choice is at one of those, or with several such for any of them, and so
+// does a section.
 var deal = require('./deal');
 var page = require('./settings_page');
 
@@ -37,15 +38,22 @@ function style(options, own) {
     { id: 'styles', kind: 'many', def: [], when: ['turns', ['hour']], within: 'style' }].concat(own || []) };
 }
 
-// The essentials (core/c/spots.h): one or two spots, [name, default, extra] each (extra.id for one that isn't in the watch's order), with those of the options it has room
-// for (all of them, unless extra.only lists some), the status icons, and whether it moves, if it can: true, or an extra. `day` is how
-// the face writes one, if it isn't in English.
-function essentials(spots, moves, day) {
+// The essentials (core/c/spots.h): one or two spots, [name, default, extra] each (extra.id for one that isn't in the watch's order), with those
+// of the options it has room for (all of them, unless extra.only lists some), the status icons, and whether it moves, if it can: true, or an
+// extra. `day` is how the face writes one, if it isn't in English, and `cards` whether it says how many are due itself (phone.js).
+function essentials(spots, moves, day, cards) {
   var date = day || 'SAT 26', all = [['date', date], ['utc', '18:10Z'], ['date_utc', date + ' \u00b7 18:10Z'], ['event', 'Next event'], ['none', 'Nothing'],
-    ['picks', 'My picks', undefined, { means: 'Chosen in the Pebble app: Settings, Plugins, Complications' }]];
-  return { title: 'On the face', settings: spots.map(function (s, i) {
-    return choice('spot' + (i + 1), s[0], all, add({ watch: true, def: s[1], sub: i ? '' : '18:10Z is the time in UTC' }, s[2]));
-  }).concat([choice('icons', 'Status icons', [
+    ['picks', 'My picks', undefined, { means: 'Chosen in the Pebble app: Settings, Plugins, Complications' }],
+    ['auto', 'Automatic', undefined, { means: 'An event that\u2019s near, ' + (cards ? '' : 'then flashcards if any are due, ') + 'or else:' }]];
+  var chosen = spots.map(function (s, i) { return choice('spot' + (i + 1), s[0], all, add({ watch: true, def: s[1], sub: i ? '' : '18:10Z is the time in UTC' }, s[2])); });
+  // What each shows when it picks for itself and there's neither, and how many hours before it an event is near.
+  var otherwise = chosen.map(function (s) {
+    return choice('else' + s.id.slice(-1), 'Otherwise', ['date_utc', 'date', 'utc', 'picks', 'none'].map(function (id) { return all.filter(function (o) { return o[0] === id; })[0]; }),
+      { when: [s.id, ['auto']] });
+  });
+  var near = choice('near', 'An event is near', [['1', '1 hour'], ['3', '3 hours'], ['6', '6 hours'], ['12', '12 hours'], ['24', 'A day']].map(function (o) { return [o[0], o[1] + ' before']; }),
+    { def: '3', when: chosen.map(function (s) { return [s.id, ['auto']]; }) });
+  return { title: 'On the face', settings: [].concat.apply([], chosen.map(function (s, i) { return [s, otherwise[i]]; })).concat([near, choice('icons', 'Status icons', [
     ['problems', 'Problems only', undefined, { means: 'Watch battery low, phone disconnected' }],
     ['all', 'All', undefined, { means: 'Watch battery low, phone disconnected, Quiet Time, alarm, charging' }],
     ['off', 'Off']], { watch: true })]).concat(moves ? [add(choice('still', 'Movement', [['moves', 'On'], ['still', 'Off']],
@@ -69,6 +77,8 @@ function limits() {
   return [knots('wind', 'Wind', 'The steady wind'), knots('cross', 'Crosswind', 'Gusts included'),
     knots('gust', 'Gust', 'How far the gusts are over the steady wind')];
 }
+
+var ORDER = ['date', 'utc', 'date_utc', 'event', 'none', 'picks', 'auto']; // what a spot can show, as core/c/spots.h has them
 
 function config(name, sections) {
   var all = [].concat.apply([], sections.map(function (s) { return s.settings; }));
@@ -123,8 +133,16 @@ function config(name, sections) {
     return shared.concat(all.filter(function (s) { return s.watch && shared.indexOf(s.id) < 0; })
       .map(function (s) { return s.id; })).map(digit).join('');
   }
-  // Whether each spot shows one of the wearer's picks (picks.js).
-  function picked() { var v = load(); return [v.spot1 === 'picks', v.spot2 === 'picks']; }
+  // What picks.js needs to know of each spot, the first first: the setting that has it show one of the wearer's picks, if one does; whether it
+  // picks for itself (`auto`), and what it shows otherwise, by its place among the options. And how many hours before it an event is near.
+  function spots() {
+    var v = load();
+    return { near: v.near, each: ['1', '2'].map(function (n) {
+      var auto = v['spot' + n] === 'auto', spot = named('spot' + n);
+      return { auto: auto, picks: auto ? v['else' + n] === 'picks' && 'else' + n : v['spot' + n] === 'picks' && 'spot' + n,
+        otherwise: spot ? ORDER.indexOf(v['else' + n]) : 0 };
+    }) };
+  }
   // Keeps what was found for a text setting's value, { text, warn }, to show under it while it has that value.
   function note(id, value, n) {
     var notes = parse(localStorage.getItem(NOTES)) || {};
@@ -143,7 +161,7 @@ function config(name, sections) {
     })) };
   }
   function url() { var now = shown(); return page.url(name, now.values, now.sections); }
-  return { load: load, turn: turn, save: save, note: note, notice: notice, options: options, picked: picked, shown: shown, url: url };
+  return { load: load, turn: turn, save: save, note: note, notice: notice, options: options, spots: spots, shown: shown, url: url };
 }
 
 module.exports = { config: config, style: style, essentials: essentials, turns: turns, nearby: nearby, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };

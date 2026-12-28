@@ -68,7 +68,7 @@ static void draw(GContext *ctx, const State *st) {
   // The spots go on the side of the middle the sun isn't.
   bool above = known && cos_lookup(angle(st->now - s.last_set)) < 0;
   int first = above ? 86 : 187, second = above ? 70 : 203;
-  if (!app_icons(ctx, GPoint(130, above ? second - 10 : second - 5), 90)) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, second, CENTER, text_room(second, F_GOTHIC_18, INSIDE - 6), INK);
+  if (!app_icons(ctx, GPoint(130, above ? second - 10 : second - 5), 90)) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, second, CENTER, text_room(second, F_GOTHIC_18, INSIDE - 4), INK);
   spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, first, CENTER, text_room(first, F_GOTHIC_18, INSIDE - 6), INK);
 }
 

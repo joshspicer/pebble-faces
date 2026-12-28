@@ -41,7 +41,9 @@ void sixty_draw(GContext *ctx, const State *st, const Study *s) {
   } else {
     check_draw(ctx, x, y, color);
   }
-  if (!app_icons(ctx, GPoint(x, kPlaces[i].spot - 9), room)) spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18B, x, kPlaces[i].spot, CENTER, room, GColorLightGray);
+  State own = *st;
+  own.one_spot = true;
+  if (!app_icons(ctx, GPoint(x, kPlaces[i].spot - 9), room)) spots_draw(ctx, &own, OPT_SPOT_1, F_GOTHIC_18B, x, kPlaces[i].spot, CENTER, room, GColorLightGray);
 
   paint_line(ctx, MIDDLE, paint_polar(MIDDLE, 54 * PX, hour), 9 * PX, GColorWhite);
   paint_line(ctx, MIDDLE, paint_polar(MIDDLE, 92 * PX, minute), 6 * PX, GColorWhite);

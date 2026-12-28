@@ -1,6 +1,6 @@
 // node tests/deck.test.js — an Anki package (decks/, made by Anki itself) imported to the phone, studied there, and then handed to Anki.
 var assert = require('assert'), fs = require('fs'), path = require('path');
-var stand = require('./anki'), P = '../plugins/anki/src/plugin/';
+var cards = require('../core/js/cards'), stand = require('./anki'), P = '../plugins/anki/src/plugin/';
 var open = require(P + 'package'), phone = require(P + 'phone'), schedule = require(P + 'schedule'), store = require(P + 'store'), words = require(P + 'words');
 var rig = require('./plugin'), test = rig.test, read = rig.read, add = rig.add, each = rig.each, run = rig.run;
 var truth = JSON.parse(fs.readFileSync(path.join(__dirname, 'decks/anki.json'))), there, clock = Date.now;
@@ -46,6 +46,22 @@ test('cards come next when Anki says', function () {
     });
   });
   assert.ok(n > 700);
+});
+test('how many are due is there for anyone, needing no permission; nothing without a deck, or once none are', function () {
+  function count() { return run('source', { category: 'flashcards', item: 'due' }).then(function (d) { assert.ok(!d.error); return d.instances; }); }
+  var sources = JSON.parse(fs.readFileSync(path.join(__dirname, '../plugins/anki/package.json'), 'utf8')).pebble.plugin.sources;
+  sources.forEach(function (s) { assert.strictEqual(!s.callerPermissions, s.items[0] === 'due', s.items[0]); });
+  begin();
+  return count().then(function (l) {
+    assert.deepStrictEqual(l, []);
+    return add(bytes('new.apkg'));
+  }).then(function () { return Promise.all([count(), read('progress')]); }).then(function (r) {
+    var due = r[0][0].properties.due, n = r[1].due;
+    assert.ok(n > 1);
+    assert.deepStrictEqual(due, { numericValue: { value: n, unit: 'due' }, shortText: { text: n + ' due' } });
+    assert.deepStrictEqual(Object.keys(r[0][0].properties), ['due'], 'and nothing else');
+    assert.deepStrictEqual(cards.instances('due', { at: 1, decks: [{ name: 'Birds', due: 0 }] }), []);
+  });
 });
 test('a deck is added, studied and counted, with no computer', function () {
   var first, due;

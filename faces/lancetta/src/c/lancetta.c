@@ -55,7 +55,9 @@ static void draw(GContext *ctx, const State *st) {
   glyphs_draw(ctx, s_words[kSize[hour]], kHours[hour], 130, 120, CENTER, GColorWhite);
   if (five % 12 == 0) glyphs_draw(ctx, s_sharp, "in punto", 130, 156, CENTER, GColorYellow);
   else glyphs_draw(ctx, s_join, meno ? "meno" : "e", 130, 157, CENTER, GColorYellow);
-  spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, 181, CENTER, 58, GColorLightGray);
+  State own = *st;
+  own.one_spot = true;
+  spots_draw(ctx, &own, OPT_SPOT_1, F_GOTHIC_18, 130, 181, CENTER, 58, GColorLightGray);
   app_icons(ctx, GPoint(130, 38), 60);
 }
 

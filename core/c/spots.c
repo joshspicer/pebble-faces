@@ -5,7 +5,21 @@
 
 #define TITLE_ROOM 80
 #define UNCUT 1000
-#define MOMENT '\1' // before a pick that's a time (core/js/picks.js)
+#define MOMENT '\1' // before a pick that's a time, and what it's of may follow (core/js/picks.js)
+
+// What follows the digits of OPTIONS, a field each (core/js/picks.js tail): until when the picks stand, one for each spot; for those that pick
+// for themselves, what each shows otherwise (a Spot each) and how many hours before it an event is near; until when the cards due stand, and those.
+enum { PICKS_UNTIL = 1, PICKS, OTHERWISE = 4, CARDS_UNTIL, CARDS };
+enum { NEAR_HOURS = 2 }; // where in OTHERWISE
+#define SPOT_CARDS (SPOT_AUTO + 1) // what one that picks for itself may show besides
+
+static bool field(int f, char *out, size_t size) { return data_field(data_text(SLOT_OPTIONS), f, out, size); }
+
+// One that stands until the time in another field; "" once that's over.
+static void standing(const State *st, int until, int f, char *out, size_t size) {
+  char end[12];
+  if (!field(until, end, sizeof(end)) || strtol(end, NULL, 10) <= st->now || !field(f, out, size)) out[0] = '\0';
+}
 
 // "14:00", with its day if that isn't today.
 static void moment(const State *st, time_t when, char *out, size_t size) {
@@ -16,55 +30,143 @@ static void moment(const State *st, time_t when, char *out, size_t size) {
   snprintf(out, size, "%s%s%s", day, day[0] ? " " : "", clock);
 }
 
-static void event(const State *st, int room, char *out, size_t size) {
-  Event e;
+static void event(const State *st, time_t start, const char *title, int room, char *out, size_t size) {
   char clock[16];
-  if (!data_next_event(st->now, &e)) return;
   if (room < TITLE_ROOM) { // no room to say what
-    text_clock(e.start, clock, sizeof(clock));
+    text_clock(start, clock, sizeof(clock));
     snprintf(out, size, app_italian() ? "alle %s" : "at %s", clock);
     return;
   }
-  moment(st, e.start, clock, sizeof(clock));
-  snprintf(out, size, "%s %s", clock, e.title);
+  moment(st, start, clock, sizeof(clock));
+  snprintf(out, size, "%s%s%s", clock, title[0] ? " " : "", title);
 }
 
-// The one of the wearer's picks that goes in this spot: OPTIONS has until when they stand, then a text for each spot.
-static void pick(const State *st, Option spot, char *out, size_t size) {
-  const char *d = data_text(SLOT_OPTIONS);
-  if (!data_field(d, 1, out, size) || strtol(out, NULL, 10) <= st->now) out[0] = '\0';
-  else if (data_field(d, 2 + spot - OPT_SPOT_1, out, size) && out[0] == MOMENT) moment(st, strtol(out + 1, NULL, 10), out, size);
+// The one of the wearer's picks that goes in this spot.
+static void pick(const State *st, Option spot, char *out, size_t size) { standing(st, PICKS_UNTIL, PICKS + spot - OPT_SPOT_1, out, size); }
+
+// Whether that's the next event, the same thing as SPOT_EVENT then, or one the style shows.
+static bool picks_event(const State *st, Option spot) {
+  char s[80];
+  Event e;
+  pick(st, spot, s, sizeof(s));
+  if (s[0] != MOMENT) return false;
+  time_t at = strtol(s + 1, NULL, 10);
+  return (data_next_event(st->now, &e) && e.start == at) || (st->events_shown && data_last_event(st->now, &e) && e.start == at);
 }
 
-void spots_text(const State *st, Option spot, Font f, int room, char *out, size_t size) {
-  char utc[8], date[12];
+static void say_pick(const State *st, Option spot, int room, char *out, size_t size) {
+  char s[80], *title;
+  pick(st, spot, s, sizeof(s));
+  if (s[0] == MOMENT) {
+    time_t at = strtol(s + 1, &title, 10);
+    if (*title == ' ') title++;
+    if (title[0]) event(st, at, title, room, out, size);
+    else moment(st, at, out, size);
+  } else snprintf(out, size, "%s", s);
+}
+
+// The date and UTC, as much of them as isn't in `taken` already: a bit each.
+enum { THE_DATE = 1, THE_UTC = 2 };
+static int parts(int what) { return what == SPOT_DATE ? THE_DATE : what == SPOT_UTC ? THE_UTC : what == SPOT_DATE_UTC ? THE_DATE | THE_UTC : 0; }
+
+static bool near(const State *st, int hours) {
+  Event e;
+  return data_next_event(st->now, &e) && e.start - st->now <= hours * 3600;
+}
+
+// What one that picks for itself shows, beside one that shows `taken`: an event that's near, cards if any are due, what the wearer
+// chose for otherwise, and if that's there already what's left of the date and UTC, or the next event however far.
+static int choose(const State *st, Option spot, int taken) {
+  char s[80] = "";
+  bool have = field(OTHERWISE, s, sizeof(s)) && strlen(s) > NEAR_HOURS, free = taken != SPOT_EVENT && !st->events_shown;
+  int otherwise = have ? s[spot - OPT_SPOT_1] - '0' : SPOT_DATE_UTC;
+  if (free && near(st, have ? atoi(s + NEAR_HOURS) : 0)) return SPOT_EVENT;
+  standing(st, CARDS_UNTIL, CARDS, s, sizeof(s));
+  if (s[0] && taken != SPOT_CARDS) return SPOT_CARDS;
+  if (otherwise == SPOT_PICKS) {
+    pick(st, spot, s, sizeof(s));
+    if (s[0] && (free || !picks_event(st, spot))) return SPOT_PICKS;
+    otherwise = SPOT_DATE_UTC;
+  }
+  if (otherwise == SPOT_NOTHING) return SPOT_NOTHING;
+  int left = parts(otherwise) & ~parts(taken);
+  return left == THE_DATE ? SPOT_DATE : left == THE_UTC ? SPOT_UTC : left ? SPOT_DATE_UTC : free && near(st, 24) ? SPOT_EVENT : SPOT_NOTHING;
+}
+
+// What a spot shows now. When both pick for themselves, the one the face has for events goes first.
+static int showing(const State *st, Option spot) {
   int what = app_option(spot);
+  Option other = spot == OPT_SPOT_1 ? OPT_SPOT_2 : OPT_SPOT_1;
+  if (what == SPOT_EVENT && st->events_shown) return SPOT_NOTHING;
+  if (what != SPOT_AUTO) return what;
+  int beside = st->one_spot ? SPOT_NOTHING : app_option(other);
+  if (beside == SPOT_AUTO) beside = app_default(spot) == SPOT_EVENT ? SPOT_NOTHING : choose(st, other, SPOT_NOTHING);
+  if (beside == SPOT_PICKS && picks_event(st, other)) beside = SPOT_EVENT;
+  return choose(st, spot, beside);
+}
+
+// One that has shorter ways to say it, the longest first; false when there's no such one.
+static bool form(const State *st, int what, int n, char *out, size_t size) {
+  if (what == SPOT_DATE_UTC) {
+    static const char *const kForms[] = { "%s · %s", "%s %s", "%s · %s", "%s %s" }; // the last two without the day of the week
+    char utc[8], date[12];
+    if (n >= (int)ARRAY_LENGTH(kForms)) return false;
+    strftime(utc, sizeof(utc), "%H:%MZ", gmtime(&st->now));
+    if (n < 2) text_date(&st->t, date, sizeof(date));
+    else snprintf(date, sizeof(date), "%d", st->t.tm_mday);
+    snprintf(out, size, kForms[n], date, utc);
+    return true;
+  }
+  if (what != SPOT_CARDS || n > 1) return false;
+  char due[8];
+  standing(st, CARDS_UNTIL, CARDS, due, sizeof(due));
+  bool one = !strcmp(due, "1");
+  if (app_italian()) snprintf(out, size, "%s %s", due, one ? "carta" : "carte");
+  else snprintf(out, size, "%s %sdue", due, n ? "" : one ? "card " : "cards ");
+  return true;
+}
+
+// The longest of those that fits, smaller if that's what it takes, before a shorter one.
+static bool fit(const State *st, int what, Font *f, int room, char *out, size_t size) {
+  for (int n = 0; form(st, what, n, out, size); n++) {
+    for (Font g = *f, last = F_COUNT; g != last; last = g, g = text_smaller(g)) {
+      if (text_width(out, g) > room) continue;
+      *f = g;
+      return true;
+    }
+  }
+  return false;
+}
+
+static void say(const State *st, Option spot, int what, Font f, int room, char *out, size_t size) {
+  Event e;
   out[0] = '\0';
-  strftime(utc, sizeof(utc), "%H:%MZ", gmtime(&st->now));
-  text_date(&st->t, date, sizeof(date));
   switch (what) {
-    case SPOT_DATE: snprintf(out, size, "%s", date); break;
-    case SPOT_UTC: snprintf(out, size, "%s", utc); break;
-    case SPOT_DATE_UTC:
-      snprintf(out, size, "%s · %s", date, utc);
-      if (text_width(out, f) > room) snprintf(out, size, "%s", date);
-      break;
-    case SPOT_EVENT: event(st, room, out, size); break;
-    case SPOT_PICKS: pick(st, spot, out, size); break;
+    case SPOT_DATE: text_date(&st->t, out, size); break;
+    case SPOT_UTC: strftime(out, size, "%H:%MZ", gmtime(&st->now)); break;
+    case SPOT_DATE_UTC: text_date(&st->t, out, size); break; // with no room for both (fit)
+    case SPOT_EVENT: if (data_next_event(st->now, &e)) event(st, e.start, e.title, room, out, size); break;
+    case SPOT_PICKS: say_pick(st, spot, room, out, size); break;
     default: break;
   }
-  if (what == SPOT_EVENT || what == SPOT_PICKS) text_cut(out, size, f, room);
+  text_cut(out, size, f, room);
+}
+
+Font spots_text(const State *st, Option spot, Font f, int room, char *out, size_t size) {
+  int what = showing(st, spot);
+  char small[64];
+  Font less = text_smaller(f);
+  if (fit(st, what, &f, room, out, size)) return f;
+  say(st, spot, what, f, room, out, size);
+  say(st, spot, what, less, room, small, sizeof(small));
+  if (!strcmp(out, small)) return f;
+  snprintf(out, size, "%s", small);
+  return less;
 }
 
 bool spots_draw(GContext *ctx, const State *st, Option spot, Font f, int x, int y, Align align, int room, GColor color) {
-  char s[64], small[64];
-  Font less = text_smaller(f);
-  spots_text(st, spot, f, room, s, sizeof(s));
-  spots_text(st, spot, less, room, small, sizeof(small));
-  if (strcmp(s, small)) {
-    f = less;
-    snprintf(s, sizeof(s), "%s", small);
-  }
+  char s[64];
+  f = spots_text(st, spot, f, room, s, sizeof(s));
   if (s[0]) text_draw(ctx, s, f, x, y, align, color);
   return s[0];
 }
@@ -91,7 +193,8 @@ static bool halve(const char *s, Font f, int room, SpotLines *out) {
 SpotLines spots_lines(const State *st, Option spot, Font f, int room) {
   SpotLines out = { .font = f };
   char s[64];
-  spots_text(st, spot, f, UNCUT, s, sizeof(s));
+  int what = showing(st, spot);
+  if (!form(st, what, 0, s, sizeof(s))) say(st, spot, what, f, UNCUT, s, sizeof(s));
   if (text_width(s, f) > room) {
     if (!halve(s, f, room, &out)) halve(s, text_smaller(f), room, &out);
   } else if (s[0]) {

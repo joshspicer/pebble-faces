@@ -163,11 +163,11 @@ static void draw(GContext *ctx, const State *st) {
 
   line(st, s, sizeof(s));
   if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, LINE_Y, CENTER, INK, PAPER);
-  spots_text(st, OPT_SPOT_1, F_GOTHIC_18B, text_room(SPOT_Y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
-  if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, SPOT_Y, CENTER, INK, PAPER);
+  Font f = spots_text(st, OPT_SPOT_1, F_GOTHIC_18B, text_room(SPOT_Y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
+  if (s[0]) text_keyed(ctx, s, f, 130, SPOT_Y, CENTER, INK, PAPER);
   if (app_icons(ctx, GPoint(130, 38), 80)) return;
-  spots_text(st, OPT_SPOT_2, F_GOTHIC_18B, text_room(EVENT_Y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
-  if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, EVENT_Y, CENTER, INK, PAPER);
+  f = spots_text(st, OPT_SPOT_2, F_GOTHIC_18B, text_room(EVENT_Y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
+  if (s[0]) text_keyed(ctx, s, f, 130, EVENT_Y, CENTER, INK, PAPER);
 }
 
 int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = true, .turns = OPT_OWN, .options = "002300" }); }

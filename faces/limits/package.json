@@ -1,7 +1,7 @@
 {
   "name": "pebble-face-limits",
   "author": "Josh Spicer",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "keywords": [
     "pebble-app"
   ],
@@ -38,7 +38,7 @@
       {
         "name": "Location",
         "required": false,
-        "reason": "To find the nearest airport"
+        "reason": "To find the nearest airport, and to show the weather if you pick it in your Complications"
       },
       {
         "name": "Internet",

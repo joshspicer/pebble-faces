@@ -61,7 +61,7 @@ function pageScript(SECTIONS, S) {
       sel.appendChild(opt);
     });
     sel.value = v[s.id];
-    var note = s.note && row.firstChild.appendChild(el('div', 'note', s.note.text));
+    var note = s.note && row.firstChild.appendChild(el('div', s.note.warn ? 'warn' : 'note', s.note.text));
     sel.onchange = function () {
       v[s.id] = sel.value;
       if (note) note.style.display = sel.value === s.note.value ? '' : 'none';
@@ -104,12 +104,15 @@ function pageScript(SECTIONS, S) {
     };
     group.appendChild(row);
   }
-  // Settings shown only while another choice is at one of some options: `when: [id, [options]]`. Styles that take turns are all at once.
+  // Settings shown only while another choice is at one of some options: `when: [id, [options]]`, or any of several of those. Styles that take
+  // turns are all at once.
   var needy = [];
   function on(s) {
     if (!s.when) return true;
-    if (s.when[0] !== 'style' || v.turns !== 'hour') return s.when[1].indexOf(v[s.when[0]]) >= 0;
-    return !v.styles.length || v.styles.some(function (id) { return s.when[1].indexOf(id) >= 0; });
+    return (typeof s.when[0] === 'string' ? [s.when] : s.when).some(function (w) {
+      if (w[0] !== 'style' || v.turns !== 'hour') return w[1].indexOf(v[w[0]]) >= 0;
+      return !v.styles.length || v.styles.some(function (id) { return w[1].indexOf(id) >= 0; });
+    });
   }
   function option(s) { return s.options.filter(function (o) { return o.id === v[s.id]; })[0] || {}; }
   function shown() {

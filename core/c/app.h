@@ -10,6 +10,7 @@ typedef struct {
   int more;         // how often the wearer has just asked for more, with the face's flicks of the wrist (the first lights the screen); 0 again after `more_for`
   int ms;           // since the backlight came on, for what moves while it's on (motion.h); 0 at rest
   time_t lit;       // when that was, so it needn't move the same way each time
+  bool events_shown, one_spot; // for spots.h, from a style that shows the next event itself, or has only the first spot
 } State;
 
 // The settings: OPTIONS has a digit each, in the order core/js/config.js sends them, the first five the same in
@@ -33,6 +34,7 @@ typedef struct {
 void app_run(const Face *face);
 
 int app_option(int i); // a setting's value, or its default until the phone has sent it
+int app_default(int i);
 bool app_italian(void);             // the language of its days: Face.italian, unless it's been changed since
 void app_set_italian(bool italian);
 

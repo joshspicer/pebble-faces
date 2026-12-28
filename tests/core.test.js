@@ -128,7 +128,7 @@ test('the watch gets the style, the icons and the spots in the order it reads th
   assert.strictEqual(c.options(), '0003000');
   // The enums the digits are read as (core/c).
   var fs = require('fs'), c_of = function (n) { return fs.readFileSync(__dirname + '/../core/c/' + n, 'utf8'); };
-  assert.ok(/SPOT_DATE, SPOT_UTC, SPOT_DATE_UTC, SPOT_EVENT, SPOT_NOTHING, SPOT_PICKS }/.test(c_of('spots.h')));
+  assert.ok(/SPOT_DATE, SPOT_UTC, SPOT_DATE_UTC, SPOT_EVENT, SPOT_NOTHING, SPOT_PICKS, SPOT_AUTO }/.test(c_of('spots.h')));
   assert.ok(/ICONS_PROBLEMS, ICONS_ALL, ICONS_OFF/.test(c_of('app.h')) && /OPT_STYLE, OPT_ICONS, OPT_SPOT_1, OPT_SPOT_2, OPT_STILL, OPT_OWN/.test(c_of('app.h')));
 });
 
@@ -271,8 +271,14 @@ test('a pick as a line of text, whichever shapes it has', function () {
   var words = require('../core/js/picks').words;
   assert.deepStrictEqual([undefined, {}, { shortText: { text: '72°F' }, numericValue: { value: 72, unit: '°F' } }, { shortText: { text: 'Cloudy' }, longText: { text: 'Partly cloudy' } },
     { shortText: { text: 'Rain' }, longText: { text: 'Rain on and off through the afternoon' } }, { numericValue: { value: 64.04, unit: '%' } }, { numericValue: { value: 0, unit: 'kg' } },
-    { boolean: { value: false } }, { timestamp: { value: 1700000000.5 }, shortText: { text: '14:00' } }, { icon: {} }].map(words),
+    { boolean: { value: false } }, { timestamp: { value: 1700000000.5 }, shortText: { text: '14:00' } }, { icon: {} }].map(function (p) { return words(p); }),
   ['', '', '72°F', 'Cloudy', 'Rain', '64%', '0 kg', 'Off', '\u00011700000000', '']);
+  // A bare number says what it's of; a time, what of, unless it's a whole day; a name is itself.
+  assert.deepStrictEqual([[{ shortText: { text: '85%' }, numericValue: { value: 85, unit: '%' } }, 'battery_level'], [{ shortText: { text: '3' }, numericValue: { value: 3 } }, 'uv_index'],
+    [{ numericValue: { value: 80, unit: '%' } }, 'humidity', 'Everett'], [{ shortText: { text: '42°F' }, numericValue: { value: 42, unit: '°F' } }, 'temperature', 'Everett'],
+    [{ shortText: { text: '09:00' }, timestamp: { value: 1700000000 } }, 'starts_at', 'Coffee\twith Ana'], [{ shortText: { text: 'All day' }, timestamp: { value: 1700000000 } }, 'starts_at', 'Holiday'],
+    [{ shortText: { text: 'Coffee' } }, 'name', 'Coffee'], [{ shortText: { text: '16R' } }, 'runway']].map(function (p) { return words.apply(null, p); }),
+  ['85% phone', '3 UV', '80% humidity', '42°F', '\u00011700000000 Coffee with Ana', 'All day Holiday', 'Coffee', '16R']);
   var emoji = words({ longText: { text: new Array(40).join('\ud83d\ude80') } });
   assert.strictEqual(emoji, new Array(16).join('\ud83d\ude80'));
 });

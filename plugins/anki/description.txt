@@ -9,6 +9,6 @@ On the watch: the middle button shows the answer. Then Good is at the top and Ag
 
 Cards are shown as text: no pictures, sound or typing. Alphabets the watch has no letters for don't show.
 
-The face Card Stack shows what's due. Other faces and apps can use the same cards, if you let them.
+The face Card Stack shows what's due. Other faces and apps can use the same cards, if you let them. How many are due, and only that, is there for any of them: put it in your Complications in the Pebble app, or pick Automatic in our other faces.
 
 Not made by or connected with Anki.

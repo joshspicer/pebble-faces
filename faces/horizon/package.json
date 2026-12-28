@@ -1,7 +1,7 @@
 {
   "name": "pebble-face-horizon",
   "author": "Josh Spicer",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "keywords": [
     "pebble-app"
   ],
@@ -59,7 +59,7 @@
       {
         "name": "Location",
         "required": false,
-        "reason": "To find when the sun rises and sets where you are"
+        "reason": "To find when the sun rises and sets where you are, and to show the weather if you pick it in your Complications"
       },
       {
         "name": "Internet",

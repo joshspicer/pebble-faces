@@ -9,6 +9,6 @@ You take off on the hour, turn crosswind, downwind, base and final, and land as 
 - After sunset the runway lights come on, and so do yours.
 - On a calm, clear day there may be someone else in the pattern.
 
-Your next calendar event is under the time and the date is at the bottom, or the time in UTC, a complication you picked in the Pebble app, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
+Your next calendar event is under the time and the date is at the bottom, or the time in UTC, the complications you picked in the Pebble app, or nothing, as you like. Automatic picks for you: an event that's near, then flashcards if any are due in Card Review, then the date and UTC. Icons show when your watch battery is low or your phone disconnects.
 
 The pattern is just for fun, not for flying. The runway comes from the wind, not from the tower, which may be using another. Reports come from aviationweather.gov; sunrise and sunset from Open-Meteo.

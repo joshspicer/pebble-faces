@@ -138,6 +138,8 @@ int app_option(int i) {
   return (i < (int)strcspn(set, "\t") ? set : s_face->options)[i] - '0';
 }
 
+int app_default(int i) { return s_face->options[i] - '0'; }
+
 bool app_italian(void) { return s_italian; }
 void app_set_italian(bool italian) { s_italian = italian; }
 

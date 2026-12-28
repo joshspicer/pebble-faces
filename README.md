@@ -7,7 +7,8 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `faces/<face>/`: a face. `src/c/face.c` draws it, `src/pkjs/index.js` says what it needs from the phone, `fonts.txt` the fonts it brings, `description.txt` and `screenshots/` its listing.
 - `core/c/`: the watch side. `app.c` runs a face (the minute tick, the phone, the wrist gesture), `data.c` keeps what the
   phone sent, `text.c` places the watch's own fonts, `glyphs.c` draws a face's, `paint.c` smooth shapes, `icons.c` status icons,
-  `spots.c` the essentials (the date, UTC, the next event, the wearer's complications) in the spots a face has for them.
+  `spots.c` the essentials (the date, UTC, the next event, the wearer's complications, or whichever of
+  them matters most now) in the spots a face has for them, `motion.c` what moves while the backlight is on.
 - `core/js/`: the phone side. `phone.js` gathers what a face needs, from sources that need no account, and sends it.
 - Every face has the same settings for its essentials (`core/js/config.js` `essentials`), with defaults that need no
   setting up. One with more than one style has them first (`style`).

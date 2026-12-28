@@ -9,7 +9,7 @@ var FILE_MOST = 25000000; // bytes: a file comes into memory whole
 var SINCE = 1.7e9;        // seconds: before there was such a plugin
 var OPENED = 'opened';    // localStorage: when the review app was, by its own side (src/pkjs)
 var GIVEN = 'given';      // localStorage: the last [card, time the watch gave, time it was taken as]
-var ITEMS = [cards.DECK, cards.CARD, cards.PROGRESS];
+var ITEMS = [cards.DECK, cards.CARD, cards.PROGRESS, cards.DUE];
 var SOURCES = ITEMS.map(function (i) { return cards.CATEGORY + '/' + i; });
 
 function now() { return Date.now() / 1000; }

@@ -11,7 +11,7 @@ phone.run({
   sections: [{ title: 'The cat', settings: [config.choice('every', 'Moves', [['60', 'Every hour'], ['30', 'Every half hour'], ['120', 'Every 2 hours']],
     { sub: 'And as your events begin and end' })] },
   config.essentials([['Under the time', 'event', { id: 'spot2' }],
-    ['At the bottom', 'date', { id: 'spot1', only: ['date', 'utc', 'date_utc', 'none', 'picks'] }]], true, 'SAB 26')],
+    ['At the bottom', 'date', { id: 'spot1', only: ['date', 'utc', 'date_utc', 'none', 'picks', 'auto'] }]], true, 'SAB 26')],
   needs: { events: true, weather: true },
   data: function (got, s, events) {
     var plan = moments.plan({ now: Date.now() / 1000, weather: moments.hours(got.weather), south: !!got.weather && got.weather.latitude < 0,

@@ -1,7 +1,7 @@
 {
   "name": "pebble-face-gatto",
   "author": "Josh Spicer",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "keywords": [
     "pebble-app"
   ],
@@ -54,7 +54,7 @@
       {
         "name": "Location",
         "required": false,
-        "reason": "To find the sun and the weather where you are"
+        "reason": "To find the sun and the weather where you are, and to show the weather if you pick it in your Complications"
       },
       {
         "name": "Internet",

@@ -3,20 +3,21 @@
 var plugins = require('./follow');
 var shape = require('./source').shape;
 
-var CATEGORY = 'flashcards', DECK = 'deck', CARD = 'card', PROGRESS = 'progress', GRADE = 'grade', UNDO = 'undo', TOO_LATE = 'TOO_LATE';
+var CATEGORY = 'flashcards', DECK = 'deck', CARD = 'card', PROGRESS = 'progress', DUE = 'due', GRADE = 'grade', UNDO = 'undo', TOO_LATE = 'TOO_LATE';
 var DAY = 24 * 3600;
 
-// Each property's name, its shape and what it is of a deck, a card or the progress.
+// Each property's name, its shape, what it is of a deck, a card or the progress, and its unit.
 var SHAPES = {
   deck: [['name', 'longText', 'name'], ['due', 'numericValue', 'due'], ['as_of', 'timestamp', 'at']],
   card: [['front', 'longText', 'front'], ['back', 'longText', 'back'], ['deck', 'longText', 'deck'], ['reviews', 'numericValue', 'reviews']],
   progress: [['due', 'numericValue', 'due'], ['reviewed_today', 'numericValue', 'today'], ['known', 'numericValue', 'known'],
-    ['total', 'numericValue', 'total'], ['as_of', 'timestamp', 'at'], ['problem', 'longText', 'problem']]
+    ['total', 'numericValue', 'total'], ['as_of', 'timestamp', 'at'], ['problem', 'longText', 'problem']],
+  due: [['due', 'numericValue', 'due', 'due']]
 };
 
 function instance(item, id, thing) {
   var p = {};
-  SHAPES[item].forEach(function (d) { var v = shape(d[1], thing[d[2]]); if (v) p[d[0]] = v; });
+  SHAPES[item].forEach(function (d) { var v = shape(d[1], thing[d[2]], d[3]); if (v) p[d[0]] = v; });
   return { instanceId: String(id), properties: p };
 }
 function thing(item, one) {
@@ -30,12 +31,14 @@ function thing(item, one) {
 
 // `all` is { at, decks: [{ name, due }], cards: [{ id, front, back, deck, reviews }], today, days, known, total }: days is how many were
 // reviewed each day, today last. `problem` is why it can't get any newer; Pebble tells no one of a plugin's own errors. With no `at`
-// that's all there is.
+// that's all there is. DUE is only how many, for anyone to read, and nothing when there are none.
 function instances(item, all) {
+  var n = due(all.decks || []);
+  if (item === DUE) return all.at && n ? [instance(DUE, 'all', { due: n })] : [];
   if (!all.at) return item === PROGRESS ? [instance(PROGRESS, 'all', all)] : [];
   if (item === DECK) return all.decks.map(function (d) { return instance(DECK, d.name, { name: d.name, due: d.due, at: all.at }); });
   if (item === CARD) return all.cards.map(function (c) { return instance(CARD, c.id, c); });
-  var one = instance(PROGRESS, 'all', { due: due(all.decks), today: all.today, known: all.known, total: all.total, at: all.at, problem: all.problem });
+  var one = instance(PROGRESS, 'all', { due: n, today: all.today, known: all.known, total: all.total, at: all.at, problem: all.problem });
   one.properties.daily_reviews = { series: { start: all.at - (all.days.length - 1) * DAY, stepSec: DAY, numericValue: { values: all.days, min: 0 } } };
   return [one];
 }
@@ -87,4 +90,10 @@ function follow(items, plugin, changed) {
   });
 }
 
-module.exports = { encode: encode, follow: follow, CATEGORY: CATEGORY, DECK: DECK, CARD: CARD, PROGRESS: PROGRESS, GRADE: GRADE, UNDO: UNDO, TOO_LATE: TOO_LATE, MISSING: plugins.MISSING, DENIED: DENIED, SHAPES: SHAPES, instances: instances, read: read, due: due };
+// That number as text, or '' for none.
+function said(list) {
+  var p = list && list[0] && list[0].properties && list[0].properties[DUE], n = p && p.numericValue ? Math.floor(p.numericValue.value) : 0;
+  return n > 0 ? String(Math.min(n, 9999)) : '';
+}
+
+module.exports = { encode: encode, follow: follow, CATEGORY: CATEGORY, DECK: DECK, CARD: CARD, PROGRESS: PROGRESS, DUE: DUE, said: said, GRADE: GRADE, UNDO: UNDO, TOO_LATE: TOO_LATE, MISSING: plugins.MISSING, DENIED: DENIED, SHAPES: SHAPES, instances: instances, read: read, due: due };

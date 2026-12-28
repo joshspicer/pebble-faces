@@ -11,6 +11,7 @@
 //   airport(place, settings) → the place whose report it shows, if it isn't the one that was asked for
 //   data(got, settings, events) → DATA; got.airport is a place (airport.js), got.limits the plugin's (plugins/airport), if they use it
 //   large(got, settings, events) → { id, bytes }, sent when the watch hasn't got it (core/c/large.h)
+//   cards: whether it says how many are due itself, so its spots don't
 //   live(changed): what comes by itself, like a plugin's source: changed(name, value) adds it to got
 //   notice(got) → what the settings say first of all, { title, text }, or null; asked whenever something comes by itself
 //   sources(settings) → what plugins it reads, if the wearer has them: { name: { category, item, read } }, in got.plugins
@@ -119,12 +120,21 @@ function run(face) {
 
   function wants(s) { return (typeof face.needs === 'function' ? face.needs(s) : face.needs) || {}; }
 
-  function options() { return config.options() + picks.tail(config.picked()); }
+  function options() { return config.options() + picks.tail(config.spots()); }
   function follow() {
-    if (config.picked().some(Boolean)) picks.follow(function () {
+    var each = config.spots().each;
+    function changed() {
       clearTimeout(repick);
-      repick = setTimeout(function () { send({ OPTIONS: options() }); }, TOGETHER_MS);
-    });
+      repick = setTimeout(function () {
+        var no = picks.denied();
+        config.spots().each.forEach(function (s) { // what the settings say under it
+          if (s.picks) config.note(s.picks, 'picks', { text: no.length ? 'This face may not read ' + no.join(', ') : '', warn: true });
+        });
+        send({ OPTIONS: options() });
+      }, TOGETHER_MS);
+    }
+    if (each.some(function (s) { return s.picks; })) picks.follow(changed);
+    if (!face.cards && each.some(function (s) { return s.auto; })) picks.count(changed);
   }
 
   function turn() {

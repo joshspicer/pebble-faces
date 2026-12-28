@@ -34,9 +34,9 @@ static void line(GContext *ctx, const SceneWords *w, int y) {
 static void bottom(GContext *ctx, const State *st) {
   char s[32];
   int icons = app_icons_width(ICONS_ROOM), gap = icons ? ICONS_SPACE : 0, room = (icons ? BOTTOM_ROOM : text_room(DATE_Y, F_GOTHIC_18B, SCREEN_R)) - icons - gap;
-  spots_text(st, OPT_SPOT_1, F_GOTHIC_18B, room, s, sizeof(s));
-  int words = text_width(s, F_GOTHIC_18B), left = 130 - (words + (words ? gap : 0) + icons) / 2;
-  text_draw(ctx, s, F_GOTHIC_18B, left, DATE_Y, LEFT, GColorDarkGray);
+  Font f = spots_text(st, OPT_SPOT_1, F_GOTHIC_18B, room, s, sizeof(s));
+  int words = text_width(s, f), left = 130 - (words + (words ? gap : 0) + icons) / 2;
+  text_draw(ctx, s, f, left, DATE_Y, LEFT, GColorDarkGray);
   app_icons(ctx, GPoint(left + words + (words ? gap : 0) + icons / 2, DATE_Y - ICONS_H / 2 - 1), ICONS_ROOM);
 }
 

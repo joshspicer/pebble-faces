@@ -10,9 +10,11 @@
 typedef struct { void (*init)(void); void (*draw)(GContext *ctx, const State *st); } Style;
 extern const Style kSky, kCalipers, kStation, kTminus;
 
-// A spot, unless it's set to the next event, which the style shows its own way already.
+// A spot of a style that shows the next event its own way already.
 static inline bool other_spot(GContext *ctx, const State *st, Option spot, Font f, int x, int y, int room, GColor color) {
-  return app_option(spot) != SPOT_EVENT && spots_draw(ctx, st, spot, f, x, y, CENTER, room, color);
+  State own = *st;
+  own.events_shown = true;
+  return spots_draw(ctx, &own, spot, f, x, y, CENTER, room, color);
 }
 
 int tminus_ask_every(time_t now); // seconds: a launch about to go is worth asking about more often

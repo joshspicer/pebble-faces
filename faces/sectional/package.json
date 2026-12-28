@@ -49,7 +49,7 @@
       {
         "name": "Location",
         "required": false,
-        "reason": "To find where you are on the chart and the nearest airport"
+        "reason": "To find where you are on the chart and the nearest airport, and to show the weather if you pick it in your Complications"
       },
       {
         "name": "Internet",

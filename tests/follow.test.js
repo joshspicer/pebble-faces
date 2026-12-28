@@ -1,6 +1,6 @@
 // node tests/follow.test.js — a face and the plugins the wearer may have: there from the start, missing, added later, updated, removed.
 var assert = require('assert');
-var configs = require('../core/js/config'), phone = require('../core/js/phone'), source = require('../core/js/source'), traffic = require('../core/js/traffic');
+var cards = require('../core/js/cards'), configs = require('../core/js/config'), phone = require('../core/js/phone'), source = require('../core/js/source'), traffic = require('../core/js/traffic');
 var failed = 0;
 
 var kept, sent, on, asked, subs, timers, now, there; // `there`: what each source answers, by its item; `now` in ms since it began
@@ -114,6 +114,64 @@ test('a complication the wearer picked stays through its plugin\'s update, and g
   assert.ok(/\tSlack\t/.test(last('OPTIONS')));
   assert.strictEqual(live('tide').length, 1);
   on.webviewclosed({ response: encodeURIComponent(JSON.stringify({ spot1: 'date' })) });
+});
+
+function field(t) { return { shortText: { text: t } }; }
+function slot(category, item, property) { return { properties: { category: field(category), item: field(item), property: field(property), index: { numericValue: { value: 0 } } } }; }
+var SPOTS = { name: 'Test', sections: [configs.essentials([['Top', 'date'], ['Bottom', 'event']])] };
+
+test('a spot that picks for itself gets what it shows otherwise, how near an event is and the cards due, as they come and go', function () {
+  function due(n) { return cards.instances(cards.DUE, { at: BEGAN / 1000, decks: [{ name: 'Italiano', due: n }, { name: 'Birds', due: 0 }] }); }
+  kept.settings = JSON.stringify({ spot1: 'auto', spot2: 'event' });
+  phone.run(SPOTS);
+  on.ready();
+  pass(1000);
+  assert.strictEqual(last('OPTIONS'), '00630\t0\t\t\t223', 'without Card Review');
+  there.due = due(12);
+  pass(6000);
+  var until = String(BEGAN / 1000 + 3600);
+  assert.deepStrictEqual(last('OPTIONS').split('\t').slice(4).map(function (f, i) { return i === 1 ? Math.abs(f - until) < 10 : f; }), ['223', true, '12']);
+  live('due')[0].r.onData({ instances: due(1) });
+  pass(1000);
+  assert.ok(/\t1$/.test(last('OPTIONS')));
+  live('due')[0].r.onError({ code: 'TIMEOUT' });
+  pass(1000);
+  assert.ok(/\t1$/.test(last('OPTIONS')), 'late isn\'t gone');
+  pass(20 * 60000);
+  live('due')[0].r.onData({ instances: due(1) });
+  pass(50 * 60000);
+  on.appmessage({ payload: { REFRESH: 0 } });
+  pass(20000);
+  assert.ok(Number(last('OPTIONS').split('\t')[5]) > (BEGAN + now) / 1000 + 3000, 'the same number, for as long as the phone has it');
+  live('due')[0].r.onData({ instances: due(0) });
+  pass(1000);
+  assert.strictEqual(last('OPTIONS'), '00630\t0\t\t\t223');
+  on.webviewclosed({ response: encodeURIComponent(JSON.stringify({ spot1: 'auto', else1: 'utc', spot2: 'auto', else2: 'none', near: '12' })) });
+  assert.strictEqual(last('OPTIONS'), '00660\t0\t\t\t1412');
+  on.webviewclosed({ response: encodeURIComponent(JSON.stringify({ spot1: 'date', spot2: 'date' })) });
+  assert.strictEqual(last('OPTIONS'), '00000');
+});
+
+test('otherwise the wearer\'s own picks, each spot the next; and the settings say which this face may not read', function () {
+  there.complications = [slot('weather', 'location', 'temperature'), slot('phone', 'phone_state', 'battery_level'), slot('calendar', 'event', 'starts_at')];
+  there.phone_state = [{ properties: { battery_level: { shortText: { text: '85%' }, numericValue: { value: 85, unit: '%' } } } }];
+  there.event = [{ properties: { name: field('Coffee'), starts_at: { shortText: { text: '09:00' }, timestamp: { value: BEGAN / 1000 + 600 } } } }];
+  kept.settings = JSON.stringify({ spot1: 'auto', else1: 'picks', spot2: 'picks' });
+  ['picks', 'phone'].forEach(function (f) { delete require.cache[require.resolve('../core/js/' + f)]; }); // it follows them once
+  require('../core/js/phone').run(SPOTS);
+  on.ready();
+  live('location')[0].r.onError({ code: 'PERMISSION_DENIED' });
+  pass(1000);
+  assert.deepStrictEqual(last('OPTIONS').split('\t').slice(2, 5), ['85% phone', '\u0001' + (BEGAN / 1000 + 600) + ' Coffee', '523']);
+  var c = configs.config('Test', SPOTS.sections), shown = c.shown().sections[0].settings;
+  ['else1', 'spot2'].forEach(function (id) {
+    assert.deepStrictEqual(shown.filter(function (s) { return s.id === id; })[0].note, { value: 'picks', text: 'This face may not read temperature', warn: true });
+  });
+  live('location')[0].r.onData({ instances: [{ properties: { temperature: field('42\u00b0F') } }] });
+  pass(1000);
+  assert.deepStrictEqual(last('OPTIONS').split('\t').slice(2, 4), ['42\u00b0F', '85% phone']);
+  shown = c.shown().sections[0].settings;
+  assert.ok(!shown.some(function (s) { return s.note && s.note.text; }));
 });
 
 global.setTimeout = wait;
