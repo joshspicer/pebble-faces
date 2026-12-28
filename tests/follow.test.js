@@ -11,7 +11,7 @@ Date.now = function () { return BEGAN + now; };
 console.log = function () {};
 global.localStorage = { getItem: function (k) { return k in kept ? kept[k] : null; }, setItem: function (k, v) { kept[k] = String(v); } };
 global.XMLHttpRequest = function () {};
-XMLHttpRequest.prototype = { open: function (m, url) { asked.push(url); }, send: function () { this.onerror(); } };
+XMLHttpRequest.prototype = { open: function (m, url) { asked.push(url); }, send: function () { this.status = 200; this.responseText = '[]'; this.onload(); } }; // no reports round there
 Object.defineProperty(global, 'navigator', { configurable: true, value: { geolocation: { getCurrentPosition: function (ok) { ok({ coords: { latitude: 47.9, longitude: -122.3 } }); } } } });
 global.Pebble = { addEventListener: function (n, f) { on[n] = f; }, sendAppMessage: function (m, ok) { sent.push(m); ok(); },
   subscribeToSource: function (r) {

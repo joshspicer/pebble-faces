@@ -33,6 +33,7 @@ var SHARED_FOR = 45 * 60;       // seconds a plugin's answer stands: ours give a
 var SHARED_BY = 8000;           // ms to wait for its first
 var AGE = 30 * 60, AGE_MOVING = 60; // seconds old a position may be, and for a face that follows it
 var TRIES = 3, AGAIN_MS = 4000;
+var MISSED = [60, 120, 240, 480]; // seconds: when it asks again after an answer didn't come, rather than wait for the watch to
 var TOGETHER_MS = 200;          // what comes by itself within this goes in one message
 
 function get(url, done, binary) {
@@ -45,8 +46,6 @@ function get(url, done, binary) {
   x.onerror = x.ontimeout = function () { done(null); };
   x.send();
 }
-
-var answer = net.asker(get);
 
 function weatherURL(at) {
   return 'https://api.open-meteo.com/v1/forecast?latitude=' + at.lat + '&longitude=' + at.lon +
@@ -94,6 +93,12 @@ function run(face) {
   var config = configs.config(face.name, face.sections || []), last = null, asks = 0, holds = null; // the large thing the watch has, if that's known
   var sends = 0, newest = {}; // by key, the number of the last message with it
   var shared = {}, live = {}, soon, repick, ready = false;
+  var missed = false, misses = 0, later; // whether the last refresh lacked an answer, and how many in a row did
+
+  function fetch(url, done, binary) {
+    get(url, function (body) { if (body === null) missed = true; done(body); }, binary);
+  }
+  var answer = net.asker(fetch);
 
   // `id` is of the large thing in it, if there's one. A message that fails goes again, without what a newer one has had since: that would
   // put the watch back to what was.
@@ -169,6 +174,8 @@ function run(face) {
 
   // Every answer it needs, then the message from them all; only the newest refresh's counts.
   function refresh() {
+    clearTimeout(later);
+    missed = false;
     turn();
     var s = config.load(), needs = wants(s), got = { plugins: plugins() }, waiting = 1, mine = ++asks, placing = null;
     function settle() {
@@ -177,6 +184,8 @@ function run(face) {
       if (face.airport && got.airport && got.airport.here) got.airport = face.airport(got.airport, s, config);
       last = got;
       message();
+      if (!missed) misses = 0;
+      else if (misses < MISSED.length) later = setTimeout(refresh, MISSED[misses++] * 1000);
     }
     function ask(name, url, then, fresh) {
       waiting++;
@@ -207,9 +216,10 @@ function run(face) {
     if (needs.sun || needs.weather || face.place || (needs.report && !s.airport)) {
       waiting++;
       net.position(face.place ? AGE_MOVING : AGE, function (at, live) {
+        if (!live) missed = true;
         function place() {
           waiting++;
-          face.place(at, live, function (url, binary, then) { get(url, then, binary); }, function (place) {
+          face.place(at, live, function (url, binary, then) { fetch(url, then, binary); }, function (place) {
             got.place = place;
             if (needs.near && place) config.note('turns', 'hour', { text: place.airport ? 'Now ' + (place.airport.here.whole || place.airport.here.name) : '' });
             if (place && place.airport) got.airport = place.airport;

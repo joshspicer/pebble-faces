@@ -90,6 +90,41 @@ test('no signal: the last answer stands in; with none, the watch keeps what it h
   assert.ok(!('REPORT' in sent[0]));
 });
 
+test('an answer that didn\'t come is asked for again soon, less and less often, until all have', function () {
+  var wait = global.setTimeout, clear = global.clearTimeout, timers = {}, n = 0, after = [];
+  global.setTimeout = function (f, ms) { timers[++n] = [f, ms]; return n; };
+  global.clearTimeout = function (id) { delete timers[id]; };
+  function due() { // the one that's waiting, if there is one
+    var ids = Object.keys(timers);
+    assert.ok(ids.length < 2, 'one at a time');
+    if (!ids.length) return false;
+    var t = timers[ids[0]];
+    delete timers[ids[0]];
+    after.push(t[1] / 1000);
+    t[0]();
+    return true;
+  }
+  try {
+    place = { latitude: 47.6, longitude: -122.3 };
+    answers = { 'metar?bbox': [KPAE] }; // the runways don't come
+    start(FACE);
+    assert.strictEqual(sent[0].REPORT.split('\t')[9], '');
+    answers['airport?ids'] = [FIELD];
+    assert.ok(due());
+    assert.strictEqual(sent[1].REPORT.split('\t')[9], '16R');
+    assert.ok(!due(), 'all came');
+    answers = {};
+    start(FACE);
+    on.appmessage({ payload: { REFRESH: 0 } }); // the watch asking meanwhile takes the place of the one waiting
+    after = [];
+    while (due());
+    assert.deepStrictEqual(after, [120, 240, 480]);
+    place = null; // no position is no answer either
+    start(FACE);
+    assert.ok(due());
+  } finally { global.setTimeout = wait; global.clearTimeout = clear; }
+});
+
 test('new settings reach the watch at once, before anything they need is fetched', function () {
   place = null; answers = {};
   start(FACE);

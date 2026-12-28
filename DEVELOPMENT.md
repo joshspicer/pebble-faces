@@ -24,7 +24,7 @@ How we build, test and release these. How they should look is in [DESIGN.md](DES
 
 - Full, deep tests every time, and test the UX as hard as the code.
 - Look at every picture, not a few. We called Il gatto's good after seeing some of them. Then we drew all 175, and about 25 needed fixing.
-- Try the annoying cases: a long event, no event, no phone, old data, midnight, a clock change, a dim backlight, a plugin that's missing or slow.
+- Try the annoying cases: a long event, no event, no phone, an answer that never came (it should try again within a minute), old data, midnight, a clock change, a dim backlight, a plugin that's missing or slow.
 - Check it against the real thing. Real Anki caught reviews being counted twice, which our stand-in for it didn't. Runways get checked against the airport's own.
 - Make sure the test ran. Three of ours were "passing" because they never finished.
 - Mix up the made-up events in screenshots. They were all "Flight lesson" for a while.
