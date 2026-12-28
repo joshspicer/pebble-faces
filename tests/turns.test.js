@@ -18,7 +18,7 @@ function start(face, settings, keep) {
   if (!keep) kept = {};
   on = {}; sent = []; sources = {};
   if (settings) kept.settings = JSON.stringify(settings);
-  Object.keys(require.cache).forEach(function (k) { if (/pebble-faces.*\/(core|faces)\/.*js$/.test(k)) delete require.cache[k]; });
+  Object.keys(require.cache).forEach(function (k) { if (k !== __filename) delete require.cache[k]; });
   require('../faces/' + face + '/src/pkjs/index');
   if (sources['calendar/event']) throw new Error('too early');
   on.ready();
