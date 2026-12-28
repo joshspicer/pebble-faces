@@ -122,6 +122,17 @@ test('what the watch\'s fonts don\'t have is said with what they do', function (
   assert.strictEqual(front('e\u0300 cosi\u0300, a\u200bb, H₂O, 2&times;3×4, 5′ ⇒ α, μ, ν &amp; ✓'), 'è così, ab, H2O, 2x3x4, 5\' -> alpha, µ, nu & yes');
   assert.strictEqual(front('το νερό, вода, 水, ★ 7♠ →'), 'το νερό, вода, 水, ★ 7 spade ->', 'words stay');
 });
+test('a side with more than the watch keeps ends in …, at a word, whatever its letters', function () {
+  function sent(s) { return Buffer.from(cards.encode([{ id: '1', reviews: 0, deck: '', front: s, back: 'b' }], []).bytes.slice(4)).toString().split('\t')[3]; }
+  function times(s, n) { return new Array(n + 1).join(s); }
+  assert.strictEqual(sent(times('a', 199)), times('a', 199));
+  assert.strictEqual(sent(times('word ', 41)), times('word ', 39).trim() + '…');
+  [times('гроза ', 26), times('雷', 160), times('è', 160), times('🍕', 80), 'x' + times('🍕', 80), 'a ' + times('雷', 160), times('два\n', 40)].forEach(function (s) {
+    var got = sent(s), whole = got.replace(/\r/g, '\n').slice(0, -1);
+    assert.ok(Buffer.byteLength(got) <= 199 && Buffer.byteLength(got) > 180 && /…$/.test(got) && s.indexOf(whole) === 0 && !/�/.test(got), got);
+    if (/^[^ ]{2,}[ \n]/.test(s)) assert.ok(/[ \n]/.test(s[whole.length]), 'a whole word');
+  });
+});
 test('any sign a card has as &name; or by its number, and none that stops the deck', function () {
   assert.strictEqual(words.plain('caff&eacute; l&rsquo;&Egrave;, &uuml;ber, 5&nbsp;&euro; &ndash; &frac12; &bull; &amp;eacute; &nope; &#233;&#xE9;'), 'caffé l’È, über, 5 € – ½ • &eacute; &nope; éé');
   assert.strictEqual(words.plain('a&#99999999;b&#x110000;c&#0;d&#xD800;e&#99999999999999999999;'), 'abcde');
