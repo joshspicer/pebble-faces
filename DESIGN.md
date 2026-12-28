@@ -60,5 +60,6 @@ Keep it simple, cohesive and well thought out. Less is more, and never over-desi
 | **Card Stack** | The Anki cards you have due, four styles | The stack is the cool one. Card Review is required |
 | **Card Review** | An app and a plugin: review your cards on the watch | Full fidelity sync. Works from just an imported .apkg too |
 | **Airport weather** | A plugin: an airport's report, forecast and what's nearby | Any face can use it, not only ours |
+| **Date and Zulu** | A plugin: the date and UTC on one line, written your way | Our faces write it by the watch's clock, so it's never late. Other faces get it as each minute begins |
 
 No "Anki" in a title. It's fine in the description.
