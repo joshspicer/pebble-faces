@@ -630,8 +630,7 @@ prop aereo = l’aereo / the plane : volo
   line 2 2 16 4 7 black
   oval -36 6 6 6 0 black
   oval 4 6 6 6 0 black
-  box -38 48 26 53 red
-  at su -6 53 66 sit loaf
+  at su -6 48 66 sit loaf
   at dietro 0 24 88 sit
 prop bagaglio = la valigia / the suitcase : viaggio volo
   line 4 -12 40 -12 50 12 50 12 40 dark
@@ -711,8 +710,7 @@ prop cielo = il volo / the flight : volo
   oval 12 29 5 5 0 black
   front
   poly -14 48 26 48 32 55 -20 59 white
-  box -30 73 36 78 red
-  at in 4 54 34 open far sit = in volo / in flight
+  at in 4 54 31 open far sit = in volo / in flight
 prop treno = il treno / the train : treno viaggio
   box -80 14 72 66 red
   oval 70 34 14 21 0 red

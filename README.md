@@ -41,6 +41,7 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `tests/looks/` has pictures of the cards that are hardest to show (`node tests/anki.js 8767 signs`, or `long`), in the review app
   (`app.png`), One card (`card.png`, `long.png`) and after a flick in the other styles, which is the same in each (`flicked.png`): words
   longer than a line, signs the watch's fonts don't have, and more lines than fit.
+  `gatto-1.7.2/` has Il gatto's plane before and after it lost its wing, and what was checked.
 
   In the review app, the middle button shows the answer; then up is Good, down is Again, and the middle one swaps in Easy and Hard.
   After a grade, up on the next question takes it back.
