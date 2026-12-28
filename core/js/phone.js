@@ -16,6 +16,7 @@
 var airports = require('./airport');
 var calendar = require('./calendar');
 var configs = require('./config');
+var following = require('./follow');
 var metar = require('./metar');
 var net = require('./net');
 var picks = require('./picks');
@@ -62,7 +63,7 @@ function report(s, id) {
 }
 
 // What plugins the wearer may have give (developer.repebble.com/guides/plugins), { name: { category, item, read } }: calls `changed`
-// with the name and what's new, and `first` once each has answered or won't.
+// with the name and what's new, or the name alone once the plugin is gone, and `first` once each has answered or won't yet.
 var AIRPORTS = { airport: { category: source.CATEGORY, item: source.AIRPORT, read: source.place },
   limits: { category: source.CATEGORY, item: source.LIMITS, read: source.limits } };
 function share(sources, changed, first) {
@@ -76,8 +77,9 @@ function share(sources, changed, first) {
   names.forEach(function (name) {
     var open = true;
     function once() { if (open) { open = false; answered(); } }
-    Pebble.subscribeToSource({ category: sources[name].category, item: sources[name].item,
-      onData: function (env) { changed(name, sources[name].read(env && env.instances)); once(); }, onError: once });
+    following.follow({ category: sources[name].category, item: sources[name].item,
+      onData: function (env) { changed(name, sources[name].read(env && env.instances)); once(); },
+      onError: function (e, misses) { if (e.code === following.MISSING && misses > 1) changed(name); once(); } });
   });
 }
 
@@ -206,7 +208,9 @@ function run(face) {
     var s = config.load(), sources = face.sources ? face.sources(s) : wants(s).report && !face.place ? AIRPORTS : {};
     if (!Object.keys(sources).length || typeof Pebble.subscribeToSource !== 'function') { begin(); return; }
     share(sources, function (name, value) {
-      shared[name] = { value: value, at: Date.now() / 1000 };
+      var gone = value === undefined;
+      if (gone && !shared[name]) return;
+      if (gone) delete shared[name]; else shared[name] = { value: value, at: Date.now() / 1000 };
       if (ready) refresh();
     }, begin);
   });

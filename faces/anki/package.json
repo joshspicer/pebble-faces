@@ -1,7 +1,7 @@
 {
   "name": "pebble-face-anki",
   "author": "Josh Spicer",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "keywords": [
     "pebble-app"
   ],
@@ -42,8 +42,8 @@
       {
         "name": "ReadCards",
         "plugin": "8c6b61c0-a5e3-4c59-b888-1704f0060279",
-        "required": false,
-        "reason": "To show your cards from the plugin Card Review, and how many are due"
+        "required": true,
+        "reason": "To show your cards, and how many are due. They come from the plugin Card Review, which it needs"
       }
     ]
   }

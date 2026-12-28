@@ -40,10 +40,10 @@ function help(trouble) {
   return { face: 'No answer from Card Review', title: 'No answer', text: 'The plugin Card Review isn\u2019t answering. Its own settings may say why.' };
 }
 
-// undefined while there's no answer yet: the watch keeps what it has.
+// undefined while there's no answer yet: the watch keeps what it has. But without the plugin, or its leave, there's nothing to show.
 function data(got) {
-  var p = got.progress;
-  if (!p && got.trouble) return ['', '', '', help(got.trouble).face].join('\t');
+  var p = got.progress, t = got.trouble, gone = t && (t.code === cards.MISSING || t.code === cards.DENIED);
+  if (t && (gone || !p)) return ['', '', '', help(t).face].join('\t');
   if (!p || !got.deck) return undefined;
   if (!p.at) return ['', '', '', clean(p.problem, PROBLEM)].join('\t');
   return [[p.at, p.today, levels(p.days)].join('\t')].concat(decks(got.deck).map(function (d) { return d.due + '\t' + clean(d.name, NAME); })).join('\n');

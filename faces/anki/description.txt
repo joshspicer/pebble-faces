@@ -1,4 +1,4 @@
-First add the plugin Card Review: https://apps.repebble.com/4d52739dfec34b62b9afa6c6
+Card Stack needs the plugin Card Review. Add that first: https://apps.repebble.com/4d52739dfec34b62b9afa6c6
 
 Your Anki cards, on your wrist. Built for Pebble Round 2.
 

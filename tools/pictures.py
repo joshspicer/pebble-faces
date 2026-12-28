@@ -10,7 +10,7 @@ from PIL import Image
 face, pairs = sys.argv[1], [a.split('=', 1) for a in sys.argv[2:]]
 lines = []
 for style, shot in pairs:
-    small = Image.open(shot).convert('RGB').resize((112, 112), Image.LANCZOS).quantize(16)
+    small = Image.open(shot).convert('RGB').resize((112, 112), Image.LANCZOS).quantize(24, Image.Quantize.MAXCOVERAGE, kmeans=3)
     png = io.BytesIO()
     small.save(png, 'PNG', optimize=True)
     lines.append(f"  {style}: 'data:image/png;base64,{base64.b64encode(png.getvalue()).decode()}'")

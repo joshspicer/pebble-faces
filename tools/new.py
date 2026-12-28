@@ -42,7 +42,7 @@ if 'events' in needs:
     permissions.append({'name': 'Calendar', 'required': False, 'reason': 'To show your events'})
 if 'cards' in needs:
     plugin = json.loads((ROOT / 'plugins/anki/package.json').read_text())['pebble']['uuid']
-    permissions.append({'name': 'ReadCards', 'plugin': plugin, 'required': False, 'reason': 'To show your cards from the plugin Card Review, and how many are due'})
+    permissions.append({'name': 'ReadCards', 'plugin': plugin, 'required': True, 'reason': 'To show your cards, and how many are due. They come from the plugin Card Review, which it needs'})
 fonts = folder / 'fonts.txt'
 media = [{'type': 'raw', 'name': n, 'file': n + '.bin'} for n in
          ([line.split()[0] for line in fonts.read_text().splitlines()] if fonts.exists() else [])]

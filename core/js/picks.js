@@ -1,6 +1,7 @@
 // The readings the wearer picked in the Pebble app (Settings, Plugins, Complications), up to five, of any plugin, for the spots set to
 // show them. preferences/complications lists them in order, and each is then read from its own source, an instance by its place in
 // it (developer.repebble.com/guides/plugins). One that can't be read or shown gives its place to the next.
+var plugins = require('./follow');
 var schedule = require('./schedule');
 
 var KEY = 'picks';           // localStorage: the last ones shown, until this time's have all answered
@@ -47,7 +48,7 @@ function follow(changed) {
     open = slots.map(function (slot, i) {
       var p = slot.properties || {}, name = p.property && p.property.shortText.text, at = p.index ? p.index.numericValue.value : 0;
       if (!name || !p.category || !p.item) { mine[i].text = ''; return null; }
-      return Pebble.subscribeToSource({ category: p.category.shortText.text, item: p.item.shortText.text, properties: [name], limit: at + 1,
+      return plugins.follow({ category: p.category.shortText.text, item: p.item.shortText.text, properties: [name], limit: at + 1,
         onData: function (env) {
           var one = env && env.instances && env.instances[at];
           set(mine[i], words(one && one.properties && one.properties[name]), env && env.validUntilMs);

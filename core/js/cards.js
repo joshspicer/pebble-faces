@@ -1,5 +1,6 @@
 // Flashcards as Pebble plugin sources, and back (developer.repebble.com/guides/plugins): what's due in each deck, the cards to do
 // next, and how it's going. plugins/anki/package.json declares the same names; another plugin could serve them from somewhere else.
+var plugins = require('./follow');
 var shape = require('./source').shape;
 
 var CATEGORY = 'flashcards', DECK = 'deck', CARD = 'card', PROGRESS = 'progress', GRADE = 'grade', UNDO = 'undo', TOO_LATE = 'TOO_LATE';
@@ -68,9 +69,9 @@ function encode(cards, names) {
 }
 
 // Follows a plugin's flashcards: changed(item, what read() makes of it), and changed('trouble', { code, text }) when they can't be read,
-// null once they can. `plugin` is whose; left out, whichever the wearer has. Pebble looks for the plugin once, as it's asked, and then it
-// may be loading still or not be there yet: so this asks again, and says so from the second time.
-var MISSING = 'PLUGIN_UNAVAILABLE', DENIED = 'PERMISSION_DENIED', SOON_MS = 5000, AGAIN_MS = 60000;
+// null once they can. `plugin` is whose; left out, whichever the wearer has. One that isn't there may be loading still, or being
+// updated, so that's said from the second time.
+var DENIED = 'PERMISSION_DENIED';
 function follow(items, plugin, changed) {
   var said;
   function trouble(code, text) {
@@ -78,20 +79,12 @@ function follow(items, plugin, changed) {
     said = code;
   }
   items.forEach(function (item) {
-    var open, misses = 0, ask = { category: CATEGORY, item: item,
-      onData: function (env) { misses = 0; trouble(''); changed(item, read(item, env && env.instances)); },
-      onError: function (e) {
-        var code = (e && e.code) || 'UNKNOWN';
-        if (code === MISSING) setTimeout(subscribe, misses++ ? AGAIN_MS : SOON_MS);
-        if (code !== MISSING || misses > 1) trouble(code, (e && e.message) || 'No answer');
-      } };
+    var ask = { category: CATEGORY, item: item,
+      onData: function (env) { trouble(''); changed(item, read(item, env && env.instances)); },
+      onError: function (e, misses) { if (misses !== 1) trouble(e.code, e.message); } };
     if (plugin) ask.plugin = plugin;
-    function subscribe() {
-      if (open) open.unsubscribe();
-      open = Pebble.subscribeToSource(ask);
-    }
-    subscribe();
+    plugins.follow(ask);
   });
 }
 
-module.exports = { encode: encode, follow: follow, CATEGORY: CATEGORY, DECK: DECK, CARD: CARD, PROGRESS: PROGRESS, GRADE: GRADE, UNDO: UNDO, TOO_LATE: TOO_LATE, MISSING: MISSING, DENIED: DENIED, SHAPES: SHAPES, instances: instances, read: read, due: due };
+module.exports = { encode: encode, follow: follow, CATEGORY: CATEGORY, DECK: DECK, CARD: CARD, PROGRESS: PROGRESS, GRADE: GRADE, UNDO: UNDO, TOO_LATE: TOO_LATE, MISSING: plugins.MISSING, DENIED: DENIED, SHAPES: SHAPES, instances: instances, read: read, due: due };

@@ -22,6 +22,7 @@ test('no plugin, or no answer ever, says what to do', function () {
   ['PLUGIN_UNAVAILABLE', 'PERMISSION_DENIED', 'TIMEOUT'].forEach(function (c) { assert.ok(Buffer.byteLength(study.help({ code: c }).face) < 60); });
   assert.strictEqual(study.data({ progress: { at: null, problem: 'Say where' }, deck: [] }), '\t\t\tSay where');
   assert.ok(/^1798300000/.test(study.data(Object.assign({ trouble: { code: 'TIMEOUT' } }, got([])))), 'what it has stands');
+  assert.ok(/Add the Card Review plugin/.test(study.data(Object.assign({ trouble: { code: 'PLUGIN_UNAVAILABLE' } }, got([])))), 'until the plugin is gone');
 });
 test('the watch keeps 255 bytes, whatever the decks are called', function () {
   var long = Array.from({ length: 9 }, function (_, i) { return { name: '日本語の漢字とことばを毎日べんきょうする' + i, due: 9999 }; });
@@ -96,6 +97,24 @@ test('without the plugin the watch and the settings say so, and it\'s found when
     var asked = subs.length;
     pass(600000);
     assert.deepStrictEqual([subs.length, live().length], [asked, 3], 'found, it isn\'t looked for again');
+
+    // Pebble ends every subscription as the plugin is updated, and as it's removed.
+    function end() { live().forEach(function (s) { s.r.onError({ code: 'UNKNOWN', message: 'Card Review was updated or removed; subscribe again' }); }); }
+    plugin = answer;
+    before = sent.length;
+    end(); pass(1000);
+    assert.strictEqual(sent.length, before, 'an update shows nowhere');
+    pass(5000); pass(1000);
+    assert.deepStrictEqual([subs.length, live().length], [asked + 3, 3]);
+    assert.ok(/^1798300000/.test(said()));
+    plugin = null;
+    end(); pass(5000); pass(1000);
+    assert.ok(/Add the Card Review plugin/.test(said()));
+    assert.ok(/First add Card Review/.test(settings()));
+    plugin = answer;
+    pass(60000); pass(1000);
+    assert.ok(/^1798300000/.test(said()));
+    assert.ok(!/First add/.test(settings()));
   } finally { global.setTimeout = wait; }
 });
 process.exitCode = failed ? 1 : 0;
