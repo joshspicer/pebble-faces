@@ -229,3 +229,76 @@ SpotLines spots_lines(const State *st, Option spot, Font f, int room) {
   }
   return out;
 }
+
+// The event a spot shows, or the wearer's pick that's one: when it is and what it's called.
+static bool the_event(const State *st, Option spot, char *time, size_t size, char *title, size_t room) {
+  char s[80], *of;
+  int what = showing(st, spot);
+  Event e;
+  if (what == SPOT_EVENT && data_next_event(st->now, &e)) snprintf(title, room, "%s", e.title);
+  else if (what == SPOT_PICKS) {
+    pick(st, spot, s, sizeof(s));
+    if (s[0] != MOMENT) return false;
+    e.start = strtol(s + 1, &of, 10);
+    if (!of[0] && !picks_event(st, spot)) return false; // a time of something else
+    snprintf(title, room, "%s", of + (of[0] == ' '));
+  } else return false;
+  moment(st, e.start, time, size);
+  return true;
+}
+
+static int space(Font f) { return text_width("a a", f) - 2 * text_width("a", f); }
+
+// As wide as spots_line draws it.
+static int line_width(const SpotLines *l, int i) {
+  char time[16];
+  const char *rest = l->line[i];
+  if (i || !l->time) return text_width(rest, l->font);
+  snprintf(time, sizeof(time), "%.*s", l->time, rest);
+  rest += l->time;
+  return text_width(time, text_bold(l->font)) + (rest[0] ? space(l->font) + text_width(rest + 1, l->font) : 0);
+}
+
+// Breaks it at the space that leaves the longer line shortest, after a word or more; only before the first if that doesn't fit. False if it had to be cut.
+static bool event_lines(SpotLines *out, const char *time, const char *title, Font f, int room, int below) {
+  *out = (SpotLines){ .count = 1, .font = f, .time = strlen(time) };
+  snprintf(out->line[0], sizeof(out->line[0]), "%s%s%s", time, title[0] ? " " : "", title);
+  if (!title[0] || line_width(out, 0) <= room) return true;
+  int taken = 0, least = 0; // of the title, by the first line
+  for (int i = 1; title[i]; i++) {
+    if (title[i] != ' ') continue;
+    snprintf(out->line[0], sizeof(out->line[0]), "%s %.*s", time, i, title);
+    int first = line_width(out, 0), rest = text_width(title + i + 1, f), longer = first > rest ? first : rest;
+    if (first > room) break;
+    if (!taken || longer < least || least > below) taken = i, least = longer;
+  }
+  snprintf(out->line[0], sizeof(out->line[0]), "%s%s%.*s", time, taken ? " " : "", taken, title);
+  snprintf(out->line[1], sizeof(out->line[1]), "%s", title + taken + (taken > 0));
+  out->count = 2;
+  bool whole = text_width(out->line[1], f) <= below;
+  text_cut(out->line[1], sizeof(out->line[1]), f, below);
+  return whole;
+}
+
+SpotLines spots_event(const State *st, Option spot, Font f, int room, int below) {
+  char time[16], title[64];
+  SpotLines out = { .count = 0 }, small;
+  Font less = text_smaller(f);
+  if (!the_event(st, spot, time, sizeof(time), title, sizeof(title))) return out;
+  if (!event_lines(&out, time, title, f, room, below) && less >= F_GOTHIC_18 && event_lines(&small, time, title, less, room, below)) return small; // any less is too small
+  return out;
+}
+
+void spots_line(GContext *ctx, const SpotLines *l, int i, int x, int y, GColor color, GColor time) {
+  const char *rest = l->line[i];
+  x -= line_width(l, i) / 2;
+  if (!i && l->time) {
+    char s[16];
+    snprintf(s, sizeof(s), "%.*s", l->time, rest);
+    text_draw(ctx, s, text_bold(l->font), x, y, LEFT, time);
+    x += text_width(s, text_bold(l->font)) + space(l->font);
+    rest += l->time;
+    if (rest[0]) rest++;
+  }
+  if (rest[0]) text_draw(ctx, rest, l->font, x, y, LEFT, color);
+}

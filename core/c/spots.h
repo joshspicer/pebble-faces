@@ -13,5 +13,10 @@ Font spots_text(const State *st, Option spot, Font f, int room, char *out, size_
 bool spots_draw(GContext *ctx, const State *st, Option spot, Font f, int x, int y, Align align, int room, GColor color); // true if there was something
 
 // What a spot shows on a line, or on two about as long if it's too long for one: how many there are, and in which font.
-typedef struct { int count; Font font; char line[2][64]; } SpotLines;
+typedef struct { int count; Font font; char line[2][64]; int time; } SpotLines; // `time`: how much of the first is an event's time, to stand out
 SpotLines spots_lines(const State *st, Option spot, Font f, int room);
+// The same for one that shows an event, with its time in bold: what it's called goes on after that, and if it's long, on a
+// second line with `below` px for it. Cut at the end, unless it's whole in the next font down. None if the spot shows something else.
+SpotLines spots_event(const State *st, Option spot, Font f, int room, int below);
+// Draws the first or second of those, centered at x.
+void spots_line(GContext *ctx, const SpotLines *lines, int i, int x, int y, GColor color, GColor time);

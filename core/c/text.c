@@ -100,6 +100,8 @@ Font text_smaller(Font f) {
   }
 }
 
+Font text_bold(Font f) { return f <= F_GOTHIC_28 && !((f - F_GOTHIC_14) % 2) ? f + 1 : f; }
+
 Font text_fit(char *s, size_t size, Font f, int room) {
   if (text_width(s, f) > room) f = text_smaller(f);
   text_cut(s, size, f, room);

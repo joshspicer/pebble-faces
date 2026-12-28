@@ -14,6 +14,7 @@ Keep it simple, cohesive and well thought out. Less is more, and never over-desi
 
 - Every face has a tasteful way to show the stuff that belongs on a watch: status icons, calendar, date, UTC.
 - You pick what goes in the spots, from the face's own choices or your Complications list in the Pebble app. A spot can also pick for itself: an event that's near, then cards if any are due, then the date and UTC.
+- An event's time is a little bolder than its name, so you find it first. A long name gets a second line where there's room. Only Pattern does it so far.
 - All the faces share one set of status icons. Low battery and no phone show up by themselves.
 - If there's nothing to say, hide it. Nobody needs "no rain".
 

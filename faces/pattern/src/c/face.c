@@ -28,6 +28,8 @@
 #define GAP 13              // between the time and the spot, and less over it, to the icons
 #define ICONS_GAP 6
 #define UNDER_Y 226
+#define UNDER_FIRST_Y 224   // two lines there, for a long event, clear of the light on the plane's wing
+#define UNDER_SECOND_Y 240
 
 typedef enum { NUMBER_SHOWN, NUMBER_HIDDEN } Number; // OPT_OWN (src/pkjs/index.js)
 
@@ -107,13 +109,19 @@ static Report report(time_t now, bool *changes) {
   return data_report(now);
 }
 
+// An event has its time in bold.
+static SpotLines spot_inside(const State *st, Font f) {
+  SpotLines event = spots_event(st, OPT_SPOT_1, f, INSIDE, INSIDE);
+  return event.count ? event : spots_lines(st, OPT_SPOT_1, f, INSIDE);
+}
+
 static void inside(GContext *ctx, const State *st) {
   char s[8];
-  SpotLines spot = spots_lines(st, OPT_SPOT_1, F_GOTHIC_24, INSIDE);
+  SpotLines spot = spot_inside(st, F_GOTHIC_24);
   int icons = app_icons_width(INSIDE) ? ICONS_H + ICONS_GAP : 0;
-  if (icons && spot.count > 1) spot = spots_lines(st, OPT_SPOT_1, F_GOTHIC_18, INSIDE);
+  if (icons && spot.count > 1) spot = spot_inside(st, F_GOTHIC_18);
   bool large = spot.font == F_GOTHIC_24;
-  int h = large ? 14 : 11, line = large ? 23 : 18, gap = icons ? GAP - 5 : GAP; // its capitals, and from a line to the next
+  int h = large ? 14 : 11, line = large ? 21 : 17, gap = icons ? GAP - 5 : GAP - 2 * (spot.count > 1); // its capitals, and from a line to the next
   int under = spot.count ? gap + h + (spot.count - 1) * line : 0;
   int y = INSIDE_Y - (icons + TIME_H + under) / 2;
   app_icons(ctx, GPoint(130, y), INSIDE);
@@ -121,7 +129,16 @@ static void inside(GContext *ctx, const State *st) {
   text_clock(st->now, s, sizeof(s));
   text_draw(ctx, s, F_LECO_42, 130, y, CENTER, GColorWhite);
   y += TIME_H / 2 + 1 + gap + h / 2;
-  for (int i = 0; i < spot.count; i++) text_draw(ctx, spot.line[i], spot.font, 130, y + i * line, CENTER, GColorLightGray);
+  for (int i = 0; i < spot.count; i++) spots_line(ctx, &spot, i, 130, y + i * line, GColorLightGray, GColorWhite);
+}
+
+// One line, but for an event that needs two.
+static void under(GContext *ctx, const State *st) {
+  int room = text_room(UNDER_Y, F_GOTHIC_24, SCREEN_R);
+  SpotLines event = spots_event(st, OPT_SPOT_2, F_GOTHIC_24, room, room);
+  if (event.count > 1) event = spots_event(st, OPT_SPOT_2, F_GOTHIC_18, text_room(UNDER_Y, F_GOTHIC_18, SCREEN_R), text_room(UNDER_SECOND_Y, F_GOTHIC_18, SCREEN_R));
+  if (!event.count) spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_24, 130, UNDER_Y, CENTER, room, GColorLightGray);
+  for (int i = 0; i < event.count; i++) spots_line(ctx, &event, i, 130, event.count == 1 ? UNDER_Y : i ? UNDER_SECOND_Y : UNDER_FIRST_Y, GColorLightGray, GColorWhite);
 }
 
 static void draw(GContext *ctx, const State *st) {
@@ -146,7 +163,7 @@ static void draw(GContext *ctx, const State *st) {
   plane_draw(ctx, now.at, now.heading, PLANE, 3 * PX, GColorWhite);
   if (night) lights(ctx, now);
   inside(ctx, st);
-  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_24, 130, UNDER_Y, CENTER, text_room(UNDER_Y, F_GOTHIC_24, SCREEN_R), GColorLightGray);
+  under(ctx, st);
 }
 
 int main(void) { app_run(&(Face){ .draw = draw, .moves = true, .options = "003000" }); }

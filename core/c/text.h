@@ -22,6 +22,8 @@ void text_cut(char *s, size_t size, Font f, int room);
 
 // The next size down, or the same if there's none.
 Font text_smaller(Font f);
+// The same size, bold.
+Font text_bold(Font f);
 // The font for s in `room` px: f, or a size smaller, and then cut.
 Font text_fit(char *s, size_t size, Font f, int room);
 
