@@ -32,12 +32,13 @@ static bool read_launch(Launch *l) {
   char s[16];
   *l = (Launch){ 0 };
   if (data_field(d, 0, s, sizeof(s))) l->heard = strtol(s, NULL, 10);
+  if (!l->heard) return false; // another style's: its digits may be more than a number holds, and atoi() stops the face on those
   if (data_field(d, 1, s, sizeof(s))) l->at = strtol(s, NULL, 10);
   if (data_field(d, 2, s, sizeof(s))) l->exact = atoi(s);
   if (data_field(d, 3, s, sizeof(s))) l->state = atoi(s);
   data_field(d, 5, l->site, sizeof(l->site));
   data_field(d, 6, l->date, sizeof(l->date));
-  return data_field(d, 4, l->name, sizeof(l->name)) && l->heard && l->at; // or it's another style's
+  return data_field(d, 4, l->name, sizeof(l->name)) && l->at;
 }
 
 int tminus_ask_every(time_t now) {
