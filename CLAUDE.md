@@ -1,0 +1,1 @@
+Follow [DESIGN.md](DESIGN.md) and [DEVELOPMENT.md](DEVELOPMENT.md).

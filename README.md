@@ -2,6 +2,8 @@
 
 Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its own store listing, on one small core.
 
+[DESIGN.md](DESIGN.md) is how they should look and feel, and [DEVELOPMENT.md](DEVELOPMENT.md) is how they're built and released.
+
 - `faces/<face>/`: a face. `src/c/face.c` draws it, `src/pkjs/index.js` says what it needs from the phone, `fonts.txt` the fonts it brings, `description.txt` and `screenshots/` its listing.
 - `core/c/`: the watch side. `app.c` runs a face (the minute tick, the phone, the wrist gesture), `data.c` keeps what the
   phone sent, `text.c` places the watch's own fonts, `glyphs.c` draws a face's, `paint.c` smooth shapes, `icons.c` status icons,

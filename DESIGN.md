@@ -1,0 +1,62 @@
+# Design
+
+How these faces should look and feel. How we build and release them is in [DEVELOPMENT.md](DEVELOPMENT.md).
+
+Keep it simple, cohesive and well thought out. Less is more, and never over-design it.
+
+## A few faces, lots of modes
+
+- Just a few faces, each with modes you can configure. We had 11 new ones in the store at one point, which was way too many.
+- A new look goes into a face as a style, but only if it makes sense there. If it's really its own thing, like Il gatto, it gets its own face.
+- Make everything customizable. Every option starts out as the face already looked, so an update never changes it on you.
+
+## The essentials, tastefully
+
+- Every face has a tasteful way to show the stuff that belongs on a watch: status icons, calendar, date, UTC.
+- You pick what goes in the spots.
+- All the faces share one set of status icons. Low battery and no phone show up by themselves.
+- If there's nothing to say, hide it. Nobody needs "no rain".
+
+## Make things fit
+
+- Polish it. Nothing cut off, nothing hanging off to the side.
+- It's a round screen, and the top and bottom are the narrowest part, so a long event goes where it's wide. This got us on Il gatto, and again on Pattern.
+- One thing alone on a line goes in the middle.
+- You have to be able to read it at a glance. On a real watch the backlight washes colors out, and dim blue goes first.
+- If the picture already says it, drop the word. Pattern doesn't need "downwind" next to a plane that's on downwind.
+
+## Tied to the real world
+
+- Show something relevant: your next event first, then the weather, then whatever fits the time of day.
+- Keep it fresh, even when the same events keep coming up. Scenes are dealt like cards, so you see them all before one comes back.
+- Animations are subtle and a bit cute. About a second when you raise your wrist, and that's it.
+
+## Passive info
+
+- Something new to notice now and then, without doing anything: another runway nearby, another style, another card. Il gatto already works this way. It's going into the other new faces one at a time, Pattern first.
+- It's slow and random, and you set the options, like how far away "nearby" is.
+- It's off until you turn it on, and it changes on the hour, so nothing jumps while you're looking at it.
+
+## Is it accurate?
+
+- Always cross-check it, the aviation stuff most of all.
+- The runway is the one the wind favors. We can't see what the tower is using, so we don't say we can.
+- Calm wind doesn't favor a runway. Leave the last one up, not a blank.
+- Old data can't look new. We had a 20 hour old temperature showing as the current one.
+- Solo limits shows the numbers. It never says go.
+
+## Each one
+
+| | What it is | Keep in mind |
+|---|---|---|
+| **Il gatto** | A cat, somewhere new each hour, and the Italian for where it is | It's cute, and every scene has to look good (the toothbrush didn't). The Italian is cross-checked. A triple flick shows English for a few seconds |
+| **Sectional** | The chart around you, under the time | Dynamic to where you are, and beautiful. Like a moving map, but subtle |
+| **Pattern** | A plane flying the traffic pattern, one lap an hour | Also cute. The runway and its direction make it livelier |
+| **Solo limits** | The wind against your own limits | Shows the worst coming up and the worst nearby. Easy to overdo, so don't |
+| **La lancetta** | The Italian face, eight styles | Where the other Italian ideas went |
+| **Horizon** | What's next in your day, four styles | Sky, Calipers, Next stop and T-minus |
+| **Card Stack** | The Anki cards you have due, four styles | The stack is the cool one. Card Review is required |
+| **Card Review** | An app and a plugin: review your cards on the watch | Full fidelity sync. Works from just an imported .apkg too |
+| **Airport weather** | A plugin: an airport's report, forecast and what's nearby | Any face can use it, not only ours |
+
+No "Anki" in a title. It's fine in the description.
