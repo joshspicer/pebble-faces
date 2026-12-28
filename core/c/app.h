@@ -27,11 +27,15 @@ typedef struct {
   int settles;                                     // and which of those are still again after MOVE_FOR
   Option turns;                                    // the setting that has its styles take turns: then it asks the phone as each hour begins
   bool italian;                                    // writes its days in Italian
+  int frame;                                       // ms from one frame to the next, if what moves is slow enough to need fewer than the usual
   const char *options;                             // the settings' defaults (app_option)
 } Face;
 
 // Runs the face until the watch closes it.
 void app_run(const Face *face);
+
+// While it's drawn: nothing moves for so many ms, or not enough to see, so the next frame can wait.
+void app_rest(int ms);
 
 int app_option(int i); // a setting's value, or its default until the phone has sent it
 int app_default(int i);

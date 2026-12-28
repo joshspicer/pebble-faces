@@ -5,6 +5,7 @@
 #include "core/glyphs.h"
 #include "core/paint.h"
 #include "core/spots.h"
+#include "core/still.h"
 #include "life.h"
 #include <stdlib.h>
 
@@ -25,6 +26,7 @@
 #define SLIDE (44 * PX)            // the furthest the chart slides as the light comes on
 #define RIPPLES 2800               // ms from one round the wearer to the next, and it takes so many
 #define RIPPLE_FOR 1300
+#define FRAME 125                  // ms from one to the next: nothing on the chart moves 3 px in that
 #define ASK_MOVING (5 * 60)
 #define ASK_STILL (15 * 60)
 #define MISSED 2                   // askings without a position make the chart an old one
@@ -63,10 +65,8 @@ static bool old(time_t now) { return now - number(AT, 10) > (MISSED + 1) * ask_e
 
 static int32_t within(int32_t n, int32_t most) { return n > most ? most : n < -most ? -most : n; }
 
-static void wearer(GContext *ctx, Pt at, int heading, bool lost, int ms) {
+static void wearer(GContext *ctx, Pt at, int heading, bool lost) {
   static const Pt kArrow[] = { PT(0, -11), PT(8, 9), PT(0, 5), PT(-8, 9) };
-  int ripple = motion_pass(ms, RIPPLES, RIPPLE_FOR, NULL);
-  if (ripple) paint_arc(ctx, at, (8 + 18 * ripple / 1000) * PX, 0, TRIG_MAX_ANGLE, 2 * PX, GColorSunsetOrange);
   if (heading >= 0) {
     paint_shape(ctx, kArrow, ARRAY_LENGTH(kArrow), at, DEG(heading), lost ? GColorDarkGray : GColorRed, 2 * PX, GColorWhite);
     return;
@@ -76,55 +76,77 @@ static void wearer(GContext *ctx, Pt at, int heading, bool lost, int ms) {
   if (lost) paint_disc(ctx, at, 3 * PX, GColorWhite);
 }
 
-// What's on the chart, under the wearer: only the airports' colors are there with the light off.
-static void life(GContext *ctx, const State *st, Pt corner, const Weather *w, bool dark, bool night) {
-  if (!app_option(OPT_LIFE)) {
-    life_ripples(ctx, corner, w, st->ms, dark);
-    life_ferries(ctx, corner, st, dark);
-  }
-  if (!app_option(OPT_PORTS) && dark && night) life_beacons(ctx, corner, st->ms);
-  if (!app_option(OPT_LIFE)) life_plane(ctx, corner, w, st);
-}
+typedef struct {
+  bool dark, night;
+  bool here;       // the chart's of where the wearer is, or an airport near them, not just any there is
+  bool moves;      // it slides under them this time
+  Pt corner, you;  // its corner, and where they are
+  int heading;     // -1 while they're still
+  bool off;        // they're beyond it
+  Weather weather;
+} Land;
 
-// The chart, slid under the wearer, and the way they came. Or an airport's, with them on it only where they are.
-static void land(GContext *ctx, const State *st, bool dark, bool night) {
+static Land land(const State *st, bool dark, bool night) {
   const char *data = data_text(SLOT_DATA);
-  char where[8], from[8], trail[160], wind[8], sky[64];
-  bool here = data_field(data, WHERE, where, sizeof(where)) && large_id() && (uint32_t)number(CHART, 10) == large_id();
-  if (!here) {
-    chart_draw(ctx, PT(130 - CHART_SIDE / 2, 163 - CHART_SIDE / 2), (ChartLook){ .dark = dark }); // plain, if there's none
-    return;
-  }
-  Pt at = place(where), corner = { HERE.x - at.x, HERE.y - at.y };
-  bool new = strcmp(where, s_slid) != 0;
-  if (st->ms && new) {
-    data_field(data, FROM, from, sizeof(from));
-    Pt was = place(from);
-    corner.x += within(at.x - was.x, SLIDE) * motion_left(st->ms) / MOVE_FOR;
-    corner.y += within(at.y - was.y, SLIDE) * motion_left(st->ms) / MOVE_FOR;
+  char where[8], s[64];
+  Land l = { .dark = dark, .night = night, .corner = PT(130 - CHART_SIDE / 2, 163 - CHART_SIDE / 2), .heading = -1 };
+  l.here = data_field(data, WHERE, where, sizeof(where)) && large_id() && (uint32_t)number(CHART, 10) == large_id();
+  if (!l.here) return l;
+  Pt at = place(where);
+  l.corner = (Pt){ HERE.x - at.x, HERE.y - at.y };
+  l.moves = strcmp(where, s_slid) != 0;
+  if (st->ms && l.moves) {
+    data_field(data, FROM, s, sizeof(s));
+    Pt was = place(s);
+    l.corner.x += within(at.x - was.x, SLIDE) * motion_left(st->ms) / MOVE_FOR;
+    l.corner.y += within(at.y - was.y, SLIDE) * motion_left(st->ms) / MOVE_FOR;
     s_sliding = true;
   } else if (s_sliding) { // it's there
     s_sliding = false;
     strcpy(s_slid, where);
   }
+  l.you = HERE;
+  if (data_field(data, YOU, s, sizeof(s))) { // it's of an airport near them
+    at = place(s);
+    l.off = s[0] == 'o';
+    l.you = (Pt){ at.x + l.corner.x, at.y + l.corner.y };
+  } else l.heading = number(HEADING, 10);
+  char wind[8];
   data_field(data, WIND, wind, sizeof(wind));
-  data_field(data, SKY, sky, sizeof(sky));
-  Weather w = life_weather(wind, sky, number(AT, 10), st->now);
-  chart_draw(ctx, corner, (ChartLook){ dark, app_option(OPT_PORTS) ? NULL : w.sky });
-  data_field(data, TRAIL, trail, sizeof(trail));
+  data_field(data, SKY, s, sizeof(s));
+  l.weather = life_weather(wind, s, number(AT, 10), st->now);
+  return l;
+}
+
+// The chart, and the way they came.
+static void behind(GContext *ctx, const Land *l) {
+  char trail[160];
+  chart_draw(ctx, l->corner, (ChartLook){ l->dark, l->here && !app_option(OPT_PORTS) ? l->weather.sky : NULL }); // plain, if there's none
+  if (!l->here) return;
+  data_field(data_text(SLOT_DATA), TRAIL, trail, sizeof(trail));
   Pt last = { 0, 0 };
   for (int i = 0; trail[i * 6]; i++) {
     Pt p = place(trail + i * 6);
-    p = (Pt){ p.x + corner.x, p.y + corner.y };
+    p = (Pt){ p.x + l->corner.x, p.y + l->corner.y };
     if (i) paint_line(ctx, last, p, 2 * PX, GColorMelon);
     paint_disc(ctx, p, 3 * PX, GColorMelon);
     last = p;
   }
-  life(ctx, st, corner, &w, dark, night);
-  if (data_field(data, YOU, where, sizeof(where))) { // it's of an airport near them
-    at = place(where);
-    if (where[0] != 'o') wearer(ctx, (Pt){ at.x + corner.x, at.y + corner.y }, -1, old(st->now), st->ms);
-  } else wearer(ctx, HERE, number(HEADING, 10), old(st->now), new ? st->ms - MOVE_FOR : st->ms); // once it's there
+}
+
+// What moves on the chart, under the wearer: only the airports' colors are there with the light off.
+static void life(GContext *ctx, const State *st, const Land *l) {
+  bool any = false;
+  if (!st->ms) return;
+  if (l->here && !app_option(OPT_LIFE)) {
+    any |= life_ripples(ctx, l->corner, &l->weather, st->ms, l->dark);
+    any |= life_ferries(ctx, l->corner, st, l->dark);
+  }
+  if (l->here && !app_option(OPT_PORTS) && l->dark && l->night) any |= life_beacons(ctx, l->corner, st->ms);
+  if (l->here && !app_option(OPT_LIFE)) any |= life_plane(ctx, l->corner, &l->weather, st);
+  int ms = l->moves ? st->ms - MOVE_FOR : st->ms, ripple = l->here && !l->off ? motion_pass(ms, RIPPLES, RIPPLE_FOR, NULL) : 0; // once it's there
+  if (ripple) paint_arc(ctx, l->you, (8 + 18 * ripple / 1000) * PX, 0, TRIG_MAX_ANGLE, 2 * PX, GColorSunsetOrange);
+  else if (!any && ms > 0) app_rest(l->here && !l->off ? RIPPLES - ms % RIPPLES : RIPPLES);
 }
 
 // "PAINE (PAE) VFR", less the name where there's no room for it.
@@ -167,14 +189,14 @@ static void line(const State *st, char *s, size_t size) {
   airport(&r, s, size);
 }
 
-static void draw(GContext *ctx, const State *st) {
+// Everything over the chart, the wearer first.
+static void front(GContext *ctx, const State *st, const Land *l) {
   char hour[4], minute[4], s[64];
-  bool night = life_night(st->now), dark = app_option(OPT_COLORS) == BY_SUN ? night : app_option(OPT_COLORS) == DARK;
-  Look look = dark ? NIGHT_LOOK : DAY_LOOK;
+  Look look = l->dark ? NIGHT_LOOK : DAY_LOOK;
   text_hour(&st->t, hour, sizeof(hour));
   text_minute(&st->t, minute, sizeof(minute));
 
-  land(ctx, st, dark, night);
+  if (l->here && !l->off) wearer(ctx, l->you, l->heading, old(st->now));
   for (int i = 0; i < 60; i++) {
     bool gone = i < st->t.tm_min;
     paint_arc(ctx, MIDDLE, RING, DEG(i * 6 + 1.3), DEG(i * 6 + 4.7), gone ? 9 * PX : 4 * PX, gone ? look.ink : look.to_come);
@@ -194,4 +216,18 @@ static void draw(GContext *ctx, const State *st) {
   if (s[0]) text_keyed(ctx, s, f, 130, EVENT_Y, CENTER, look.ink, look.paper);
 }
 
-int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = true, .turns = OPT_OWN, .options = "0023000000" }); }
+static void draw(GContext *ctx, const State *st) {
+  bool night = life_night(st->now), dark = app_option(OPT_COLORS) == BY_SUN ? night : app_option(OPT_COLORS) == DARK;
+  Land l = land(st, dark, night);
+  if (!still_show(ctx)) {
+    behind(ctx, &l);
+    if (st->ms && !(l.moves && st->ms < MOVE_FOR) && still_begin(ctx)) {
+      front(ctx, st, &l);
+      still_keep(ctx);
+    }
+  }
+  life(ctx, st, &l);
+  if (!still_front(ctx)) front(ctx, st, &l);
+}
+
+int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = true, .frame = FRAME, .turns = OPT_OWN, .options = "0023000000" }); }

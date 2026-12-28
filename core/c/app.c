@@ -1,4 +1,5 @@
 #include "app.h"
+#include "still.h"
 #include "data.h"
 #include "glyphs.h"
 #include "icons.h"
@@ -14,6 +15,7 @@ _Static_assert(PBL_DISPLAY_WIDTH == 260 && PBL_DISPLAY_HEIGHT == 260, "the faces
 #define FLICKS 2                // that ask for more, if the face doesn't say
 #define FLICK_GAP_MS(n) (3000 / (n)) // the next comes this soon: the more there are, the quicker
 #define FRAME_MS 70
+#define REST_MOST 700          // ms: frames are under a second apart (moving), and a slow one takes a while itself
 #define LOW_PERCENT 20         // no movement on a battery this low
 
 static const Face *s_face;
@@ -23,6 +25,7 @@ static time_t s_asked, s_more_until;
 static AppTimer *s_more_timer, *s_flick_timer, *s_frame_timer;
 static int s_more, s_flicks;
 static bool s_italian, s_lit;
+static int s_rest;          // ms from this frame to the next
 static int s_ms;            // how long it's been moving
 static uint16_t s_frame_at; // the last frame's milliseconds into its second
 static time_t s_lit_at;
@@ -39,11 +42,14 @@ static int moving(void) {
   return s_ms;
 }
 
-static void redraw(void) { layer_mark_dirty(s_canvas); }
+static void redraw(void) {
+  still_drop();
+  layer_mark_dirty(s_canvas);
+}
 
 static void frame(void *ctx) {
   s_frame_timer = NULL;
-  redraw();
+  layer_mark_dirty(s_canvas);
 }
 
 // Each frame asks for the next once it's drawn, so there are only as many as it can keep up with, and none while it's covered.
@@ -52,8 +58,10 @@ static void update(Layer *layer, GContext *ctx) {
   State st = { .now = now, .t = *localtime(&now), .more = s_more_until > now ? s_more : 0, .ms = moving(), .lit = s_lit_at };
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, layer_get_bounds(layer), 0, GCornerNone);
+  s_rest = s_face->frame;
   s_face->draw(ctx, &st);
-  if (st.ms && !s_frame_timer && !(st.ms >= MOVE_FOR && one_of(s_face->settles))) s_frame_timer = app_timer_register(FRAME_MS, frame, NULL);
+  int left = s_rest - (time_ms(NULL, NULL) + 1000 - s_frame_at) % 1000; // drawing takes some of it
+  if (st.ms && !s_frame_timer && !(st.ms >= MOVE_FOR && one_of(s_face->settles))) s_frame_timer = app_timer_register(left > FRAME_MS ? left : FRAME_MS, frame, NULL);
 }
 
 // Asks the phone for fresh data (core/js/phone.js), saying what it has of what's large.
@@ -102,6 +110,10 @@ static void flick(AccelAxisType axis, int32_t direction) {
   s_more_until = time(NULL) + s_face->more_for;
   s_more_timer = app_timer_register(s_face->more_for * 1000 + 100, more_done, NULL);
   redraw();
+}
+
+void app_rest(int ms) {
+  if (ms > s_rest) s_rest = ms < REST_MOST ? ms : REST_MOST;
 }
 
 // It moves for as long as the light is on, and then it's still.

@@ -1,13 +1,17 @@
 #include "life.h"
+#include "core/app.h"
 #include "core/motion.h"
 
 #define EVERY 3400     // ms from one small thing to the next
 #define FIRST 500      // ms to the first, as the light may not be on for long
 #define NARROW 74      // hundredths its eyes shut when it's content, so two slits are left
 #define LATE 900       // ms any may wait
+#define SLOWLY 150     // ms a frame can last while it's only breathing and its tail hardly sways: that's under a pixel
 #define FLICK 260      // ms an ear takes, there and back, and it does it twice
 
 typedef enum { BLINK, SLOW_BLINK, EAR, OTHER_EAR, TILT, LOOK, WASH, SWISH, SIGH, NESTLE } Deed;
+static const uint16_t kLasts[] = { [BLINK] = 690, [SLOW_BLINK] = 1290, [EAR] = 580, [OTHER_EAR] = 580, [TILT] = 1800, [LOOK] = 1700, [WASH] = 2300, [SWISH] = 1900, [SIGH] = 2450, [NESTLE] = 1700 }; // ms
+
 typedef struct {
   int breath, breathing;    // Pose.breath at its fullest, and ms from one to the next
   int tail, swaying;        // degrees, and ms there and back
@@ -60,5 +64,9 @@ void life(Pose *cat, CatPose pose, int ms, uint32_t mood) {
   if (ms < FIRST) return;
   // One at a time, each after another than the last.
   uint32_t turn = (ms - FIRST) / EVERY, late = turn ? (mood + turn * 7919) * 2654435761u % LATE : 0;
-  act(cat, h->deeds[(mood + turn * (1 + mood / h->count % (h->count - 1))) % h->count], (int)((ms - FIRST) % EVERY) - (int)late);
+  Deed deed = h->deeds[(mood + turn * (1 + mood / h->count % (h->count - 1))) % h->count];
+  int at = (int)((ms - FIRST) % EVERY) - (int)late;
+  act(cat, deed, at);
+  if (pose != SIT && at < 0) app_rest(-at < SLOWLY ? -at : SLOWLY);
+  if (pose != SIT && at >= kLasts[deed]) app_rest(SLOWLY);
 }

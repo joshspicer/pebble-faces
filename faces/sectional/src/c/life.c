@@ -62,9 +62,10 @@ static bool within(Pt p, int32_t r) {
 }
 static bool seen(Pt p) { return within(p, SEEN); }
 
-void life_ripples(GContext *ctx, Pt corner, const Weather *w, int ms, bool dark) {
+bool life_ripples(GContext *ctx, Pt corner, const Weather *w, int ms, bool dark) {
   ChartShape s;
-  if (!ms || !w->wind) return;
+  bool any = false;
+  if (!ms || !w->wind) return false;
   int lasts = SLOW - w->wind * MS_PER_KNOT;
   if (lasts < QUICK) lasts = QUICK;
   int32_t to = DEG((w->wind_from + 180) % 360);
@@ -73,12 +74,15 @@ void life_ripples(GContext *ctx, Pt corner, const Weather *w, int ms, bool dark)
     for (int i = 0; i < s.n; i++) {
       Pt p = chart_point(corner, &s, i);
       int gone = ms - i * APART_MS % lasts; // each begins in its turn
-      if (gone <= 0 || !seen(p)) continue;
+      if (!seen(p)) continue;
+      any = true;
+      if (gone <= 0) continue;
       int32_t along = motion_pass(gone, lasts, lasts, NULL), rises = CREST_WIDE * sin_lookup(TRIG_MAX_ANGLE / 2 * along / 1000) / TRIG_MAX_RATIO;
       p = paint_polar(p, DRIFT * (along - 500) / 1000 - CREST, to);
       paint_arc(ctx, p, CREST, to - rises + TRIG_MAX_ANGLE, to + rises + TRIG_MAX_ANGLE, 3 * PX / 2, dark ? GColorBlueMoon : GColorPictonBlue);
     }
   }
+  return any;
 }
 
 static int32_t apart(Pt a, Pt b) { // near enough, for so short a way
@@ -86,12 +90,14 @@ static int32_t apart(Pt a, Pt b) { // near enough, for so short a way
   return x > y ? x + y * 3 / 8 : y + x * 3 / 8;
 }
 
-void life_ferries(GContext *ctx, Pt corner, const State *st, bool dark) {
+bool life_ferries(GContext *ctx, Pt corner, const State *st, bool dark) {
   static const Pt kHull[] = { PT(0, -6), PT(2.5, -3), PT(2.5, 3), PT(0, 6), PT(-2.5, 3), PT(-2.5, -3) }; // either end's its bow
   ChartShape s;
-  if (!st->ms) return;
+  bool any = false;
+  if (!st->ms) return false;
   for (int at = 0; chart_next(&at, &s);) {
     if (s.kind != CHART_FERRY || s.n < 2) continue;
+    any = true;
     int32_t length = 0;
     for (int i = 1; i < s.n; i++) length += apart(chart_point(corner, &s, i - 1), chart_point(corner, &s, i));
     // There and back all day, with a wait at each end; so it's somewhere else each time the light comes on.
@@ -116,18 +122,20 @@ void life_ferries(GContext *ctx, Pt corner, const State *st, bool dark) {
       break;
     }
   }
+  return any;
 }
 
-void life_beacons(GContext *ctx, Pt corner, int ms) {
+bool life_beacons(GContext *ctx, Pt corner, int ms) {
   ChartShape s;
   int i = 0;
-  if (!ms) return;
+  if (!ms) return false;
   for (int at = 0; chart_next(&at, &s);) {
     if (s.kind != CHART_AIRPORT || !(s.points[3] & CHART_BEACON)) continue;
     int now = ms + i++ * FLASHES_APART;
     int32_t bright = motion_nudge(now % FLASH_EVERY, 110, 90, 260, FLASH);
     if (bright) paint_disc(ctx, chart_point(corner, &s, 0), bright, now / FLASH_EVERY % 2 ? GColorGreen : GColorWhite);
   }
+  return i;
 }
 
 // The runway whose turn it is, by its airport's place in what's seen: false if there's none. `count` is how many there are.
@@ -143,19 +151,20 @@ static bool runway(Pt corner, int turn, int *count, Pt *at, int *heading) {
   return false;
 }
 
-void life_plane(GContext *ctx, Pt corner, const Weather *w, const State *st) {
+bool life_plane(GContext *ctx, Pt corner, const Weather *w, const State *st) {
   int count, heading;
   Pt port;
-  if (!st->ms) return;
+  if (!st->ms) return false;
   runway(corner, -1, &count, &port, &heading);
-  if (!count || !runway(corner, (st->lit / 60 + st->ms / PLANE_EVERY) % count, &count, &port, &heading)) return;
+  if (!count || !runway(corner, (st->lit / 60 + st->ms / PLANE_EVERY) % count, &count, &port, &heading)) return false;
   int off = (heading - w->wind_from + 360) % 360, ms = st->ms % PLANE_EVERY;
   if (w->wind && off > 90 && off < 270) heading += 180; // into the wind
   int32_t final = 0;
   while (within(paint_polar(port, -final, DEG(heading)), OUTSIDE)) final += 8 * PX;
   int lands = final * 1000 / PLANE_SPEED, rolls = ms - lands;
-  if (rolls > ROLL_FOR) return;
+  if (rolls > ROLL_FOR) return true;
   int32_t along = rolls < 0 ? rolls * PLANE_SPEED / 1000 : ROLLOUT * rolls / ROLL_FOR;
   int size = rolls < 0 ? PLANE_NEAR - (PLANE_FAR - PLANE_NEAR) * rolls / lands : PLANE_NEAR;
   plane_draw(ctx, paint_polar(port, along, DEG(heading)), DEG(heading), size, PX, GColorWhite);
+  return true;
 }
