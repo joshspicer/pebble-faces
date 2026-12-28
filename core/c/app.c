@@ -52,7 +52,8 @@ static int ask_every(time_t now) {
 static void tick(struct tm *t, TimeUnits changed) {
   time_t now = time(NULL);
   redraw();
-  if (now - s_asked >= ask_every(now)) ask();
+  bool turn = !t->tm_min && s_face->turns && app_option(s_face->turns);
+  if (turn || now - s_asked >= ask_every(now)) ask();
 }
 
 static void more_done(void *ctx) {
@@ -121,8 +122,8 @@ static void connection(bool connected) {
 static void battery(BatteryChargeState state) { redraw(); }
 
 int app_option(int i) {
-  const char *set = data_text(SLOT_OPTIONS), *from = strcspn(set, "\t") == strlen(s_face->options) ? set : s_face->options;
-  return from[i] - '0';
+  const char *set = data_text(SLOT_OPTIONS);
+  return (i < (int)strcspn(set, "\t") ? set : s_face->options)[i] - '0';
 }
 
 bool app_italian(void) { return s_italian; }

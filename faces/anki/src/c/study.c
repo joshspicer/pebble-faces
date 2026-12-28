@@ -57,7 +57,7 @@ void study_due(const Study *s, char *out, size_t size) {
 }
 
 bool study_card(const State *st, bool resting, Card *out, bool *turned) {
-  static int from, last;
+  static int from, last, hour;
   static uint32_t lot;
   int count = cards_count();
   if (lot != large_id()) from = last = 0;
@@ -68,6 +68,7 @@ bool study_card(const State *st, bool resting, Card *out, bool *turned) {
   }
   if (st->more) last = st->more;
   if (!count || (!st->more && !resting)) return false;
+  if (!st->more) hour = app_option(OPT_CARD) && resting ? st->now / 3600 : 0; // each has its hour before any comes again; not while flicked
   *turned = st->more && st->more % 2 == resting;
-  return cards_read((from + (st->more - !resting) / 2) % count, out);
+  return cards_read((hour + from + (st->more - !resting) / 2) % count, out);
 }

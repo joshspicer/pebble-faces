@@ -5,9 +5,11 @@ Your Anki cards, on your wrist. Built for Pebble Round 2.
 Four styles:
 
 - The stack: the time stands on your pile of cards due, a stripe each in its deck's color. As you study, it comes down. It shows up to 50 cards.
-- One card: the next question, always there under the time. A gap to fill is a bar.
+- One card: a question under the time, the next one to study or another each hour. A gap to fill is a bar.
 - Sixty: hands, and a lit tick for each card due, up to 60. They go out as you study.
 - Heatmap: three months of study, a square a day, larger the more you did.
+
+Or let them take turns: a new style each hour, at random, from the ones you tick.
 
 Flick your wrist twice to see a card, and twice more for its answer. In One card, the first two show the answer. The face never grades a card, so nothing changes in Anki. If your next calendar event is about one of your decks, its cards come first; only those already due.
 

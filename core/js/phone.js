@@ -7,6 +7,7 @@
 //   name, sections (config.js)
 //   needs: { events, sun, weather, report, and of its airport: runways, forecast, near, round, short, lately (airport.js gather), traffic
 //     (which way its pattern turns: traffic.js) }, or a function of the settings
+//   idle(style, events, live, now) → whether a style has nothing to show this hour, for styles that take turns (config.js turn)
 //   airport(place, settings) → the place whose report it shows, if it isn't the one that was asked for
 //   data(got, settings, events) → DATA; got.airport is a place (airport.js), got.limits the plugin's (plugins/airport), if they use it
 //   large(got, settings, events) → { id, bytes }, sent when the watch hasn't got it (core/c/large.h)
@@ -29,6 +30,7 @@ var SHARED_FOR = 45 * 60;       // seconds a plugin's answer stands: ours give a
 var SHARED_BY = 8000;           // ms to wait for its first
 var AGE = 30 * 60, AGE_MOVING = 60; // seconds old a position may be, and for a face that follows it
 var TRIES = 3, AGAIN_MS = 4000;
+var EARLY = 30;                 // seconds the watch's clock may be ahead of the phone's as it asks on the hour
 var TOGETHER_MS = 200;          // what comes by itself within this goes in one message
 
 function get(url, done, binary) {
@@ -124,6 +126,11 @@ function run(face) {
     });
   }
 
+  function turn() {
+    var now = Date.now() / 1000 + EARLY, events = calendar.list(now) || [];
+    config.turn(now, function (style) { return !!face.idle && face.idle(style, events, live, now); });
+  }
+
   function message() {
     var s = config.load(), needs = wants(s), now = Date.now() / 1000, msg = { OPTIONS: options() }, events = needs.events ? calendar.list(now) : null, large = null;
     if (events) msg.EVENTS = schedule.encode(events);
@@ -149,6 +156,7 @@ function run(face) {
 
   // Every answer it needs, then the message from them all; only the newest refresh's counts.
   function refresh() {
+    turn();
     var s = config.load(), needs = wants(s), got = { plugins: plugins() }, waiting = 1, mine = ++asks;
     function settle() {
       if (--waiting || mine !== asks) return;
@@ -230,6 +238,7 @@ function run(face) {
   Pebble.addEventListener('webviewclosed', function (e) {
     if (!e || !e.response || !config.save(e.response)) return;
     follow();
+    turn();
     send({ OPTIONS: options() }); // at once; what it needs for them follows
     refresh();
   });

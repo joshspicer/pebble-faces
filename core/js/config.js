@@ -1,9 +1,10 @@
 // A face's settings: `sections` as the settings page draws them (settings_page.js), kept in localStorage on the phone.
 // Each setting is a choice, a text, many of a list or a button, made with the functions below; a text is cleaned by its `clean`, and empty if it
 // isn't valid. One with `when: [id, [options]]` shows only while that choice is at one of those, and so does a section.
+var deal = require('./deal');
 var page = require('./settings_page');
 
-var KEY = 'settings', NOTES = 'notes', NOTICE = 'notice';
+var KEY = 'settings', NOTES = 'notes', NOTICE = 'notice', TURN = 'turn';
 
 function add(s, extra) { for (var k in extra) s[k] = extra[k]; return s; }
 
@@ -28,8 +29,13 @@ function knots(id, name, sub) {
 
 // What the watch gets of a choice is its option's place in the list, so these lists are in the watch's order.
 
-// A face's styles, first of all its settings: [id, name, sub, { picture }] each, then what only one of them needs.
-function style(options, own) { return { title: 'Style', settings: [choice('style', '', options, { watch: true })].concat(own || []) }; }
+// A face's styles, first of all its settings: [id, name, sub, { picture }] each, then what only one of them needs. They can take turns, a
+// new one each hour (`turn` below): the watch asks as it begins (core/c/app.h Face.turns, the first of the face's own options).
+function style(options, own) {
+  return { title: 'Style', settings: [choice('style', '', options, { watch: true }),
+    turns('This style', 'Another style', 'The ticked ones, at random, each once before any comes again', { watch: true }),
+    { id: 'styles', kind: 'many', def: [], when: ['turns', ['hour']], within: 'style' }].concat(own || []) };
+}
 
 // The essentials (core/c/spots.h): one or two spots, [name, default, extra] each (extra.id for one that isn't in the watch's order), with those of the options it has room
 // for (all of them, unless extra.only lists some), the status icons, and whether it moves, if it can: true, or an extra. `day` is how
@@ -74,7 +80,29 @@ function config(name, sections) {
     });
     return out;
   }
-  function load() { return checked(parse(localStorage.getItem(KEY))); }
+  function saved() { return checked(parse(localStorage.getItem(KEY))); }
+  // The styles that take turns; none if they don't.
+  function turning(v) {
+    if (v.turns !== 'hour' || !v.styles) return [];
+    var every = named('style').options.map(function (o) { return o.id; }), some = every.filter(function (id) { return v.styles.indexOf(id) >= 0; });
+    return some.length ? some : every;
+  }
+  function named(id) { return all.filter(function (s) { return s.id === id; })[0]; }
+  // The settings as they are for now: with styles taking turns, `style` is the one whose turn it is.
+  function load() {
+    var v = saved(), one = (parse(localStorage.getItem(TURN)) || {}).style;
+    if (turning(v).indexOf(one) >= 0) v.style = one;
+    return v;
+  }
+  // Whose turn it is this hour. One that's idle(style), with nothing to show, waits, but it's not taken away within its hour.
+  function turn(now, idle) {
+    var kept = parse(localStorage.getItem(TURN)) || {}, ticked = turning(saved()), had = (kept.dealt || {})[Math.floor(now / 3600) * 3600];
+    if (!ticked.length) return;
+    var can = ticked.indexOf(had) >= 0 ? ticked : ticked.filter(function (id) { return !idle(id); });
+    kept.style = can.length ? deal.hourly(kept, can, now, 1)[0].one : null;
+    localStorage.setItem(TURN, JSON.stringify(kept));
+    note('turns', 'hour', { text: kept.style ? 'Now ' + named('style').options.filter(function (o) { return o.id === kept.style; })[0].name : '' });
+  }
   function save(response) {
     var v = null;
     try { v = JSON.parse(decodeURIComponent(response)); } catch (e) { return false; }
@@ -84,7 +112,7 @@ function config(name, sections) {
   // OPTIONS for the watch (core/c/app.h app_option): style, icons, both spots, movement, then the face's own `watch` settings.
   function options() {
     var v = load(), digit = function (id) {
-      var s = all.filter(function (x) { return x.id === id; })[0];
+      var s = named(id);
       return s ? String(s.options.map(function (o) { return o.id; }).indexOf(v[id])) : '0';
     }, shared = ['style', 'icons', 'spot1', 'spot2', 'still'];
     return shared.concat(all.filter(function (s) { return s.watch && shared.indexOf(s.id) < 0; })
@@ -102,7 +130,7 @@ function config(name, sections) {
   function notice(n) { localStorage.setItem(NOTICE, JSON.stringify(n && { title: n.title, text: n.text })); }
   // What a page needs to draw them: their values, and each with what was found for the value it has.
   function shown() {
-    var v = load(), notes = parse(localStorage.getItem(NOTES)) || {}, first = parse(localStorage.getItem(NOTICE));
+    var v = saved(), notes = parse(localStorage.getItem(NOTES)) || {}, first = parse(localStorage.getItem(NOTICE));
     return { values: v, sections: (first ? [{ title: first.title, text: first.text, settings: [] }] : []).concat(sections.map(function (sec) {
       return { title: sec.title, text: sec.text, when: sec.when, settings: sec.settings.map(function (s) {
         return add(add({}, s), notes[s.id] && notes[s.id].value === v[s.id] ? { note: notes[s.id] } : {});
@@ -110,7 +138,7 @@ function config(name, sections) {
     })) };
   }
   function url() { var now = shown(); return page.url(name, now.values, now.sections); }
-  return { load: load, save: save, note: note, notice: notice, options: options, picked: picked, shown: shown, url: url };
+  return { load: load, turn: turn, save: save, note: note, notice: notice, options: options, picked: picked, shown: shown, url: url };
 }
 
 module.exports = { config: config, style: style, essentials: essentials, turns: turns, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };

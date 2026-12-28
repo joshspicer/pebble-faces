@@ -121,11 +121,11 @@ test('the watch gets the style, the icons and the spots in the order it reads th
   kept = {};
   var c = configs.config('Test', [configs.style([['one', 'One'], ['two', 'Two']]), configs.essentials([['Top', 'date'], ['Bottom', 'event']]),
     { title: 'Own', settings: [configs.choice('own', 'Own', [['a', 'A'], ['b', 'B']], { watch: true }), configs.knots('limit', 'Limit', '')] }]);
-  assert.strictEqual(c.options(), '000300');
-  c.save(encodeURIComponent(JSON.stringify({ style: 'two', spot1: 'utc', spot2: 'none', icons: 'off', own: 'b' })));
-  assert.strictEqual(c.options(), '121401');
+  assert.strictEqual(c.options(), '0003000');
+  c.save(encodeURIComponent(JSON.stringify({ style: 'two', spot1: 'utc', spot2: 'none', icons: 'off', turns: 'hour', own: 'b' })));
+  assert.strictEqual(c.options(), '1214011');
   c.save(encodeURIComponent(JSON.stringify({ style: 'gone', spot1: 7 })));
-  assert.strictEqual(c.options(), '000300');
+  assert.strictEqual(c.options(), '0003000');
   // The enums the digits are read as (core/c).
   var fs = require('fs'), c_of = function (n) { return fs.readFileSync(__dirname + '/../core/c/' + n, 'utf8'); };
   assert.ok(/SPOT_DATE, SPOT_UTC, SPOT_DATE_UTC, SPOT_EVENT, SPOT_NOTHING, SPOT_PICKS }/.test(c_of('spots.h')));

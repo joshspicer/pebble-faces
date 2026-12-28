@@ -24,4 +24,5 @@ void study_due(const Study *s, char *out, size_t size);
 
 // The card the wearer is at, as they flick through them: every other time shows an answer, and one that's been seen makes way for
 // the next. `resting` is for a style that shows a question all the time. False if there's no card to show.
+#define OPT_CARD (OPT_OWN + 1) // whether One card has another each hour (pkjs/index.js)
 bool study_card(const State *st, bool resting, Card *out, bool *turned);

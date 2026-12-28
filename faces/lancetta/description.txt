@@ -11,6 +11,8 @@ Pick a style in the settings, each with its picture:
 - Al mercato: the hour is how many you bought, in the right plural. The food changes every hour.
 - Tombola: the minute is the number drawn, with what it means in Naples. Quarantadue, il caffè.
 
+Or let them take turns: a new style each hour, at random, from the ones you tick.
+
 The verb, the card and the food go with what's on: cucinare before dinner, partire before a train, mushrooms in autumn, and something new next time. Your event titles are matched on your phone.
 
 Every style has quiet spots for the date, the time in UTC and your next calendar event, and icons for a low watch battery or a disconnected phone. Choose what's in each, a complication you picked in the Pebble app, or nothing.

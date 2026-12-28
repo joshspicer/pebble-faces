@@ -7,6 +7,8 @@ Pick a style in the settings, each with its picture:
 - Next stop: a Japanese station sign. The time is this station, in kanji too, and your next event is the next one, on a line of its own color.
 - T-minus: the countdown to a rocket launch, the next one or the mission you name. When the date is only a month, or the launch is on hold, it says so. The rocket is only a shape until there's a time, floodlit in its last day and steaming in its last hour. It leaves the pad only once the schedule says it flew.
 
+Or let them take turns: a new style each hour, at random, from the ones you tick. Calipers and Next stop only come up when there's an event ahead.
+
 Raise your wrist and one small thing moves for a second: a bird, the rain, a train going by. Never on a low battery or in Quiet Time, and a setting turns it off.
 
 Every style has quiet spots for the date, the time in UTC and your next event, and icons for a low watch battery or a disconnected phone. Choose what's in each, a complication you picked in the Pebble app, or nothing.

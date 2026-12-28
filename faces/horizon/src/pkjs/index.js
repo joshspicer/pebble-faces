@@ -8,6 +8,7 @@ var kinds = require('./kinds');
 var pictures = require('./pictures');
 var skies = require('./skies');
 
+var DAY = 24 * 3600;
 var ASK_AGAIN = 240; // seconds the schedule stands before it's asked again
 
 function style(id, name, sub) { return [id, name, sub, { picture: pictures[id] }]; }
@@ -23,6 +24,11 @@ phone.run({
     ], [config.text('launch', 'Mission', 'A name, such as Artemis. Empty is the next launch.',
       function (v) { return v.trim().substring(0, 40); }, { words: true, placeholder: 'Next launch', when: ['style', ['tminus']] })]),
     config.essentials([['First line', 'date'], ['Second line', 'event', { sub: 'Calipers and Next stop show your next event already' }]], true)],
+  // Calipers and Next stop are for an event that's still to come through this hour.
+  idle: function (style, events, live, now) {
+    var next = events.filter(function (e) { return e[0] > now; })[0];
+    return (style === 'calipers' || style === 'station') && !(next && next[0] >= Math.ceil(now / 3600) * 3600 && next[0] < now + DAY);
+  },
   needs: function (s) { return { events: true, sun: s.style === 'sky' }; },
   sources: function (s) { return s.style === 'tminus' && !s.launch ? { launches: { category: launches.CATEGORY, item: launches.ITEM, read: launches.from } } : {}; },
   fetch: function (ask, s, got) {

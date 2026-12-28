@@ -1,7 +1,8 @@
 // The settings page the Pebble app opens for a face, drawn from its settings (config.js): a text is a field, a choice whose
-// options have notes or pictures, and many of a list, is a list to tick, any other a menu, with what its pick `means` under it, and a
-// button calls press(it, values, where to say how it's going), which its page has. Save returns every value (settings_shell.js). A text or a menu can carry a note from the phone about the value it last used ({ value, text,
-// warn }), shown under it until the value changes.
+// options have notes or pictures, and many of a list, is a list to tick, any other a menu, with what its pick `means` under it,
+// and a button calls press(it, values, where to say how it's going), which its page has. While a setting `within` a choice applies
+// (`when`), that choice's list takes several ticks, for it. Save returns every value (settings_shell.js). A text or a menu can
+// carry a note from the phone about the value it last used ({ value, text, warn }), shown under it until the value changes.
 var shell = require('./settings_shell');
 
 // Runs in the page: draws SECTIONS with the saved values and returns them on Save.
@@ -19,19 +20,26 @@ function pageScript(SECTIONS, S) {
     if (sub) text.appendChild(el('div', 'sub', sub));
     row.appendChild(text);
   }
+  var lists = [];
   function list(group, s) {
-    var rows = el('div');
+    var rows = el('div'), more = Object.keys(all).map(function (id) { return all[id]; }).filter(function (x) { return x.within === s.id; })[0];
+    // Several of a choice's options while `more`, the setting `within` it, applies: none is all of them, and the last one stays.
+    function ticked(o) { return more && on(more) ? !v[more.id].length || v[more.id].indexOf(o.id) >= 0 : s.kind === 'many' ? v[s.id].indexOf(o.id) >= 0 : v[s.id] === o.id; }
+    function tick(o) {
+      if (more && on(more)) {
+        var now = s.options.filter(function (x) { return ticked(x) !== (x === o); }).map(function (x) { return x.id; });
+        if (now.length) v[more.id] = now.length < s.options.length ? now : [];
+      } else v[s.id] = s.kind !== 'many' ? o.id : ticked(o) ? v[s.id].filter(function (x) { return x !== o.id; }) : v[s.id].concat(o.id);
+    }
     function draw() {
       rows.innerHTML = '';
       s.options.forEach(function (o) {
         var row = el('button', 'row');
-        var on = s.kind === 'many' ? v[s.id].indexOf(o.id) >= 0 : v[s.id] === o.id;
-        row.appendChild(el('div', 'check', on ? '\u2713' : ''));
+        row.appendChild(el('div', 'check', ticked(o) ? '\u2713' : ''));
         if (o.picture) { var img = el('img'); img.src = o.picture; row.appendChild(img); }
         label(row, o.name, o.sub);
         row.onclick = function () {
-          v[s.id] = s.kind !== 'many' ? o.id : on ? v[s.id].filter(function (x) { return x !== o.id; }) : v[s.id].concat(o.id);
-          draw();
+          tick(o);
           shown();
         };
         rows.appendChild(row);
@@ -39,7 +47,7 @@ function pageScript(SECTIONS, S) {
     }
     if (s.name) group.appendChild(el('div', 'label', s.name));
     group.appendChild(rows);
-    draw();
+    lists.push(draw);
   }
   var means = {};
   function menu(group, s) {
@@ -96,13 +104,16 @@ function pageScript(SECTIONS, S) {
     };
     group.appendChild(row);
   }
-  // Settings shown only while another choice is at one of some options: `when: [id, [options]]`.
+  // Settings shown only while another choice is at one of some options: `when: [id, [options]]`. Styles that take turns are all at once.
   var needy = [];
   function on(s) {
-    return !s.when || s.when[1].indexOf(v[s.when[0]]) >= 0;
+    if (!s.when) return true;
+    if (s.when[0] !== 'style' || v.turns !== 'hour') return s.when[1].indexOf(v[s.when[0]]) >= 0;
+    return !v.styles.length || v.styles.some(function (id) { return s.when[1].indexOf(id) >= 0; });
   }
   function option(s) { return s.options.filter(function (o) { return o.id === v[s.id]; })[0] || {}; }
   function shown() {
+    lists.forEach(function (draw) { draw(); });
     Object.keys(means).forEach(function (id) { means[id].textContent = option(all[id]).means || ''; });
     needy.forEach(function (n) { n.els.forEach(function (e) { e.style.display = on(n.s) ? '' : 'none'; }); });
   }
@@ -116,6 +127,7 @@ function pageScript(SECTIONS, S) {
     if (sec.when) needy.push({ s: sec, els: whole });
     sec.settings.forEach(function (s) {
       v[s.id] = S[s.id];
+      if (s.within) return;
       var before = group.children.length;
       if (s.kind === 'text') field(group, s);
       else if (s.kind === 'button') button(group, s);

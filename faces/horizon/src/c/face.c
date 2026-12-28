@@ -9,4 +9,4 @@ static void init(void) { if (style()->init) style()->init(); }
 static void draw(GContext *ctx, const State *st) { style()->draw(ctx, st); }
 static int ask_every(time_t now) { return style() == &kTminus ? tminus_ask_every(now) : 30 * 60; }
 
-int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = 0xf, .options = "00030" }); }
+int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = 0xf, .turns = OPT_OWN, .options = "000300" }); }

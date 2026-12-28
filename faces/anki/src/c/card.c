@@ -1,6 +1,6 @@
 #include "styles.h"
 
-// One card: the next one's question under the time, all day.
+// One card: a question under the time: the next one's all day, or another each hour.
 void card_style_draw(GContext *ctx, const State *st, const Study *s) {
   static Card card;
   char label[24];
