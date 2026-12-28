@@ -50,6 +50,13 @@ test('a picture comes back as it was, whatever its rows\' filter', function () {
     for (var i = 0; i < 24 * 24; i++) assert.deepStrictEqual(Array.from(p.rgb.subarray(3 * i, 3 * i + 3)), pixel(i % 24, Math.floor(i / 24)), 'filter ' + filter);
   });
 });
+test('a tile gives a layer\'s lines that have a tag, and none of the others', function () {
+  function text(s) { return Array.from(Buffer.from(s)); }
+  function line(tags) { return field(2, field(2, tags).concat([3 * 8, 2], field(4, [9].concat(zig(0), zig(1024), varint(10), zig(4096), zig(0))))); }
+  var layer = field(1, text('transportation')).concat(line([0, 1]), line([0, 0]), line([1, 1]), field(3, text('class')), field(3, text('subclass')),
+    field(4, field(1, text('rail'))), field(4, field(1, text('ferry'))), [5 * 8], varint(4096));
+  assert.deepStrictEqual(tiles.lines(new Uint8Array(field(3, layer)), 'transportation', 'class', 'ferry'), [[[0, 0.25], [1, 0.25]]]);
+});
 test('an outline goes round what\'s covered, and a hole the other way', function () {
   var square = [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]], hole = [[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6]];
   var areas = outline.trace(outline.cover([[square, hole]], 50), 50, 0.5).map(outline.area).sort();
@@ -167,9 +174,9 @@ test('an airport near them each hour, while they\'re still; its chart is kept, a
     seen.push(id);
   }
   for (var i = 0; i < 9; i += 3) assert.strictEqual(new Set(seen.slice(i, i + 3)).size, 3);
-  assert.ok(/^6 NM NORTH OF YOU\|\|[0-9a-f]{6}$/.test(where.KAAA), where.KAAA);
-  assert.strictEqual(where.KBBB, '46 NM EAST OF YOU||off');
-  assert.strictEqual(where.KCCC, '60 NM SOUTH OF YOU||off');
+  assert.ok(/^6 NM NORTH OF YOU\|\|[0-9a-f]{6}\|\|$/.test(where.KAAA), where.KAAA);
+  assert.strictEqual(where.KBBB, '46 NM EAST OF YOU||off||');
+  assert.strictEqual(where.KCCC, '60 NM SOUTH OF YOU||off||');
   assert.strictEqual(follow(9 * 60 + 5, AT, true, []).airport, undefined, 'none reports: round them');
   assert.ok(follow(9 * 60 + 6, null, false, near(9 * 60)).data.split('\t')[5] === '', 'nowhere is known');
   var moved = follow(9 * 60 + 15, { lat: 40.3, lon: -100 }, true, near(9 * 60 + 15));
@@ -181,6 +188,7 @@ test('nothing at all, with no position ever', function () { kept = {}; assert.st
 test('what the watch is sent fits, after the longest day', function () {
   kept = {}; up = true;
   for (var i = 0, last; i < 70; i++) last = follow(i * 5, { lat: 40 + i * 0.05, lon: -100 + (i % 3) * 0.05 });
-  assert.ok(last.data.length < 255, last.data.length);
+  assert.ok(last.data.length + '\t27012a\t'.length + 14 * 2 < 256, last.data.length);
+  assert.ok(last.sun.length < 256);
 });
 process.exitCode = failed ? 1 : 0;

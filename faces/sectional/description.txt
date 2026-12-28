@@ -1,6 +1,9 @@
 A chart of where you are, moving under the time. Built for Pebble Round 2.
 
-- Real coast, lakes, high ground, airports and airspace round you, drawn pale like an aeronautical chart so the time comes first.
+- Real coast, lakes, high ground, airports and airspace round you, drawn like an aeronautical chart, but quieter, so the time comes first.
+- Light by day and dark by night, from sunset to sunrise wherever the chart is. Or always one of them.
+- Airports take the color of their weather: green for VFR, blue MVFR, red IFR, magenta LIFR, gray with no report. After dark the ones with a beacon flash white and green.
+- While the backlight is on there's a little life on it: a small plane lands into the wind, ferries go along their real routes, and ripples drift with the wind. They're decoration, not live traffic, and you can turn them off.
 - It follows you. The view widens as you speed up, a dotted line shows the way you've come today, and the chart slides into place as the backlight comes on.
 - If you like, each hour while you're still it shows the chart of another airport within 10, 25 or 50 nautical miles. The airport line says which it is, its weather, and how far it is from you.
 - Turn on the airport line for the nearest airport and its flight category, its wind, and how far you are from your last stop. It's off to begin with, so the chart stays clear.
@@ -11,4 +14,4 @@ With no signal it keeps the last chart and says when it's from. When an airport'
 
 Not for navigation. Airspace is the United States only. To draw the chart, your phone asks public map services for the area round you; where you've been stays on your phone and watch.
 
-Water © OpenStreetMap contributors, © OpenMapTiles, from OpenFreeMap. Terrain Tiles on AWS (Mapzen; USGS 3DEP and others). Airports and weather from aviationweather.gov, airspace from the FAA.
+Water and ferries © OpenStreetMap contributors, © OpenMapTiles, from OpenFreeMap. Terrain Tiles on AWS (Mapzen; USGS 3DEP and others). Airports and weather from aviationweather.gov, airspace from the FAA.

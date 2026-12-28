@@ -1,10 +1,12 @@
 // A small aeronautical chart of the land round a position, as outlines the watch can draw (core/c/chart.c has the layout):
 //   water: OpenStreetMap's, in OpenMapTiles' vector tiles from OpenFreeMap (openfreemap.org; ODbL)
 //   high ground: Terrain Tiles on AWS (registry.opendata.aws/terrain-tiles; credits in DATA.md)
+//   ferry routes: OpenStreetMap's, in the same tiles
 //   airports: aviationweather.gov/data/api
 //   airspace: the FAA's Class_Airspace (adds-faa.opendata.arcgis.com), the United States only
 // Each layer is left out if its source doesn't answer, but there's no chart without the water's answer.
 var outline = require('./outline');
+var paths = require('./paths');
 var png = require('./png');
 var tiles = require('./tiles');
 
@@ -20,7 +22,8 @@ var OVER = [0.5, 0.15];    // about how much of the land is over each of the two
 var BYTES = 2000;          // what the watch keeps
 var AIRPORTS = 14, APART = 26; // the most shown, and the px between them
 var TILES_KEPT = 8;        // the next chart along uses most of the same ones
-var KIND = { WATER: 0, HIGH: 1, HIGHER: 2, B: 3, C: 4, D: 5, AIRPORT: 6, LINE: 7 };
+var KIND = { WATER: 0, HIGH: 1, HIGHER: 2, B: 3, C: 4, D: 5, AIRPORT: 6, LINE: 7, FERRY: 8, WAVES: 9 };
+var TOWER = 1, BEACON = 2;  // an airport's flags
 
 // A chart's square: `radius` NM reach half the screen from its middle.
 function square(middle, radius) {
@@ -44,12 +47,12 @@ function sheets(sq, less) {
   return out;
 }
 
+function put(sheet, points) { return points.map(function (p) { return [sheet.left + p[0] * sheet.wide, sheet.top + p[1] * sheet.tall]; }); }
 function water(sheet, bytes) {
-  return tiles.polygons(bytes, 'water').map(function (rings) {
-    return rings.map(function (ring) {
-      return ring.map(function (p) { return [sheet.left + p[0] * sheet.wide, sheet.top + p[1] * sheet.tall]; });
-    });
-  });
+  return tiles.polygons(bytes, 'water').map(function (rings) { return rings.map(function (ring) { return put(sheet, ring); }); });
+}
+function ferries(sheet, bytes) {
+  return tiles.lines(bytes, 'transportation', 'class', 'ferry').map(function (line) { return put(sheet, line); });
 }
 
 // Adds a terrain tile's heights to the sums for the parts of the chart it covers. A pixel's is red * 256 + green + blue / 256
@@ -87,13 +90,14 @@ var UNSAID = 255; // for a heading
 var AIRPORT = 'https://aviationweather.gov/api/data/airport?format=json&';
 
 // The airports to show, the one it's of before any (`middle.id`; it's there even if nothing's known of it), then the busiest, and none on
-// top of another: [x, y, has a tower, its longest runway's heading].
+// top of another: { id, at: [x, y], tower, beacon, heading (its longest runway's) }.
 function airports(sq, list) {
-  var id = sq.middle.id, shown = id && !list.some(its) ? [{ at: sq.place(sq.middle.lat, sq.middle.lon), tower: false, heading: null }] : [];
-  function its(a) { return Boolean(id) && (a.icaoId || 'K' + a.faaId) === id; } // small fields have only the FAA's
+  var id = sq.middle.id, shown = id && !list.some(its) ? [{ id: id, at: sq.place(sq.middle.lat, sq.middle.lon), tower: false, heading: null }] : [];
+  function called(a) { return a.icaoId || 'K' + a.faaId; } // small fields have only the FAA's
+  function its(a) { return Boolean(id) && called(a) === id; }
   list.map(function (a) {
     var runway = (a.runways || []).slice().sort(function (p, q) { return parseInt(q.dimension, 10) - parseInt(p.dimension, 10); })[0];
-    return { at: sq.place(a.lat, a.lon), tower: a.tower === 'T', heading: runway && runway.alignment > 0 ? runway.alignment : null,
+    return { id: called(a), at: sq.place(a.lat, a.lon), tower: a.tower === 'T', beacon: a.beacon === 'B', heading: runway && runway.alignment > 0 ? runway.alignment : null,
       its: its(a), order: Number(a.priority) - (a.tower === 'T' ? 10 : 0) };
   }).filter(function (a) {
     return (a.heading || a.its) && a.at[0] > 0 && a.at[0] < 1 && a.at[1] > 0 && a.at[1] < 1;
@@ -143,11 +147,14 @@ function tile(get, url, then) {
 
 function byte(n) { return Math.max(0, Math.min(255, Math.round(n * 255))); }
 
-// The chart's bytes: each outline simplified as little as makes them all fit.
-function encode(id, layers, fields, grid) {
+// The chart's bytes: each outline simplified as little as makes them all fit. `ways` are ferry routes, and `waves` places on the water.
+function encode(id, layers, fields, grid, ways, waves) {
   var head = [id >>> 24, id >>> 16 & 255, id >>> 8 & 255, id & 255], tail = [];
-  fields.forEach(function (a) { tail.push(KIND.AIRPORT, 0, 2, byte(a.at[0]), byte(a.at[1]), a.heading ? Math.round(a.heading) % 180 : UNSAID, a.tower ? 1 : 0); });
+  fields.forEach(function (a) { tail.push(KIND.AIRPORT, 0, 2, byte(a.at[0]), byte(a.at[1]), a.heading ? Math.round(a.heading) % 180 : UNSAID, (a.tower ? TOWER : 0) | (a.beacon ? BEACON : 0)); });
   grid.forEach(function (l) { tail.push(KIND.LINE, 0, 1, l[0], byte(l[1])); });
+  function points(kind, list) { tail.push(kind, 0, list.length); list.forEach(function (p) { tail.push(byte(p[0]), byte(p[1])); }); }
+  (ways || []).forEach(function (w) { points(KIND.FERRY, w); });
+  if (waves && waves.length) points(KIND.WAVES, waves);
   for (var least = 3; ; least *= 1.4) { // px²
     var body = [], unit = 1 / (4 * HALF * HALF);
     layers.forEach(function (layer) {
@@ -162,10 +169,11 @@ function encode(id, layers, fields, grid) {
   }
 }
 
-// Gathers a chart round `middle`, which has an `id` if it's an airport, and gives done(its bytes, or null; whether every source answered).
+// Gathers a chart round `middle`, which has an `id` if it's an airport, and gives done(its bytes, or null; whether every source
+// answered; its airports as the bytes have them, [id, x, y] each).
 // get(url, binary, then) fetches: then(text or bytes, or null).
 function build(get, id, middle, radius, done) {
-  var sq = square(middle, radius), got = { water: [], air: null, airports: null }, waiting = 1, failed = false;
+  var sq = square(middle, radius), got = { water: [], ferries: [], air: null, airports: null }, waiting = 1, failed = false;
   var sums = new Float64Array(HEIGHTS * HEIGHTS), counts = new Uint16Array(HEIGHTS * HEIGHTS);
   function settle() {
     if (--waiting) return;
@@ -173,8 +181,10 @@ function build(get, id, middle, radius, done) {
     var layers = [], step = HEIGHTS / CELLS, way = { from: step / 2 - 0.5, step: step }, heights = counts.every(Boolean) &&
       outline.smooth(sums.map(function (h, i) { return h / counts[i]; }), HEIGHTS, CELLS, way, way);
     if (heights) steps(heights).forEach(function (feet, i) { layers.push({ kind: KIND.HIGH + i, rings: outline.trace(heights, CELLS, feet / FEET) }); });
-    layers.push({ kind: KIND.WATER, rings: outline.trace(outline.cover(got.water, CELLS), CELLS, 0.5) });
-    done(encode(id, layers.concat(airspace(sq, got.air || [])), airports(sq, (got.its || []).concat(got.airports || [])), lines(sq)), Boolean(heights && got.airports && got.air && (got.its || !middle.id)));
+    var wet = outline.cover(got.water, CELLS), ports = airports(sq, (got.its || []).concat(got.airports || []));
+    layers.push({ kind: KIND.WATER, rings: outline.trace(wet, CELLS, 0.5) });
+    done(encode(id, layers.concat(airspace(sq, got.air || [])), ports, lines(sq), paths.routes(got.ferries, 2 * HALF), paths.places(wet, CELLS, 2 * HALF)),
+      Boolean(heights && got.airports && got.air && (got.its || !middle.id)), ports.map(function (a) { return [a.id, a.at[0], a.at[1]]; }));
   }
   function ask(url, binary, then) {
     function answered(body) { then(body); settle(); }
@@ -190,8 +200,9 @@ function build(get, id, middle, radius, done) {
     if (!about || !about.tiles) failed = true;
     else sheets(sq, 0).forEach(function (s) {
       ask(about.tiles[0].replace('{z}', s.zoom).replace('{x}', s.x).replace('{y}', s.y), true, function (bytes) {
-        if (bytes) got.water = got.water.concat(water(s, bytes));
-        else failed = true;
+        if (!bytes) { failed = true; return; }
+        got.water = got.water.concat(water(s, bytes));
+        got.ferries = got.ferries.concat(ferries(s, bytes));
       });
     });
     settle();

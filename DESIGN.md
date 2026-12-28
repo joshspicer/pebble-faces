@@ -52,7 +52,7 @@ Keep it simple, cohesive and well thought out. Less is more, and never over-desi
 | | What it is | Keep in mind |
 |---|---|---|
 | **Il gatto** | A cat, somewhere new each hour, and the Italian for where it is | It's cute, and every scene has to look good (the toothbrush didn't). The Italian is cross-checked. A triple flick shows English for a few seconds |
-| **Sectional** | The chart around you, under the time | Dynamic to where you are, and beautiful. Like a moving map, but subtle |
+| **Sectional** | The chart around you, under the time | Dynamic to where you are, and beautiful. Like a moving map, but subtle. Dark after sunset. The ferry routes, runways and beacons are real; the plane and the boats are decoration, and we say so |
 | **Pattern** | A plane flying the traffic pattern, one lap an hour | Also cute. The runway and its direction make it livelier |
 | **Solo limits** | The wind against your own limits | Shows the worst coming up and the worst nearby. Easy to overdo, so don't |
 | **La lancetta** | The Italian face, eight styles | Where the other Italian ideas went |

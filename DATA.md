@@ -5,7 +5,7 @@ these credits, and it isn't for navigation.
 
 | What | From | Terms |
 |---|---|---|
-| Water | [OpenFreeMap](https://openfreemap.org), in the [OpenMapTiles](https://www.openmaptiles.org) schema | © OpenMapTiles (CC BY 4.0), data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL) |
+| Water and ferry routes | [OpenFreeMap](https://openfreemap.org), in the [OpenMapTiles](https://www.openmaptiles.org) schema | © OpenMapTiles (CC BY 4.0), data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL) |
 | Ground | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles), by Mapzen | Its sources' credits, below |
 | Airports | [aviationweather.gov](https://aviationweather.gov/data/api) | US government, public domain |
 | Airspace | [FAA Aeronautical Data](https://adds-faa.opendata.arcgis.com), class B, C and D | US government, public domain; the United States only |

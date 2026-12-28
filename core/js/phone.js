@@ -16,8 +16,8 @@
 //   notice(got) → what the settings say first of all, { title, text }, or null; asked whenever something comes by itself
 //   sources(settings) → what plugins it reads, if the wearer has them: { name: { category, item, read } }, in got.plugins
 //   fetch(ask, settings, got): more answers
-//   place(at, live, get, done, near): what it makes of the position, done({ data, large, airport }), the last a place whose report it shows, if
-//     it isn't the nearest; `near` are the stations round there, if it needs those
+//   place(at, live, get, done, near, settings): what it makes of the position, done({ data, large, sun, airport }): SUN if it says it, and a
+//     place whose report it shows, if it isn't the nearest; `near` are the stations round there, if it needs those
 var airports = require('./airport');
 var calendar = require('./calendar');
 var configs = require('./config');
@@ -149,6 +149,7 @@ function run(face) {
     if (last) {
       for (var k in live) last[k] = live[k];
       if (needs.sun && last.weather) msg.SUN = sun(last.weather);
+      if (last.place && last.place.sun) msg.SUN = last.place.sun;
       // Nearest to where? Unknown, or no answer: the watch's own report stands until it's old.
       if (needs.report && last.airport !== undefined) msg.REPORT = report(last.airport.here, s.airport, needs.traffic);
       var data = face.data ? face.data(last, s, events || []) : last.place && last.place.data;
@@ -213,7 +214,7 @@ function run(face) {
             if (needs.near && place) config.note('turns', 'hour', { text: place.airport ? 'Now ' + (place.airport.here.whole || place.airport.here.name) : '' });
             if (place && place.airport) got.airport = place.airport;
             settle();
-          }, needs.near && got.airport && got.airport.near);
+          }, needs.near && got.airport && got.airport.near, s);
         }
         if (face.place && needs.near) placing = place; // it may be of one of those
         else if (face.place) place();

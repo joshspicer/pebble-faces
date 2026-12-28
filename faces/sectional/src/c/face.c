@@ -5,14 +5,13 @@
 #include "core/glyphs.h"
 #include "core/paint.h"
 #include "core/spots.h"
+#include "life.h"
 #include <stdlib.h>
 
-// Sectional: a chart of where the wearer is, pale, that moves under them. Over it the time, set as a chart's maximum elevation
+// Sectional: a chart of where the wearer is, pale by day and dark by night, that moves under them, with a little life on it (life.h). Over it the time, set as a chart's maximum elevation
 // figure (big hours, small raised minutes), in a ring of 60 dashes that thicken as the minutes go. The wearer's a red dot
 // under the time, or an arrow while they travel, on a dotted line of the way they've come today. Under that a spot for the date and
 // the time in UTC, and over it, if they like, a line that takes turns while they're still; the other spot's over the time.
-#define INK GColorDukeBlue
-#define PAPER GColorPastelYellow
 #define RING (117 * PX)
 #define FIGURE_TOP 65
 #define FIGURE_GAP 6
@@ -30,8 +29,13 @@
 #define ASK_STILL (15 * 60)
 #define MISSED 2                   // askings without a position make the chart an old one
 
-#define OPT_LINE (OPT_OWN + 1)     // the setting after the one for each hour's (src/pkjs/index.js)
-typedef enum { AT, CHART, WHERE, FROM, HEADING, STOP, TRAIL, YOU } Field; // of DATA (src/pkjs/following.js)
+enum { OPT_LINE = OPT_OWN + 1, OPT_COLORS, OPT_PORTS, OPT_LIFE }; // the settings after the one for each hour's (src/pkjs/index.js)
+typedef enum { BY_SUN, LIGHT, DARK } Colors;
+typedef enum { AT, CHART, WHERE, FROM, HEADING, STOP, TRAIL, YOU, WIND, SKY } Field; // of DATA (src/pkjs/following.js)
+
+typedef struct { GColor ink, paper, to_come; } Look; // what's written, what parts it from the chart, and the minutes to come
+#define DAY_LOOK ((Look){ GColorDukeBlue, GColorPastelYellow, GColorBabyBlueEyes })
+#define NIGHT_LOOK ((Look){ GColorPastelYellow, GColorBlack, GColorCadetBlue })
 
 static const Glyphs *s_hour, *s_minute;
 static char s_slid[8]; // where the chart last slid to
@@ -72,13 +76,23 @@ static void wearer(GContext *ctx, Pt at, int heading, bool lost, int ms) {
   if (lost) paint_disc(ctx, at, 3 * PX, GColorWhite);
 }
 
+// What's on the chart, under the wearer: only the airports' colors are there with the light off.
+static void life(GContext *ctx, const State *st, Pt corner, const Weather *w, bool dark, bool night) {
+  if (!app_option(OPT_LIFE)) {
+    life_ripples(ctx, corner, w, st->ms, dark);
+    life_ferries(ctx, corner, st, dark);
+  }
+  if (!app_option(OPT_PORTS) && dark && night) life_beacons(ctx, corner, st->ms);
+  if (!app_option(OPT_LIFE)) life_plane(ctx, corner, w, st);
+}
+
 // The chart, slid under the wearer, and the way they came. Or an airport's, with them on it only where they are.
-static void land(GContext *ctx, const State *st) {
+static void land(GContext *ctx, const State *st, bool dark, bool night) {
   const char *data = data_text(SLOT_DATA);
-  char where[8], from[8], trail[160];
+  char where[8], from[8], trail[160], wind[8], sky[64];
   bool here = data_field(data, WHERE, where, sizeof(where)) && large_id() && (uint32_t)number(CHART, 10) == large_id();
   if (!here) {
-    chart_draw(ctx, PT(130 - CHART_SIDE / 2, 163 - CHART_SIDE / 2)); // plain, if there's none
+    chart_draw(ctx, PT(130 - CHART_SIDE / 2, 163 - CHART_SIDE / 2), (ChartLook){ .dark = dark }); // plain, if there's none
     return;
   }
   Pt at = place(where), corner = { HERE.x - at.x, HERE.y - at.y };
@@ -93,7 +107,10 @@ static void land(GContext *ctx, const State *st) {
     s_sliding = false;
     strcpy(s_slid, where);
   }
-  chart_draw(ctx, corner);
+  data_field(data, WIND, wind, sizeof(wind));
+  data_field(data, SKY, sky, sizeof(sky));
+  Weather w = life_weather(wind, sky, number(AT, 10), st->now);
+  chart_draw(ctx, corner, (ChartLook){ dark, app_option(OPT_PORTS) ? NULL : w.sky });
   data_field(data, TRAIL, trail, sizeof(trail));
   Pt last = { 0, 0 };
   for (int i = 0; trail[i * 6]; i++) {
@@ -103,6 +120,7 @@ static void land(GContext *ctx, const State *st) {
     paint_disc(ctx, p, 3 * PX, GColorMelon);
     last = p;
   }
+  life(ctx, st, corner, &w, dark, night);
   if (data_field(data, YOU, where, sizeof(where))) { // it's of an airport near them
     at = place(where);
     if (where[0] != 'o') wearer(ctx, (Pt){ at.x + corner.x, at.y + corner.y }, -1, old(st->now), st->ms);
@@ -151,27 +169,29 @@ static void line(const State *st, char *s, size_t size) {
 
 static void draw(GContext *ctx, const State *st) {
   char hour[4], minute[4], s[64];
+  bool night = life_night(st->now), dark = app_option(OPT_COLORS) == BY_SUN ? night : app_option(OPT_COLORS) == DARK;
+  Look look = dark ? NIGHT_LOOK : DAY_LOOK;
   text_hour(&st->t, hour, sizeof(hour));
   text_minute(&st->t, minute, sizeof(minute));
 
-  land(ctx, st);
+  land(ctx, st, dark, night);
   for (int i = 0; i < 60; i++) {
     bool gone = i < st->t.tm_min;
-    paint_arc(ctx, MIDDLE, RING, DEG(i * 6 + 1.3), DEG(i * 6 + 4.7), gone ? 9 * PX : 4 * PX, gone ? INK : GColorBabyBlueEyes);
+    paint_arc(ctx, MIDDLE, RING, DEG(i * 6 + 1.3), DEG(i * 6 + 4.7), gone ? 9 * PX : 4 * PX, gone ? look.ink : look.to_come);
   }
   GSize big = glyphs_size(s_hour, hour), small = glyphs_size(s_minute, minute);
   int left = 130 - (big.w + FIGURE_GAP + small.w) / 2;
-  glyphs_keyed(ctx, s_hour, hour, left, FIGURE_TOP + big.h / 2, LEFT, INK, PAPER);
-  glyphs_keyed(ctx, s_minute, minute, left + big.w + FIGURE_GAP, FIGURE_TOP + small.h / 2, LEFT, INK, PAPER);
+  glyphs_keyed(ctx, s_hour, hour, left, FIGURE_TOP + big.h / 2, LEFT, look.ink, look.paper);
+  glyphs_keyed(ctx, s_minute, minute, left + big.w + FIGURE_GAP, FIGURE_TOP + small.h / 2, LEFT, look.ink, look.paper);
 
   line(st, s, sizeof(s));
-  if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, LINE_Y, CENTER, INK, PAPER);
+  if (s[0]) text_keyed(ctx, s, F_GOTHIC_18B, 130, LINE_Y, CENTER, look.ink, look.paper);
   int y = s[0] || app_option(OPT_LINE) ? SPOT_Y : SPOT_ALONE;
   Font f = spots_text(st, OPT_SPOT_1, F_GOTHIC_18B, text_room(y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
-  if (s[0]) text_keyed(ctx, s, f, 130, y, CENTER, INK, PAPER);
+  if (s[0]) text_keyed(ctx, s, f, 130, y, CENTER, look.ink, look.paper);
   if (app_icons(ctx, GPoint(130, 38), 80)) return;
   f = spots_text(st, OPT_SPOT_2, F_GOTHIC_18B, text_room(EVENT_Y, F_GOTHIC_18B, CLEAR), s, sizeof(s));
-  if (s[0]) text_keyed(ctx, s, f, 130, EVENT_Y, CENTER, INK, PAPER);
+  if (s[0]) text_keyed(ctx, s, f, 130, EVENT_Y, CENTER, look.ink, look.paper);
 }
 
-int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = true, .turns = OPT_OWN, .options = "0023000" }); }
+int main(void) { app_run(&(Face){ .init = init, .draw = draw, .ask_every = ask_every, .moves = true, .turns = OPT_OWN, .options = "0023000000" }); }

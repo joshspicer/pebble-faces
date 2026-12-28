@@ -59,7 +59,8 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `core/js/chart.js` draws up a small aeronautical chart of where the wearer is, from open data ([DATA.md](DATA.md)), as outlines in at
   most 2 KB: `tiles.js` and `png.js` read the sources, `outline.js` traces them. `core/c/chart.c` keeps and draws it.
   `faces/sectional/src/pkjs/following.js` keeps one under the wearer: a new one only once they've gone some way
-  (`core/js/travel.js` knows how far, how fast and where they stopped).
+  (`core/js/travel.js` knows how far, how fast and where they stopped). What's alive on it is `faces/sectional/src/c/life.c`: the ferries' real
+  routes and the places for ripples come with the chart (`core/js/paths.js`), the weather and the sun from `sky.js`.
 - The styles of a face can take turns, one an hour (`config.style`, `core/js/deal.js`). `idle` in its `index.js` says which have nothing to show.
 - `faces/horizon/` has four styles: `sky.c`, `calipers.c`, `station.c` (Next stop) and `tminus.c`, whose launches
   come from `plugins/launches/` if the wearer has that, or else from the same schedule (`core/js/launches.js`, for both). Sky's weather and moon come by the hour from `skies.js` and `moon.js`; `kinds.js` gives an event's
