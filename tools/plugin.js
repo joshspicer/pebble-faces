@@ -20,10 +20,15 @@ fs.writeFileSync(path.join(folder, 'plugin.js'), '(function (modules) {\n  var m
   modules.join(', ') + ']);\n');
 
 // Runs in the page: draws what the plugin says, once it's up, and again with what it found when that's saved, or a button is pressed.
+function draw(now) { draw.words = pageScript(now.sections, now.values); }
+// With a text that's live, it and the options are said again as something's changed.
+function changed(values) {
+  if (document.querySelector('.live')) Pebble.sendMessage('plugin', { draft: values }).then(function (now) { draw.words(now.sections); });
+}
 function send(message, saying, before, after) {
   saying.textContent = before;
   Pebble.sendMessage('plugin', message).then(function (now) {
-    pageScript(now.sections, now.values);
+    draw(now);
     if (after) saying.textContent = after;
   }, function () { saying.textContent = 'That didn\u2019t work. Try again'; });
   document.getElementById('settings').oninput = function () { document.getElementById('save').textContent = 'Save'; };
@@ -39,8 +44,8 @@ function press(s, values, saying) {
 }
 function start() {
   Pebble.addEventListener('ready', function (e) {
-    if (e.target === 'plugin') Pebble.sendMessage('plugin', {}).then(function (now) { pageScript(now.sections, now.values); });
+    if (e.target === 'plugin') Pebble.sendMessage('plugin', {}).then(draw);
   });
 }
 var name = JSON.parse(fs.readFileSync(path.join(folder, 'package.json'), 'utf8')).pebble.displayName;
-fs.writeFileSync(path.join(folder, 'config.html'), shell.html(name, '', '<div id="settings"></div>', [send, finish, press, page.pageScript, start], []));
+fs.writeFileSync(path.join(folder, 'config.html'), shell.html(name, '', '<div id="settings"></div>', [draw, changed, send, finish, press, page.pageScript, start], []));

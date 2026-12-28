@@ -1,0 +1,72 @@
+{
+  "name": "pebble-plugin-zulu",
+  "author": "Josh Spicer",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-plugin"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Date and Zulu",
+    "uuid": "4a0352a9-41fc-425f-a86e-840db1143de9",
+    "sdkVersion": "3",
+    "projectType": "plugin",
+    "configPage": "config.html",
+    "plugin": {
+      "description": "The date and the time in UTC (Zulu) on one line, or either alone, written the way you like; and the time in another place.",
+      "script": "plugin.js",
+      "sources": [
+        {
+          "category": "clock",
+          "items": [
+            "now"
+          ],
+          "suggestedRefreshIntervalSec": 24,
+          "properties": {
+            "date_and_zulu": [
+              "shortText"
+            ],
+            "zulu": [
+              "shortText"
+            ],
+            "zulu_short": [
+              "shortText"
+            ],
+            "date": [
+              "shortText"
+            ],
+            "other_zone": [
+              "shortText"
+            ]
+          }
+        },
+        {
+          "category": "clock",
+          "items": [
+            "format"
+          ],
+          "suggestedRefreshIntervalSec": 21600,
+          "properties": {
+            "date_and_zulu": [
+              "shortText"
+            ],
+            "zulu": [
+              "shortText"
+            ],
+            "zulu_short": [
+              "shortText"
+            ],
+            "date": [
+              "shortText"
+            ],
+            "other_zone": [
+              "shortText"
+            ]
+          }
+        }
+      ],
+      "actions": []
+    }
+  }
+}

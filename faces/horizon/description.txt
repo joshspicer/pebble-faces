@@ -11,6 +11,6 @@ Or let them take turns: a new style each hour, at random, from the ones you tick
 
 While the backlight is on, one small thing moves: a bird, the rain, a train going by. Never on a low battery, and a setting turns it off.
 
-Every style has quiet spots for the date, the time in UTC and your next event, and icons for a low watch battery or a disconnected phone. Choose what's in each, from those, the complications you picked in the Pebble app, or nothing. Automatic picks for you: an event that's near, then flashcards if any are due in Card Review, then the date and UTC.
+Every style has quiet spots for the date, the time in UTC and your next event, and icons for a low watch battery or a disconnected phone. Choose what's in each, from those, the complications you picked in the Pebble app, or nothing. Automatic picks for you: an event that's near, then flashcards if any are due in Card Review, then the date and UTC, written your way if you have our Date and Zulu plugin.
 
 Your event titles are matched on your phone. Sunrise, sunset and the weather come from Open-Meteo, for where you are, and launches from The Space Devs' Launch Library.

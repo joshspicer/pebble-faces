@@ -48,7 +48,8 @@ function essentials(spots, moves, day, cards) {
   var chosen = spots.map(function (s, i) { return choice('spot' + (i + 1), s[0], all, add({ watch: true, def: s[1], sub: i ? '' : '18:10Z is the time in UTC' }, s[2])); });
   // What each shows when it picks for itself and there's neither, and how many hours before it an event is near.
   var otherwise = chosen.map(function (s) {
-    return choice('else' + s.id.slice(-1), 'Otherwise', ['date_utc', 'date', 'utc', 'picks', 'none'].map(function (id) { return all.filter(function (o) { return o[0] === id; })[0]; }),
+    return choice('else' + s.id.slice(-1), 'Otherwise', [['date_utc', date + ' \u00b7 18:10Z', undefined, { means: 'Written your way with our Date and Zulu plugin' }]].concat(
+      ['date', 'utc', 'picks', 'none'].map(function (id) { return all.filter(function (o) { return o[0] === id; })[0]; })),
       { when: [s.id, ['auto']] });
   });
   var near = choice('near', 'An event is near', [['1', '1 hour'], ['3', '3 hours'], ['6', '6 hours'], ['12', '12 hours'], ['24', 'A day']].map(function (o) { return [o[0], o[1] + ' before']; }),
@@ -134,12 +135,12 @@ function config(name, sections) {
       .map(function (s) { return s.id; })).map(digit).join('');
   }
   // What picks.js needs to know of each spot, the first first: the setting that has it show one of the wearer's picks, if one does; whether it
-  // picks for itself (`auto`), and what it shows otherwise, by its place among the options. And how many hours before it an event is near.
+  // picks for itself (`auto`), and what it shows otherwise, by its place among the options and whether that's the date and UTC. And how many hours before it an event is near.
   function spots() {
     var v = load();
     return { near: v.near, each: ['1', '2'].map(function (n) {
       var auto = v['spot' + n] === 'auto', spot = named('spot' + n);
-      return { auto: auto, picks: auto ? v['else' + n] === 'picks' && 'else' + n : v['spot' + n] === 'picks' && 'spot' + n,
+      return { auto: auto, dated: auto && v['else' + n] === 'date_utc', picks: auto ? v['else' + n] === 'picks' && 'else' + n : v['spot' + n] === 'picks' && 'spot' + n,
         otherwise: spot ? ORDER.indexOf(v['else' + n]) : 0 };
     }) };
   }
@@ -155,7 +156,7 @@ function config(name, sections) {
   function shown() {
     var v = saved(), notes = parse(localStorage.getItem(NOTES)) || {}, first = parse(localStorage.getItem(NOTICE));
     return { values: v, sections: (first ? [{ title: first.title, text: first.text, settings: [] }] : []).concat(sections.map(function (sec) {
-      return { title: sec.title, text: sec.text, when: sec.when, settings: sec.settings.map(function (s) {
+      return { title: sec.title, text: sec.text, live: sec.live, when: sec.when, settings: sec.settings.map(function (s) {
         return add(add({}, s), notes[s.id] && notes[s.id].value === v[s.id] ? { note: notes[s.id] } : {});
       }) };
     })) };

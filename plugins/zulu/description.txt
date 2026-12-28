@@ -1,0 +1,11 @@
+The date and Zulu time (UTC) in one complication, for any Pebble face that shows complications: MON 28 · 14:05Z.
+
+Pick a look that's ready, such as 28 DEC 1405Z, 281405Z or 14:05Z · MON 28, or make your own: what comes first, the day of the week, the month, the year, the colon, and Z, UTC or nothing after it. In English or Italian. The settings show it as you change it.
+
+- Zulu alone, short Zulu (1405Z) and the date alone are complications too.
+- +1 after the time says it's already tomorrow in UTC.
+- Add another place, with a name of up to six letters: TOKYO 23:05.
+
+Our own faces write it by the watch's clock, so it's right to the minute without your phone. On other faces it changes when the phone sends it, which can be a few seconds after the minute, and later if your phone is busy or away.
+
+It needs no permissions and no internet.

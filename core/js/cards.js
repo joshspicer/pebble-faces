@@ -91,8 +91,8 @@ function follow(items, plugin, changed) {
 }
 
 // That number as text, or '' for none.
-function said(list) {
-  var p = list && list[0] && list[0].properties && list[0].properties[DUE], n = p && p.numericValue ? Math.floor(p.numericValue.value) : 0;
+function said(one) {
+  var p = one && one.properties && one.properties[DUE], n = p && p.numericValue ? Math.floor(p.numericValue.value) : 0;
   return n > 0 ? String(Math.min(n, 9999)) : '';
 }
 

@@ -125,7 +125,7 @@ function pageScript(SECTIONS, S) {
   var root = document.getElementById('settings');
   root.innerHTML = '';
   SECTIONS.forEach(function (sec) {
-    var group = el('div', 'group'), whole = [el('h2', '', sec.title), sec.text ? el('p', 'about', sec.text) : null, sec.settings.length ? group : null].filter(Boolean);
+    var group = el('div', 'group'), whole = [el('h2', '', sec.title), sec.text ? el('p', sec.live ? 'about live' : 'about', sec.text) : null, sec.settings.length ? group : null].filter(Boolean);
     whole.forEach(function (e) { root.appendChild(e); });
     if (sec.when) needy.push({ s: sec, els: whole });
     sec.settings.forEach(function (s) {
@@ -139,10 +139,18 @@ function pageScript(SECTIONS, S) {
       if (s.when) needy.push({ s: s, els: [].slice.call(group.children, before) });
     });
   });
-  root.onchange = shown;
+  root.onchange = function () { shown(); if (typeof changed === 'function') changed(v); };
   shown();
   document.getElementById('save').onclick = function () {
     finish(v);
+  };
+  // The same page with other words: the live text and what a list's options are called.
+  return function (sections) {
+    sections.forEach(function (sec) {
+      if (sec.live) root.querySelector('.live').textContent = sec.text;
+      sec.settings.forEach(function (s) { all[s.id].options = s.options; });
+    });
+    shown();
   };
 }
 

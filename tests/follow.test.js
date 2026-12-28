@@ -174,6 +174,27 @@ test('otherwise the wearer\'s own picks, each spot the next; and the settings sa
   assert.ok(!shown.some(function (s) { return s.note && s.note.text; }));
 });
 
+test('the date and UTC as the wearer has them in the plugin: as a format, for the watch\'s own clock, and gone with it', function () {
+  function fresh() { ['picks', 'phone'].forEach(function (f) { delete require.cache[require.resolve('../core/js/' + f)]; }); return require('../core/js/phone'); }
+  var DATED = 'U;L:%a %d \u00b7 |0:%H:%MZ%+';
+  kept.settings = JSON.stringify({ spot1: 'auto', spot2: 'picks' });
+  there.complications = [slot('clock', 'now', 'other_zone')];
+  there.format = [{ properties: { date_and_zulu: field(DATED), other_zone: field('U;540:TYO %H:%M%+') } }];
+  fresh().run(SPOTS);
+  on.ready();
+  pass(1000);
+  assert.deepStrictEqual(last('OPTIONS').split('\t').slice(2), ['', '\u0002U;540:TYO %H:%M%+', '223', '0', '', DATED]);
+  assert.strictEqual(live('now').length, 0, 'never the text of a minute');
+  there.due = cards.instances(cards.DUE, { at: 1, decks: [{ name: 'Birds', due: 7 }] });
+  pass(70000);
+  assert.deepStrictEqual(last('OPTIONS').split('\t').slice(6), ['7', DATED]);
+  delete there.format;
+  gone('format');
+  pass(200000);
+  assert.strictEqual(last('OPTIONS').split('\t').length, 7, 'the watch\'s own again');
+  assert.ok(Buffer.byteLength(last('OPTIONS')) < 256);
+});
+
 global.setTimeout = wait;
 Date.now = clock;
 process.exitCode = failed ? 1 : 0;

@@ -28,6 +28,8 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   each card next when Anki's own scheduler would have it (`schedule.js`, `fsrs.js`). With Anki on a computer, `anki.js` has Anki sync,
   gives it the grades and reads what's due, through [AnkiConnect](https://git.sr.ht/~foosoft/anki-connect) (`connect.js`). What was studied on the
   phone before goes to Anki too, each review once and at its own time.
+- `plugins/zulu/` writes the date and UTC the way the wearer likes. It answers other faces as each minute begins; ours get the format
+  (`core/js/clock.js`) and write it by the watch's clock (`core/c/clock.c`). `tests/zulu.test.js` is its looks, time zones and timing.
 - `plugins/anki/addon/` is a small add-on for Anki, to copy into its add-ons folder (Tools, Add-ons, View Files) as `card_review`.
   With it, the cards come in the order Anki itself would show them, a grade given away from the computer counts from when it was
   given, and one Anki already has can be taken back. Without it, `connect.js` works the order out from each deck's own counts, and a

@@ -135,6 +135,7 @@ function run(face) {
     }
     if (each.some(function (s) { return s.picks; })) picks.follow(changed);
     if (!face.cards && each.some(function (s) { return s.auto; })) picks.count(changed);
+    if (each.some(function (s) { return s.dated; })) picks.dated(changed);
   }
 
   function turn() {
