@@ -1,4 +1,5 @@
 #include "scene.h"
+#include "life.h"
 #include "core/data.h"
 #include "core/pictures.h"
 #include <stdlib.h>
@@ -10,7 +11,6 @@ typedef struct __attribute__((__packed__)) { uint8_t prop; int8_t shift; uint8_t
 enum { BEFORE, ROUND, BEHIND };
 #define MIDDLE_X 130
 #define SCARVES POSES        // the pictures after the poses, a scarf for each but the last
-#define SWING (5 * PX)
 #define SECOND 1000
 
 static Place read_place(int i) {
@@ -90,14 +90,11 @@ static void sky(GContext *ctx, int layers, int ms) {
   }
 }
 
-void scene_draw(GContext *ctx, const Scene *s, int ms) {
+void scene_draw(GContext *ctx, const Scene *s, int ms, uint32_t mood) {
   Place p = read_place(s->place);
   Pose prop = { .at = PT(MIDDLE_X + p.shift, FLOOR), .size = 100 };
   Pose cat = { .at = PT(MIDDLE_X + p.x, FLOOR - p.y), .size = p.size };
-  if (ms) { // two swishes that die away, then a blink
-    cat.swing = SWING * sin_lookup(TRIG_MAX_ANGLE * ms / (SECOND / 2) % TRIG_MAX_ANGLE) / TRIG_MAX_RATIO * (SECOND - ms) / SECOND;
-    cat.blink = ms > 650 && ms < 800;
-  }
+  life(&cat, s->pose, ms, mood);
   sky(ctx, s->layers, ms);
   if (p.order == BEHIND) pictures_draw(ctx, p.prop, PART_ALL, &prop);
   if (p.order == ROUND) pictures_draw(ctx, p.prop, PART_BACK, &prop);

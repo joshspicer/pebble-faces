@@ -1,7 +1,7 @@
 #include "styles.h"
 
 // Heatmap: a square for each day of three months, larger the more was reviewed, a week to a column. Today's has a frame, and pops
-// as the wrist is raised.
+// as the light comes on.
 #define WEEKS 13
 #define PITCH 14
 #define LEFT 46             // px, the middle of the first column; and of the first row
@@ -22,7 +22,7 @@ void heatmap_draw(GContext *ctx, const State *st, const Study *s) {
     int x = LEFT + cell / 7 * PITCH, y = TOP + cell % 7 * PITCH;
     if (level >= 0) {
       int side = kSides[level];
-      if (!ago && st->ms) side = side * st->ms / MOVE_FOR;
+      if (!ago) side -= side * motion_left(st->ms) / MOVE_FOR;
       graphics_context_set_fill_color(ctx, kColors[level]);
       graphics_fill_rect(ctx, GRect(x - side / 2, y - side / 2, side, side), 0, GCornerNone);
     }

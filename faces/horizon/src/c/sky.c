@@ -6,6 +6,9 @@
 // solar noon at the top. The horizon sits lower in summer, when more of the day is above it.
 // The weather is the hour's, and by night the moon is as far across as it is, and as full.
 #define ORBIT (100 * PX)
+#define PASSING 7000        // ms from one that passes to the next, and it takes a bird so many, or a star
+#define BIRD_FOR 2600
+#define STAR_FOR 500
 #define DAY (24 * 3600)
 #define TIME_MOST 150       // the time's middle no lower than this, so the lines under it fit
 
@@ -38,15 +41,16 @@ static bool day(time_t now, const Sun *s, time_t *rise, time_t *set) {
   return *rise && *set && *rise < *set && *set - *rise < DAY;
 }
 
-// Something passes on a clear day or night while the wrist is raised, and is gone: a bird, or a shooting star.
-static void passing(GContext *ctx, int horizon, bool day, int ms) {
-  int x = 40 + 170 * ms / MOVE_FOR;
+// Something passes on a clear day or night, and again every so often, not always as high: a bird, or a shooting star.
+static void passing(GContext *ctx, int horizon, bool day, int since) {
+  int times, along = motion_pass(since, PASSING, day ? BIRD_FOR : STAR_FOR, &times), lower = times % 3 * 9;
+  if (!along) return;
   if (day) {
-    int y = horizon / 2 + 6 * sin_lookup(TRIG_MAX_ANGLE * ms / MOVE_FOR) / TRIG_MAX_RATIO, wing = ms / 140 % 2 ? 5 : -3;
+    int x = 284 * along / 1000 - 12, y = horizon / 2 + lower - 9 * (times > 0) + 6 * sin_lookup(TRIG_MAX_ANGLE * along / 1000) / TRIG_MAX_RATIO, wing = since / 180 % 2 ? 5 : -3;
     paint_line(ctx, PT(x - 9, y - wing), PT(x, y), 34, GColorBlack);
     paint_line(ctx, PT(x + 9, y - wing), PT(x, y), 34, GColorBlack);
-  } else if (ms < MOVE_FOR / 2) {
-    int y = 22 + horizon * ms / MOVE_FOR / 2;
+  } else {
+    int x = 40 + 85 * along / 1000, y = 22 + lower + horizon * along / 4000;
     paint_line(ctx, PT(x - 26, y - 7), PT(x, y), 20, GColorLightGray);
     paint_disc(ctx, PT(x, y), 34, GColorWhite);
   }

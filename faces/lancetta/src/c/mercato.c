@@ -2,12 +2,14 @@
 #include "core/italian.h"
 
 // Al mercato: the hour is how many you bought, in the right plural, and as many of them round the dial. The food
-// changes every hour, and goes with what's on (words.c). The last one bought hops as the wrist is raised. The hours still to come are rings, which tell full from empty without colour.
+// changes every hour, and goes with what's on (words.c). The last one bought hops now and then. The hours still to come are rings, which tell full from empty without colour.
 #define RING (106 * PX)
 #define ROOM 102            // px between the foods, at the spots
 #define STRIDE 4
 #define HOPS 3
 #define HOP 9               // px
+#define HOPPING 3500        // ms from one time to the next, and it takes so many
+#define HOP_FOR 1000
 
 static void init(void) { serif_load(SERIF_34); }
 
@@ -85,7 +87,8 @@ static const Food kFoods[] = {
 static void draw(GContext *ctx, const State *st) {
   int count = (st->t.tm_hour + 11) % 12 + 1;
   const Food *food = &kFoods[words_pick("mercato", st, ARRAY_LENGTH(kFoods), STRIDE)];
-  int32_t hop = st->ms ? abs(sin_lookup(TRIG_MAX_ANGLE * HOPS * st->ms / 2 / MOVE_FOR)) * HOP / TRIG_MAX_RATIO * PX * (MOVE_FOR - st->ms) / MOVE_FOR : 0;
+  int by = motion_pass(st->ms, HOPPING, HOP_FOR, NULL);
+  int32_t hop = by ? abs(sin_lookup(TRIG_MAX_ANGLE * HOPS * by / 2000)) * HOP / TRIG_MAX_RATIO * PX * (1000 - by) / 1000 : 0;
   char s[16];
   for (int i = 1; i <= 12; i++) {
     Pt at = paint_polar(MIDDLE, RING - (i == count ? hop : 0), DEG(i * 30));

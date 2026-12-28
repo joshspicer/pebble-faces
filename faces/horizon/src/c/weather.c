@@ -5,8 +5,9 @@
 #include <string.h>
 
 #define NAME "sky"
-#define DRIFT 10       // px a cloud drifts
-#define FALL 60        // px rain falls in the second, snow a third of it
+#define DRIFT 6        // px a cloud drifts to either side, in so many ms, and the next one the other way
+#define DRIFTING 9000
+#define FALL 60        // px rain falls in a second, snow a third of it
 #define DROPS 26
 
 // DATA: "sky", the first hour's unix time, a tab, '1' south of the equator, a tab, a digit for each hour's Weather, a tab, and a
@@ -55,10 +56,10 @@ static void falling(GContext *ctx, Weather w, int horizon, int seed, bool day, i
 
 void weather_draw(GContext *ctx, Weather w, int horizon, bool day, time_t now, int ms) {
   static const uint8_t kClouds[] = { [UNSAID] = 0, [CLEAR] = 0, [FEW] = 1, [SOME] = 3, [OVERCAST] = 5, [FOG] = 0, [RAIN] = 5, [SNOW] = 5, [THUNDER] = 5 };
-  int seed = now / 3600 * 7, n = kClouds[w], drift = ms ? DRIFT * (MOVE_FOR - ms) / MOVE_FOR : 0;
+  int seed = now / 3600 * 7, n = kClouds[w];
+  int32_t drift = w >= RAIN ? 0 : motion_wave(ms, DRIFTING, 0, DRIFT * PX); // or what falls is what moves
   bool wet = w >= RAIN;
   GColor color = !day ? GColorDarkGray : wet ? GColorLightGray : GColorWhite, under = !day ? GColorBlack : wet ? GColorDarkGray : GColorLightGray;
-  if (wet) drift = 0; // what falls is what moves
   if (wet) falling(ctx, w == THUNDER ? RAIN : w, horizon, seed, day, ms);
   if (w == THUNDER) {
     static const Pt bolt[] = { PT(4, 0), PT(-7, 18), PT(0, 18), PT(-5, 34), PT(9, 13), PT(2, 13), PT(8, 0) };
@@ -67,10 +68,11 @@ void weather_draw(GContext *ctx, Weather w, int horizon, bool day, time_t now, i
   for (int i = 0; i < n; i++) {
     int x = 130 + (2 * i - n + 1) * 180 / (2 * n) + some(seed + i, 30) - 15, low = horizon - 50 > 12 ? horizon - 50 : 12;
     int y = 22 + (w == FEW || w == SOME ? some(seed + 40 + i, low) : some(seed + 40 + i, 10));
-    cloud(ctx, (x - drift) * PX, y * PX, 70 + some(seed + 60 + i, 40), color, under);
+    cloud(ctx, x * PX + (i % 2 ? -drift : drift), y * PX, 70 + some(seed + 60 + i, 40), color, under);
   }
   for (int i = 0; w == FOG && i < 4; i++) {
-    int y = horizon - 8 - i * 11, x = 130 + some(seed + i, 60) - 30 - drift;
-    paint_line(ctx, PT(x - 80 + i * 8, y), PT(x + 80 - i * 8, y), 5 * PX, day ? GColorWhite : GColorDarkGray);
+    int y = horizon - 8 - i * 11, x = 130 + some(seed + i, 60) - 30;
+    int32_t by = i % 2 ? -drift : drift;
+    paint_line(ctx, (Pt){ (x - 80 + i * 8) * PX + by, y * PX }, (Pt){ (x + 80 - i * 8) * PX + by, y * PX }, 5 * PX, day ? GColorWhite : GColorDarkGray);
   }
 }

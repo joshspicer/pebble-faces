@@ -15,5 +15,5 @@ void scene_load(void);
 Scene scene_now(time_t now);
 SceneWords scene_words(const Scene *s, bool english);
 const char *scene_verb(const Scene *s, bool english); // "è", "dorme"
-// Draws it between y 68 and the floor; `ms` into its second of movement, or 0 at rest.
-void scene_draw(GContext *ctx, const Scene *s, int ms);
+// Draws it between y 68 and the floor; `ms` into its movement, or 0 at rest, and `mood` for which it is (life.h).
+void scene_draw(GContext *ctx, const Scene *s, int ms, uint32_t mood);

@@ -9,7 +9,7 @@ Pick a style in the settings, each with its picture:
 
 Or let them take turns: a new style each hour, at random, from the ones you tick. Calipers and Next stop only come up when there's an event ahead.
 
-Raise your wrist and one small thing moves for a second: a bird, the rain, a train going by. Never on a low battery or in Quiet Time, and a setting turns it off.
+While the backlight is on, one small thing moves: a bird, the rain, a train going by. Never on a low battery, and a setting turns it off.
 
 Every style has quiet spots for the date, the time in UTC and your next event, and icons for a low watch battery or a disconnected phone. Choose what's in each, a complication you picked in the Pebble app, or nothing.
 

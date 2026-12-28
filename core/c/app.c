@@ -21,19 +21,40 @@ static Window *s_window;
 static Layer *s_canvas;
 static time_t s_asked, s_more_until;
 static AppTimer *s_more_timer, *s_flick_timer, *s_frame_timer;
-static int s_ms, s_more, s_flicks;
-static bool s_italian;
+static int s_more, s_flicks;
+static bool s_italian, s_lit;
+static int s_ms;            // how long it's been moving
 static uint16_t s_frame_at; // the last frame's milliseconds into its second
+static time_t s_lit_at;
 
-static void update(Layer *layer, GContext *ctx) {
-  time_t now = time(NULL);
-  State st = { .now = now, .t = *localtime(&now), .more = s_more_until > now ? s_more : 0, .ms = s_ms };
-  graphics_context_set_fill_color(ctx, GColorBlack);
-  graphics_fill_rect(ctx, layer_get_bounds(layer), 0, GCornerNone);
-  s_face->draw(ctx, &st);
+static bool one_of(int styles) { return styles >> app_option(OPT_STYLE) & 1; }
+
+// How long it's been moving, by the milliseconds alone, as those and the seconds don't turn over together: never with a battery this low, or if the wearer wants it still.
+static int moving(void) {
+  BatteryChargeState b = battery_state_service_peek();
+  if (!s_lit || !one_of(s_face->moves) || app_option(OPT_STILL) || (b.charge_percent <= LOW_PERCENT && !b.is_plugged)) return 0;
+  uint16_t at = time_ms(NULL, NULL);
+  s_ms += (at + 1000 - s_frame_at) % 1000; // frames are always under a second apart
+  s_frame_at = at;
+  return s_ms;
 }
 
 static void redraw(void) { layer_mark_dirty(s_canvas); }
+
+static void frame(void *ctx) {
+  s_frame_timer = NULL;
+  redraw();
+}
+
+// Each frame asks for the next once it's drawn, so there are only as many as it can keep up with, and none while it's covered.
+static void update(Layer *layer, GContext *ctx) {
+  time_t now = time(NULL);
+  State st = { .now = now, .t = *localtime(&now), .more = s_more_until > now ? s_more : 0, .ms = moving(), .lit = s_lit_at };
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_fill_rect(ctx, layer_get_bounds(layer), 0, GCornerNone);
+  s_face->draw(ctx, &st);
+  if (st.ms && !s_frame_timer && !(st.ms >= MOVE_FOR && one_of(s_face->settles))) s_frame_timer = app_timer_register(FRAME_MS, frame, NULL);
+}
 
 // Asks the phone for fresh data (core/js/phone.js), saying what it has of what's large.
 static void ask(void) {
@@ -83,23 +104,14 @@ static void flick(AccelAxisType axis, int32_t direction) {
   redraw();
 }
 
-// The light comes on as the wrist is raised: a second of movement, then still. The minute's redraws don't move anything.
-static void frame(void *ctx) {
-  s_frame_timer = NULL;
-  uint16_t at = time_ms(NULL, NULL);
-  s_ms += (at + 1000 - s_frame_at) % 1000; // as long as frames really take, always under a second
-  s_frame_at = at;
-  if (s_ms >= MOVE_FOR) s_ms = 0;
-  if (s_ms) s_frame_timer = app_timer_register(FRAME_MS, frame, NULL);
-  redraw();
-}
-
+// It moves for as long as the light is on, and then it's still.
 static void light(bool on) {
-  BatteryChargeState b = battery_state_service_peek();
-  if (!on || s_frame_timer || !(s_face->moves >> app_option(OPT_STYLE) & 1) || app_option(OPT_STILL) || quiet_time_is_active() || (b.charge_percent <= LOW_PERCENT && !b.is_plugged)) return;
+  s_lit = on;
   s_ms = 1;
   s_frame_at = time_ms(NULL, NULL);
-  s_frame_timer = app_timer_register(FRAME_MS, frame, NULL);
+  s_lit_at = time(NULL);
+  if (s_frame_timer) app_timer_cancel(s_frame_timer);
+  s_frame_timer = NULL;
   redraw();
 }
 
@@ -170,7 +182,10 @@ void app_run(const Face *face) {
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
   battery_state_service_subscribe(battery);
   if (face->more_for) accel_tap_service_subscribe(flick);
-  if (face->moves) backlight_service_subscribe(light);
+  if (face->moves) {
+    backlight_service_subscribe(light);
+    light(light_is_on());
+  }
   s_asked = time(NULL); // the phone side sends everything as it starts
 
   app_event_loop();

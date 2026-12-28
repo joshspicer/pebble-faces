@@ -4,8 +4,10 @@
 
 // Next stop: a Japanese station's name board. The time is this station, written in kanji above its digits; the line runs
 // on from the last event to the next, as the stops either side of it, in the colour of the next one's kind.
-// A train goes by as the wrist is raised.
+// A train goes by as the light comes on, and another every so often.
 #define TITLE_Y 204
+#define TRAINS 8000         // ms from one to the next, and it takes so many
+#define TRAIN_FOR 2400
 #define APART 4             // px between the stops' titles
 
 static const Glyphs *s_kanji[3]; // from the largest
@@ -32,8 +34,8 @@ static void fill(GContext *ctx, int x, int y, int w, int h, GColor color) {
 }
 
 // Three cars from one side to the other, over the line.
-static void train(GContext *ctx, GColor color, int ms) {
-  int front = 400 * ms / MOVE_FOR;
+static void train(GContext *ctx, GColor color, int along) { // thousandths
+  int front = 400 * along / 1000;
   for (int car = 0; car < 3; car++) {
     int x = front - 46 * (car + 1);
     fill(ctx, x, 141, 44, 22, GColorLightGray);
@@ -80,7 +82,8 @@ static void draw(GContext *ctx, const State *st) {
   fill(ctx, 121, 143, 18, 18, GColorBlack);
   static const Pt onward[] = { PT(222, 144), PT(236, 152), PT(222, 160) };
   paint_fill(ctx, onward, 3, GColorWhite);
-  if (st->ms) train(ctx, color, st->ms);
+  int by = motion_pass(st->ms, TRAINS, TRAIN_FOR, NULL);
+  if (by) train(ctx, color, by);
 
   if (data_last_event(st->now, &e)) stop(ctx, &e, false);
   if (more && data_next_event(st->now, &e)) stop(ctx, &e, true);

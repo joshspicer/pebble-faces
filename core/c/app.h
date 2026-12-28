@@ -1,5 +1,6 @@
 #pragma once
 #include <pebble.h>
+#include "motion.h"
 
 // What every face shares: the window, the minute tick, the phone and the wrist gesture. A face is its `draw`,
 // called each minute and whenever something it shows changes.
@@ -7,10 +8,9 @@ typedef struct {
   time_t now;
   struct tm t;      // local time
   int more;         // how often the wearer has just asked for more, with the face's flicks of the wrist (the first lights the screen); 0 again after `more_for`
-  int ms;           // into the second of movement as the wrist is raised, up to MOVE_FOR; 0 at rest
+  int ms;           // since the backlight came on, for what moves while it's on (motion.h); 0 at rest
+  time_t lit;       // when that was, so it needn't move the same way each time
 } State;
-
-#define MOVE_FOR 1000
 
 // The settings: OPTIONS has a digit each, in the order core/js/config.js sends them, the first five the same in
 // every face: its style, its status icons, its spots (spots.h), and whether it moves.
@@ -22,7 +22,8 @@ typedef struct {
   int more_for;                                    // seconds `more` lasts; 0 for a face without it
   int flicks;                                      // how many ask for it, if it isn't two
   int (*ask_every)(time_t now);                    // seconds between asking the phone for more, if it isn't the usual
-  int moves;                                       // which of its styles have something to move as the wrist is raised, a bit each
+  int moves;                                       // which of its styles have something that moves while the light is on, a bit each
+  int settles;                                     // and which of those are still again after MOVE_FOR
   Option turns;                                    // the setting that has its styles take turns: then it asks the phone as each hour begins
   bool italian;                                    // writes its days in Italian
   const char *options;                             // the settings' defaults (app_option)

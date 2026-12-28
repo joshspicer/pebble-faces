@@ -22,7 +22,9 @@
 #define SPOT_Y 214
 #define CLEAR 110                  // px from the middle to clear the ring's thick dashes
 #define FINE 4095                  // steps across the chart its places come in
-#define SLIDE (44 * PX)            // the furthest the chart slides as the wrist is raised
+#define SLIDE (44 * PX)            // the furthest the chart slides as the light comes on
+#define RIPPLES 2800               // ms from one round the wearer to the next, and it takes so many
+#define RIPPLE_FOR 1300
 #define ASK_MOVING (5 * 60)
 #define ASK_STILL (15 * 60)
 #define MISSED 2                   // askings without a position make the chart an old one
@@ -53,16 +55,12 @@ static int ask_every(time_t now) { return number(HEADING, 10) >= 0 ? ASK_MOVING 
 
 static bool old(time_t now) { return now - number(AT, 10) > (MISSED + 1) * ask_every(now); }
 
-static int32_t eased(int32_t from, int ms) { // to nothing, slower as it gets there
-  int32_t left = MOVE_FOR - ms;
-  return (int64_t)from * left * left / (MOVE_FOR * MOVE_FOR);
-}
-
 static int32_t within(int32_t n, int32_t most) { return n > most ? most : n < -most ? -most : n; }
 
-static void wearer(GContext *ctx, Pt at, int heading, bool lost, int ripple) {
+static void wearer(GContext *ctx, Pt at, int heading, bool lost, int ms) {
   static const Pt kArrow[] = { PT(0, -11), PT(8, 9), PT(0, 5), PT(-8, 9) };
-  if (ripple) paint_arc(ctx, at, (8 + 18 * ripple / MOVE_FOR) * PX, 0, TRIG_MAX_ANGLE, 2 * PX, GColorSunsetOrange);
+  int ripple = motion_pass(ms, RIPPLES, RIPPLE_FOR, NULL);
+  if (ripple) paint_arc(ctx, at, (8 + 18 * ripple / 1000) * PX, 0, TRIG_MAX_ANGLE, 2 * PX, GColorSunsetOrange);
   if (heading >= 0) {
     paint_shape(ctx, kArrow, ARRAY_LENGTH(kArrow), at, DEG(heading), lost ? GColorDarkGray : GColorRed, 2 * PX, GColorWhite);
     return;
@@ -86,8 +84,8 @@ static void land(GContext *ctx, const State *st) {
   if (st->ms && new) {
     data_field(data, FROM, from, sizeof(from));
     Pt was = place(from);
-    corner.x += eased(within(at.x - was.x, SLIDE), st->ms);
-    corner.y += eased(within(at.y - was.y, SLIDE), st->ms);
+    corner.x += within(at.x - was.x, SLIDE) * motion_left(st->ms) / MOVE_FOR;
+    corner.y += within(at.y - was.y, SLIDE) * motion_left(st->ms) / MOVE_FOR;
     s_sliding = true;
   } else if (s_sliding) { // it's there
     s_sliding = false;
@@ -106,7 +104,7 @@ static void land(GContext *ctx, const State *st) {
   if (data_field(data, YOU, where, sizeof(where))) { // it's of an airport near them
     at = place(where);
     if (where[0] != 'o') wearer(ctx, (Pt){ at.x + corner.x, at.y + corner.y }, -1, old(st->now), st->ms);
-  } else wearer(ctx, HERE, number(HEADING, 10), old(st->now), new ? 0 : st->ms);
+  } else wearer(ctx, HERE, number(HEADING, 10), old(st->now), new ? st->ms - MOVE_FOR : st->ms); // once it's there
 }
 
 // "PAINE (PAE) VFR", less the name where there's no room for it.

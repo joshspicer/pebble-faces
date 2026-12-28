@@ -4,28 +4,29 @@
 cat sit
   poly -13 0 -14.8 7.8 -14.7 15 -13.1 21.5 -10.6 27 -7.7 31.2 -5 34 8 34 11 26.8 13 19.7 14 12.8 14.3 6.2 14 0 black
   tail line 5 -11 3 -17.9 2.8 -23 4.2 -26.5 6.7 -28.4 10.1 -28.9 13.9 -28.3 17.8 -26.6 21.3 -24 24 black
-  oval 3 39.5 12 10.5 0 black
-  poly -8 41 -8 57 2 48 black
-  poly 14 41 14 57 4 48 black
+  paw line 5.5 -7 20 -17 27 -10 37 black
+  head oval 3 39.5 12 10.5 0 black
+  ear poly -8 41 -8 57 2 48 black
+  ear poly 14 41 14 57 4 48 black
   eye oval -1.5 41 2.2 2.2 0 yellow
   eye oval 8 41 2.2 2.2 0 yellow
 cat loaf
   oval 4 12 21 12 0 black
   box -15 0 23 8 black
   tail line 5 22 4 28 6 30 11 27 14 black
-  oval -8 24 12 10.5 0 black
-  poly -19 26 -19 42 -9 33 black
-  poly 3 26 3 42 -7 33 black
+  head oval -8 24 12 10.5 0 black
+  ear poly -19 26 -19 42 -9 33 black
+  ear poly 3 26 3 42 -7 33 black
   eye oval -12.5 25.5 2.2 2.2 0 yellow
   eye oval -3 25.5 2.2 2.2 0 yellow
 cat sleep
   oval 3 11 23 11 0 black
   tail line 5 22 5 14 1 2 0 -10 1 black
-  oval -15 9 11 9 0 black
-  poly -25 12 -23 24 -16 17 black
-  poly -12 17 -7 24 -5 13 black
-  line 1.6 -21 9 -19 8 -17 9 yellow
-  line 1.6 -13 9 -11 8 -9 9 yellow
+  head oval -15 9 11 9 0 black
+  ear poly -25 12 -23 24 -16 17 black
+  ear poly -12 17 -7 24 -5 13 black
+  head line 1.6 -21 9 -19 8 -17 9 yellow
+  head line 1.6 -13 9 -11 8 -9 9 yellow
 cat scarf-sit
   line 6 -7 31 3 29 12 32 red
   line 5 9 30 12 20 red

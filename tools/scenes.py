@@ -1,7 +1,8 @@
 """Packs a face's scenes: python3 tools/scenes.py <face>. Add a prop or a deck entry, run it, and the face has it.
 
 faces/<face>/props.txt, a picture each, its shapes in px, y up from the floor and x from its middle:
-    cat <pose>                         the cat, in a pose; `tail` and `eye` before a shape say which of them it is; its scarves
+    cat <pose>                         the cat, in a pose; `tail`, `head`, `ear`, `eye` or `paw` before a shape says what it is, so it
+                                       can move: the first head is the one the rest turn with, a paw's only there raised; its scarves
     prop <id> = <article and noun> / <the same in English> : <tags>
       box x0 y0 x1 y1 <colour>         panel is one with an edge: ... <colour> <edge colour>
       poly x y x y ... <colour>
@@ -28,6 +29,7 @@ from pathlib import Path
 COLORS = dict(wood='AA5500', dark='550000', red='AA0000', rose='FF5555', cream='FFFFAA', paper='FFFFAA', white='FFFFFF', black='000000',
               grey='AAAAAA', dgrey='555555', sky='AAFFFF', blue='55AAFF', sea='00AAFF', navy='0000AA', green='00AA00', dgreen='005500',
               mint='AAFFAA', yellow='FFFF00', amber='FFAA00', orange='FF5500', pink='FFAAAA', purple='AA55AA')
+PARTS = dict(head=0x04, tail=0x10, eye=0x20, ear=0x40, paw=0x50)  # core/c/pictures.c
 POSES = ['sit', 'loaf', 'sleep']
 VERBS = ['è', 'aspetta', 'si nasconde', 'si riposa', 'dorme']
 WITH = {'su': 'su', 'in': 'ne', 'a': 'a', 'da': 'da'}
@@ -80,8 +82,8 @@ def verbs(place, pose, hidden):
 
 def shape(tokens, front):
     part, kinds = 8 if front else 0, dict(box=0, poly=1, oval=2, line=3)
-    while tokens[0] in ('tail', 'eye'):
-        part |= dict(tail=16, eye=32)[tokens.pop(0)]
+    if tokens[0] in PARTS:
+        part |= PARTS[tokens.pop(0)]
     if tokens[0] == 'panel':
         x0, y0, x1, y1 = map(float, tokens[1:5])
         return (shape(['box', *tokens[1:5], tokens[6]], front) +
@@ -93,7 +95,7 @@ def shape(tokens, front):
 
 def reach(tokens):
     """A shape's box: x0, y0, x1, y1."""
-    while tokens[0] in ('tail', 'eye'):
+    if tokens[0] in PARTS:
         tokens = tokens[1:]
     n = [float(t) for t in tokens[1:] if re.match(r'-?[\d.]+$', t)]
     if tokens[0] == 'oval':
@@ -134,7 +136,7 @@ def unseen(pictures, spots):
         for pose in p['poses']:
             eyes = []
             for s, _ in pictures[pose]['shapes']:
-                s = s[1:] if s[0] == 'eye' else s
+                s = s[1:] if s[0] in PARTS else s
                 if s[-1] == 'yellow':
                     n = [float(t) for t in s[1:-1]]
                     eyes += [(n[0] + dx, n[1] + dy) for dx in (-1.5, 0, 1.5) for dy in (-1.5, 0, 1.5)] if s[0] == 'oval' else list(zip(n[1::2], n[2::2]))

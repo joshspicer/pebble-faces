@@ -1,7 +1,7 @@
 #include "styles.h"
 
-// Sixty: an hour's ticks, one lit for each card due. Those done go out from the top, clockwise; the last to be lit grows as the wrist
-// is raised.
+// Sixty: an hour's ticks, one lit for each card due. Those done go out from the top, clockwise; the last to be lit grows as the light
+// comes on.
 #define NEAR DEG(45)        // a hand this near to where the number is crosses it
 
 static bool crosses(int32_t hand, int32_t side) {
@@ -18,7 +18,7 @@ void sixty_draw(GContext *ctx, const State *st, const Study *s) {
   GColor color = s->old ? GColorLightGray : GColorCyan;
   for (int i = 0; i < 60; i++) {
     bool on = i >= from && i < from + lit;
-    int grown = on && i == from && st->ms ? 22 * st->ms / MOVE_FOR : 22;
+    int grown = on && i == from ? 22 - 22 * motion_left(st->ms) / MOVE_FOR : 22;
     int inner = on ? 124 - grown : i % 5 ? 119 : 113;
     paint_line(ctx, paint_polar(MIDDLE, inner * PX, MINUTE_ANGLE(i)), paint_polar(MIDDLE, 124 * PX, MINUTE_ANGLE(i)), (on ? 5 : i % 5 ? 2 : 3) * PX,
                on ? color : i % 5 ? GColorDarkGray : GColorLightGray);

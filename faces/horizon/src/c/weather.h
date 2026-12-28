@@ -10,7 +10,7 @@ typedef struct {
 } SkyNow;
 SkyNow sky_now(time_t now);
 
-// It, between the top of the screen and the horizon (px), its colours for the `day` or the night. `ms` is how far into the second
-// of movement: clouds drift, rain and snow fall.
+// It, between the top of the screen and the horizon (px), its colours for the `day` or the night. `ms` is how long it has been
+// moving (State.ms): clouds drift, rain and snow fall.
 void weather_draw(GContext *ctx, Weather w, int horizon, bool day, time_t now, int ms);
 static inline bool weather_grey(Weather w) { return w >= OVERCAST; } // the sky behind the clouds

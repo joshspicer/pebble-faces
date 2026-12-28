@@ -15,6 +15,8 @@
 #define GROUND 232
 #define LIT (24 * 3600)
 #define STEAMING 3600
+#define BLINK 500           // ms the tower's light is on, and off
+#define STEAM_FOR 2500      // ms the steam takes out and back
 
 typedef enum { STATE_GO, STATE_UNCONFIRMED, STATE_HOLD, STATE_FLOWN, STATE_FAILED } LaunchState;
 typedef struct {
@@ -66,8 +68,8 @@ static Pad pad(const Launch *l, int left) {
   return left <= STEAMING ? STEAM : left <= LIT ? FLOODLIT : WAITING;
 }
 
-static void puffs(GContext *ctx, const int8_t (*at)[3], int n, int spread) {
-  for (int i = 0; i < n; i++) paint_disc(ctx, PT(ROCKET_X + at[i][0] + (at[i][0] > 0 ? spread : -spread), GROUND + at[i][1]), at[i][2] * PX, GColorLightGray);
+static void puffs(GContext *ctx, const int8_t (*at)[3], int n, int32_t spread) { // units, further out
+  for (int i = 0; i < n; i++) paint_disc(ctx, (Pt){ (ROCKET_X + at[i][0]) * PX + (at[i][0] > 0 ? spread : -spread), (GROUND + at[i][1]) * PX }, at[i][2] * PX, GColorLightGray);
 }
 
 static void tower(GContext *ctx, bool joined, bool light) {
@@ -102,7 +104,7 @@ static void rocket(GContext *ctx, Pad p, int since, int ms) {
       paint_fill(ctx, beam, ARRAY_LENGTH(beam), GColorDarkGray);
       paint_disc(ctx, PT(103, 229), 3 * PX, GColorPastelYellow);
     }
-    tower(ctx, p == WAITING || p == FLOODLIT, p != STEAM && ms / 250 % 2);
+    tower(ctx, p == WAITING || p == FLOODLIT, p != STEAM && ms / BLINK % 2);
   }
   if (p == EMPTY) return;
   GColor white = p == SHAPE ? GColorDarkGray : GColorWhite;
@@ -110,7 +112,7 @@ static void rocket(GContext *ctx, Pad p, int since, int ms) {
   paint_shape(ctx, booster, ARRAY_LENGTH(booster), PT(x + 13, base), 0, white, 0, GColorBlack);
   fill(ctx, x - 8, base - 92, x + 8, base - 3, p == SHAPE ? GColorDarkGray : GColorRajah);
   paint_shape(ctx, nose, ARRAY_LENGTH(nose), PT(x, base), 0, white, 0, GColorBlack);
-  if (p == STEAM) puffs(ctx, steam, ARRAY_LENGTH(steam), ms ? 8 * ms / MOVE_FOR - 8 : 0);
+  if (p == STEAM) puffs(ctx, steam, ARRAY_LENGTH(steam), motion_wave(ms, STEAM_FOR, 0, 4 * PX));
 }
 
 // "2d 06:41", "06:41", or "+ 0:12" since.

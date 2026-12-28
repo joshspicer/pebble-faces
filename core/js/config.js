@@ -49,7 +49,7 @@ function essentials(spots, moves, day) {
     ['problems', 'Problems only', undefined, { means: 'Watch battery low, phone disconnected' }],
     ['all', 'All', undefined, { means: 'Watch battery low, phone disconnected, Quiet Time, alarm, charging' }],
     ['off', 'Off']], { watch: true })]).concat(moves ? [add(choice('still', 'Movement', [['moves', 'On'], ['still', 'Off']],
-    { watch: true, sub: 'About a second as you raise your wrist. Never in Quiet Time or on a low battery.' }), moves)] : []) };
+    { watch: true, sub: 'While the backlight is on. Never on a low battery.' }), moves)] : []) };
 }
 
 // For a face that can change by itself, on the hour: what stays (`same`) unless the wearer has it take turns (`other`, core/js/deal.js).

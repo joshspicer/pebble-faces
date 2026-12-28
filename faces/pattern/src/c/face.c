@@ -4,16 +4,16 @@
 #include "core/plane.h"
 #include "core/spots.h"
 #include "lap.h"
+#include "sock.h"
 #include <stdlib.h>
 #include <string.h>
 
 // Pattern: one lap of a traffic pattern every hour. It takes off on the hour, and lands on the next. The runway is the one the wind
 // favours at the airport, with its number; its windsock stands as the wind blows across it, and it's lit at night. A pattern of left
 // turns is flown the other way round, a mirror image. The time and a spot are inside the pattern, and a spot is under it. On a calm day someone else may be in the pattern.
-#define TOP_Y 24            // the windsock, and the airport's code if it changes
-#define TOP_GAP 22          // px from the end of the code to the windsock's pole, so it can swing round
-#define SOCK_PARTS 5
-#define SOCK_FULL 15        // kt that hold it straight out (FAA AC 150/5345-27)
+#define TOP_Y 24            // the airport's code, if it changes
+#define SOCK_Y 22           // the windsock's middle
+#define TOP_GAP 5           // px from one to the other
 #define CALM 5              // kt: a day to fly circuits
 #define OTHER_AHEAD 22      // minutes
 #define RUNWAY_X 77
@@ -73,29 +73,12 @@ static void runway(GContext *ctx, const Report *r, Place plane, bool night, bool
   }
 }
 
-// The windsock as the wind blows it, seen from above with the runway's far end to the right (to the left if it's flipped): longer in
-// more wind. For a second as the wrist is raised it waves, less and less, its tail the most.
-static void windsock(GContext *ctx, const Report *r, Pt at, int ms, bool flip) {
-  int speed = r->wind < SOCK_FULL ? r->wind : SOCK_FULL, part = (7 + 10 * speed / SOCK_FULL) * PX / SOCK_PARTS;
-  int32_t to = DEG((flip ? 90 : 270) + r->wind_from - r->heading), left = ms ? MOVE_FOR - ms : 0;
-  paint_disc(ctx, at, 3 * PX, GColorWhite);
-  for (int i = 0; i < SOCK_PARTS; i++) {
-    int32_t swing = left ? sin_lookup(TRIG_MAX_ANGLE * 2 * ms / MOVE_FOR - i * DEG(50)) * 9 / 10 * (i + 1) / SOCK_PARTS : 0;
-    int32_t angle = to + swing * left / MOVE_FOR * DEG(35) / TRIG_MAX_RATIO, near = (10 - i) * PX / 2, far = (9 - i) * PX / 2;
-    Pt next = paint_polar(at, part, angle);
-    Pt cloth[] = { paint_polar(at, near, angle - DEG(90)), paint_polar(next, far, angle - DEG(90)),
-                   paint_polar(next, far, angle + DEG(90)), paint_polar(at, near, angle + DEG(90)) };
-    paint_fill(ctx, cloth, 4, i % 2 ? GColorWhite : GColorOrange);
-    at = next;
-  }
-}
-
 // Over the runway: its windsock, unless the wind is calm or variable, and the airport's code when it isn't always the same one.
 static void top(GContext *ctx, const Report *r, bool code, int ms, bool flip) {
   bool sock = r->fresh && r->wind > 0 && r->runway[0] && r->wind_from != VARIABLE;
-  int w = code ? text_width(r->faa, F_GOTHIC_18B) : 0, x = 130 - (w + (sock && code ? TOP_GAP : 0)) / 2;
-  if (code) text_draw(ctx, r->faa, F_GOTHIC_18B, x, TOP_Y, LEFT, GColorWhite);
-  if (sock) windsock(ctx, r, PT(code ? x + w + TOP_GAP : 130, TOP_Y), ms, flip);
+  int w = code ? text_width(r->faa, F_GOTHIC_18B) : 0, both = w + (sock && code ? TOP_GAP + SOCK_ACROSS : 0);
+  if (code) text_draw(ctx, r->faa, F_GOTHIC_18B, 130 - both / 2, TOP_Y, LEFT, GColorWhite);
+  if (sock) sock_draw(ctx, PT(code ? 130 + (both - SOCK_ACROSS) / 2 : 130, SOCK_Y), DEG((flip ? 90 : 270) + r->wind_from - r->heading), r->wind, r->gust, ms);
 }
 
 // Red on the left wing, green on the right and white at the tail (14 CFR 23.2530).

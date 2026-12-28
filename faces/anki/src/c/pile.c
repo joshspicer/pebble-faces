@@ -1,7 +1,7 @@
 #include "styles.h"
 
-// The stack: the time stands on the pile of what's due, a card each in its deck's colour, and comes down as they're done. As the wrist
-// is raised the top one slides on. With none left it's in the middle, over a tick.
+// The stack: the time stands on the pile of what's due, a card each in its deck's colour, and comes down as they're done. As the light
+// comes on the top one slides on. With none left it's in the middle, over a tick.
 #define TABLE 230           // px down
 #define LABEL 242
 #define TALLEST 114
@@ -31,8 +31,8 @@ void pile_draw(GContext *ctx, const State *st, const Study *s) {
     int deck = (next + 1 + k) % s->count;
     below += s->decks[deck].due;
     for (int end = s->due > MOST ? below * MOST / s->due : below; i < end; i++) {
-      int x = 130 + (i * 37 + i * i * 11) % (2 * SLANT + 1) - SLANT, left = MOVE_FOR - st->ms;
-      if (i == n - 1 && st->ms) x += SLIDE * (left * left / MOVE_FOR) / MOVE_FOR;
+      int x = 130 + (i * 37 + i * i * 11) % (2 * SLANT + 1) - SLANT;
+      if (i == n - 1) x += SLIDE * motion_left(st->ms) / MOVE_FOR;
       slab(ctx, x, TABLE * PX - i * thick, thick, s->old ? GColorLightGray : study_color(deck));
     }
   }

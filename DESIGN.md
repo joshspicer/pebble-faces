@@ -29,7 +29,7 @@ Keep it simple, cohesive and well thought out. Less is more, and never over-desi
 
 - Show something relevant: your next event first, then the weather, then whatever fits the time of day.
 - Keep it fresh, even when the same events keep coming up. Scenes are dealt like cards, so you see them all before one comes back.
-- Animations are subtle and a bit cute. About a second when you raise your wrist, and that's it.
+- Animations are subtle and a bit cute. They run as long as the backlight is on, and stop when it goes off.
 
 ## Passive info
 

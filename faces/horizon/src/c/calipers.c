@@ -10,7 +10,7 @@
 #define HOUR_MOST 36        // an hour's width, px, when the event's near
 #define LABEL_ROOM 26       // hours are numbered at least this far apart
 #define EVENT_Y 223
-#define SLIDE 14            // px the jaw slides to the event as the wrist is raised
+#define SLIDE 14            // px the jaw slides to the event as the light comes on
 
 static void fill(GContext *ctx, int x, int y, int w, int h, GColor color) {
   graphics_context_set_fill_color(ctx, color);
@@ -79,8 +79,7 @@ static void draw(GContext *ctx, const State *st) {
     text_draw(ctx, "in the next day", F_GOTHIC_18B, 140, 177, CENTER, GColorLightGray);
     return;
   }
-  int32_t left = st->ms ? MOVE_FOR - st->ms : 0;
-  jaw(ctx, slide + left * left / MOVE_FOR * SLIDE * PX / MOVE_FOR, 1, kind_color(e.start, true));
+  jaw(ctx, slide + motion_left(st->ms) * SLIDE * PX / MOVE_FOR, 1, kind_color(e.start, true));
 
   if (gap < 60) snprintf(s, sizeof(s), "%d min", gap);
   else snprintf(s, sizeof(s), "%dh %02dm", gap / 60, gap % 60);

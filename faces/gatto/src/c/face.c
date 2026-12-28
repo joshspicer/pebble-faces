@@ -50,7 +50,7 @@ static void draw(GContext *ctx, const State *st) {
   graphics_fill_rect(ctx, GRect(0, 0, 260, 260), 0, GCornerNone);
   graphics_context_set_fill_color(ctx, GColorWindsorTan);
   graphics_fill_rect(ctx, GRect(0, FLOOR, 260, 2), 0, GCornerNone);
-  scene_draw(ctx, &scene, st->ms);
+  scene_draw(ctx, &scene, st->ms, st->lit);
 
   text_clock(st->now, s, sizeof(s));
   text_draw(ctx, s, F_LECO_36, 130, TIME_Y, CENTER, GColorBlack);

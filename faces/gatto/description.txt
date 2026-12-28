@@ -6,7 +6,7 @@ A cat that lives your day with you, and one line of Italian that says where it i
 - It doesn't get stale. Hundreds of scenes, shuffled, and each one shows before any comes round again, so the same meeting looks different every week.
 - The small word that says where is in red: sul, sotto, dietro, accanto. Every line has been checked against real Italian.
 - Flick your wrist three times, quickly, and the line and the date are in English for a few seconds.
-- Raise your wrist and it moves for about a second. You can turn that off.
+- While the backlight is on it breathes, sways its tail, and now and then flicks an ear, tilts its head or washes. You can turn that off.
 
 Your next event is under the time and the date is at the bottom, or the time in UTC, a complication you picked in the Pebble app, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
 

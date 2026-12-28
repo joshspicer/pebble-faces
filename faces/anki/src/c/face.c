@@ -39,4 +39,4 @@ static void draw(GContext *ctx, const State *st) {
   else none_draw(ctx, st, s);
 }
 
-int main(void) { app_run(&(Face){ .draw = draw, .more_for = SHOWN_FOR, .moves = 0xd, .turns = OPT_OWN, .options = "0003000" }); }
+int main(void) { app_run(&(Face){ .draw = draw, .more_for = SHOWN_FOR, .moves = 0xd, .settles = 0xd, .turns = OPT_OWN, .options = "0003000" }); }
