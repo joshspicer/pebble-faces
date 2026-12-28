@@ -24,19 +24,15 @@ function deck() {
 
 [['with our add-on', { addon: true }], ['without it', {}]].forEach(function (how) {
   test('a card graded while Anki is being read doesn\'t come back, ' + how[0], function () {
-    var first, post, going, reading;
+    var first, held, reading;
     begin(how[1]);
     return read('card').then(function (l) {
       first = named(l, 'cavarsela');
       old();
-      post = there.post;
-      var held = new Promise(function (go) { going = go; });
-      there.post = function (b) { // what it says of the cards is from before the grade, and arrives after it
-        return post(b).then(function (a) { return b.action === 'cardsInfo' && b.params.cards.length > 1 ? held.then(function () { return a; }) : a; });
-      };
+      held = hold('cardsInfo', true); // what it says of the cards is from before the grade, and arrives after it
       reading = read('card');
-      return new Promise(function (go) { setTimeout(go, 20).ref(); });
-    }).then(function () { return grade(first, 'good', secs()); }).then(function () { going(); return reading; }).then(function (l) {
+      return held.reached;
+    }).then(function () { return grade(first, 'good', secs()); }).then(function () { held.go(); return reading; }).then(function (l) {
       assert.ok(ids(l).indexOf(first.id) < 0, 'not in what was read');
       return read('progress');
     }).then(function (p) {
