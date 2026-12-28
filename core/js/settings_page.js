@@ -1,6 +1,6 @@
 // The settings page the Pebble app opens for a face, drawn from its settings (config.js): a text is a field, a choice whose
 // options have notes or pictures, and many of a list, is a list to tick, any other a menu, with what its pick `means` under it, and a
-// button calls press(it, values, where to say how it's going), which its page has. Save returns every value (settings_shell.js). A text can carry a note from the phone about the value it last used ({ value, text,
+// button calls press(it, values, where to say how it's going), which its page has. Save returns every value (settings_shell.js). A text or a menu can carry a note from the phone about the value it last used ({ value, text,
 // warn }), shown under it until the value changes.
 var shell = require('./settings_shell');
 
@@ -53,7 +53,11 @@ function pageScript(SECTIONS, S) {
       sel.appendChild(opt);
     });
     sel.value = v[s.id];
-    sel.onchange = function () { v[s.id] = sel.value; };
+    var note = s.note && row.firstChild.appendChild(el('div', 'note', s.note.text));
+    sel.onchange = function () {
+      v[s.id] = sel.value;
+      if (note) note.style.display = sel.value === s.note.value ? '' : 'none';
+    };
     row.appendChild(sel);
     group.appendChild(row);
   }

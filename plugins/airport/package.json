@@ -80,6 +80,10 @@
               "shortText",
               "longText"
             ],
+            "traffic_pattern": [
+              "shortText",
+              "longText"
+            ],
             "runway_heading": [
               "numericValue",
               "shortText"

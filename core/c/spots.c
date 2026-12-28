@@ -4,6 +4,7 @@
 #include <string.h>
 
 #define TITLE_ROOM 80
+#define UNCUT 1000
 #define MOMENT '\1' // before a pick that's a time (core/js/picks.js)
 
 // "14:00", with its day if that isn't today.
@@ -66,4 +67,36 @@ bool spots_draw(GContext *ctx, const State *st, Option spot, Font f, int x, int 
   }
   if (s[0]) text_draw(ctx, s, f, x, y, align, color);
   return s[0];
+}
+
+// Breaks s at the space that leaves the longer half shortest. False if a half is still wider than `room`: the second is cut then.
+static bool halve(const char *s, Font f, int room, SpotLines *out) {
+  int best = 0, least = 0;
+  char half[64];
+  for (int i = 1; s[i]; i++) {
+    if (s[i] != ' ') continue;
+    snprintf(half, sizeof(half), "%.*s", i, s);
+    int a = text_width(half, f), b = text_width(s + i + 1, f), longer = a > b ? a : b;
+    if (a <= room && (!best || longer < least)) best = i, least = longer;
+  }
+  snprintf(out->line[0], sizeof(out->line[0]), "%.*s", best ? best : (int)strlen(s), s);
+  snprintf(out->line[1], sizeof(out->line[1]), "%s", best ? s + best + 1 : "");
+  out->count = best ? 2 : 1;
+  out->font = f;
+  if (best && least <= room) return true;
+  text_cut(out->line[best ? 1 : 0], sizeof(out->line[0]), f, room);
+  return false;
+}
+
+SpotLines spots_lines(const State *st, Option spot, Font f, int room) {
+  SpotLines out = { .font = f };
+  char s[64];
+  spots_text(st, spot, f, UNCUT, s, sizeof(s));
+  if (text_width(s, f) > room) {
+    if (!halve(s, f, room, &out)) halve(s, text_smaller(f), room, &out);
+  } else if (s[0]) {
+    out.count = 1;
+    snprintf(out.line[0], sizeof(out.line[0]), "%s", s);
+  }
+  return out;
 }

@@ -7,7 +7,7 @@ var STATION = [
   ['ident', 'shortText', 'faa'], ['name', 'longText', 'name'], ['observed', 'timestamp', 'at'],
   ['flight_category', 'shortText', 'category'], ['altimeter', 'shortText', 'altimeter'],
   ['wind_direction', 'numericValue', 'direction', '°'], ['wind_speed', 'numericValue', 'wind', 'knots'], ['wind_gust', 'numericValue', 'gust', 'knots'],
-  ['runway', 'shortText', 'runway'], ['runway_heading', 'numericValue', 'heading', '°'],
+  ['runway', 'shortText', 'runway'], ['runway_heading', 'numericValue', 'heading', '°'], ['traffic_pattern', 'shortText', 'traffic'],
   ['headwind', 'numericValue', 'head', 'knots'], ['crosswind', 'numericValue', 'cross', 'knots'], ['distance', 'numericValue', 'away', 'NM']];
 var HOURLY = [['hourly_wind_speed', 'wind'], ['hourly_crosswind', 'cross'], ['hourly_gust_spread', 'gust']];
 var LIMIT = [['wind_speed', 'wind'], ['crosswind', 'cross'], ['gust_spread', 'gust']]; // the wearer's own
@@ -28,11 +28,12 @@ function shape(kind, value, unit) {
   return out;
 }
 
-function instances(place) {
+// `traffic` says which way a runway's pattern turns (traffic.js).
+function instances(place, traffic) {
   if (!place || !place.here) return [];
   return [place.here].concat(place.near).map(function (s, i) {
     var p = {}, f = !i && place.forecast;
-    STATION.forEach(function (d) { var v = shape(d[1], s[d[2]], d[3]); if (v) p[d[0]] = v; });
+    STATION.forEach(function (d) { var v = shape(d[1], d[2] === 'traffic' ? traffic(s.id, s.runway) : s[d[2]], d[3]); if (v) p[d[0]] = v; });
     if (f) {
       p.forecast_issued = shape('timestamp', f.issued);
       HOURLY.forEach(function (d) { p[d[0]] = { series: { start: f.start, stepSec: 3600, numericValue: { values: f[d[1]], unit: 'knots' } } }; });

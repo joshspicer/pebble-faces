@@ -1,12 +1,14 @@
 One lap of the traffic pattern every hour. Built for Pebble Round 2.
 
-You take off on the hour: upwind, crosswind, downwind, base, final, and you're landing as the next hour comes. The leg you're on is under the time.
+You take off on the hour, turn crosswind, downwind, base and final, and land as the next hour comes.
 
-- The runway is the one the wind favors at the nearest airport that reports, or the one you pick.
+- The runway is the one the wind favors at the nearest airport that reports, or the one you pick. If two suit the wind as well, you choose the longest or the shortest.
+- Its number and stripes are at the end you land on. In a left pattern that's the right-hand end, and the lap goes the other way round. Which way a pattern turns comes from the FAA, for US airports.
+- For something new each hour, let it fly at airports within 10, 25 or 50 nautical miles, at random. The airport's code is at the top.
 - The windsock stands as the wind blows across that runway, longer in more wind. It waves for a second as you raise your wrist; you can turn that off.
 - After sunset the runway lights come on, and so do yours.
 - On a calm, clear day there may be someone else in the pattern.
 
-Under the leg and at the bottom: the date, the time in UTC, your next calendar event, a complication you picked in the Pebble app, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
+Your next calendar event is under the time and the date is at the bottom, or the time in UTC, a complication you picked in the Pebble app, or nothing, as you like. Icons show when your watch battery is low or your phone disconnects.
 
-The pattern is just for fun, not for flying. Reports come from aviationweather.gov; sunrise and sunset from Open-Meteo.
+The pattern is just for fun, not for flying. The runway comes from the wind, not from the tower, which may be using another. Reports come from aviationweather.gov; sunrise and sunset from Open-Meteo.

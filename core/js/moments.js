@@ -5,6 +5,7 @@
 // Each has a deck (faces/<face>/decks.txt), or a topic one for all its hours, or whatever has none the deck '' if there is one. It's shuffled, and dealt right through before any scene comes round again. What's
 // been dealt is remembered, so asking again changes nothing already promised: a scene only changes on the hour, or when
 // what matters does. Pure but for the state it's handed, so tests/moments.test.js runs a month of it in node.
+var deals = require('./deal');
 var topics = require('./topics');
 
 var HOUR = 3600, AHEAD = 36 * HOUR;
@@ -22,28 +23,14 @@ function chance(n, salt) {
   return (x ^ x >>> 16) >>> 0;
 }
 
-function shuffled(list, random) {
-  var out = list.slice();
-  for (var i = out.length - 1; i > 0; i--) {
-    var j = Math.floor(random() * (i + 1)), x = out[i];
-    out[i] = out[j];
-    out[j] = x;
-  }
-  return out;
-}
-
 function place(card) { return card.substring(0, 2); }
 
 // The next card of a deck: not where the cat just was, if there's another, and never the same card twice running.
 function deal(state, decks, name, previous, random) {
   var deck = state.decks[name] || (state.decks[name] = { left: [], last: null }), all = decks[name].split(' ');
-  deck.left = deck.left.filter(function (c) { return all.indexOf(c) >= 0; }); // the deck itself may be new
-  if (!deck.left.length) {
-    deck.left = shuffled(all, random);
-    if (deck.left.length > 1 && deck.left[0] === deck.last) deck.left.push(deck.left.shift());
-  }
+  deals.refill(deck, all, random);
   // The last one left is what another deck has just dealt: the next round starts early.
-  if (deck.left.length === 1 && deck.left[0] === previous) deck.left = deck.left.concat(shuffled(all.filter(function (c) { return c !== previous; }), random));
+  if (deck.left.length === 1 && deck.left[0] === previous) deck.left = deck.left.concat(deals.shuffled(all.filter(function (c) { return c !== previous; }), random));
   // A place with more than its share of what's left goes now, or it would end up following itself.
   var count = {}, share = (deck.left.length + 1) / 2, crowded = null;
   deck.left.forEach(function (c) { count[place(c)] = (count[place(c)] || 0) + 1; });

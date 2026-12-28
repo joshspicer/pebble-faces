@@ -1,76 +1,86 @@
 #include "core/app.h"
 #include "core/data.h"
-#include "core/paint.h"
+#include "core/icons.h"
 #include "core/plane.h"
 #include "core/spots.h"
+#include "lap.h"
+#include <stdlib.h>
+#include <string.h>
 
-// Pattern: one lap of a traffic pattern every hour. It takes off on the hour, and lands on the next; the leg it's on is
-// under the time. One spot is under that, and one outside the pattern. The runway is the one the wind favours at the airport, its
-// windsock stands as the wind blows across it, and it's lit at night. On a calm day someone else may be in the pattern.
-#define HALF_W (103 * PX)
-#define HALF_H (73 * PX)
-#define TURN (46 * PX)      // the corners' radius
-#define SIDE_W (HALF_W - TURN)
-#define SIDE_H (HALF_H - TURN)
-#define CORNER (TURN * 355 / 226) // a quarter turn's length
-#define LAP (4 * (SIDE_W + SIDE_H + CORNER))
-#define STEPS 240           // of the lap, for the line flown
-#define SOCK MIDDLE.x + 16 * PX, 26 * PX
+// Pattern: one lap of a traffic pattern every hour. It takes off on the hour, and lands on the next. The runway is the one the wind
+// favours at the airport, with its number; its windsock stands as the wind blows across it, and it's lit at night. A pattern of left
+// turns is flown the other way round, a mirror image. The time and a spot are inside the pattern, and a spot is under it. On a calm day someone else may be in the pattern.
+#define TOP_Y 24            // the windsock, and the airport's code if it changes
+#define TOP_GAP 22          // px from the end of the code to the windsock's pole, so it can swing round
 #define SOCK_PARTS 5
 #define SOCK_FULL 15        // kt that hold it straight out (FAA AC 150/5345-27)
 #define CALM 5              // kt: a day to fly circuits
 #define OTHER_AHEAD 22      // minutes
-#define SPOT_1_Y 170
-#define SPOT_2_Y 233
-#define INSIDE 170          // px across the pattern
+#define RUNWAY_X 77
+#define RUNWAY_W 106
+#define RUNWAY_H 30
+#define STRIPES 17          // px of the end it's flown from
+#define PLANE 72            // percent of plane.c's size
+#define PLANE_ROOM 21       // px each way from its middle that it takes
+#define INSIDE_Y 125        // the middle of what's inside the pattern
+#define INSIDE 150          // px across it, clear of the wings
+#define TIME_H 29
+#define GAP 13              // between the time and the spot, and less over it, to the icons
+#define ICONS_GAP 6
+#define UNDER_Y 226
 
-typedef struct { Pt at; int32_t heading; int leg; } Place;
-
-// Where it is `along` the lap (units), clockwise from the middle of the runway at the top.
-static Place place(int32_t along) {
-  // Each straight, or each corner about its centre: its length, its start or centre, and its heading or first angle.
-  static const struct { int32_t length, x, y; int16_t from; bool corner; } kParts[] = {
-    { SIDE_W, 0, -HALF_H, 90, false },         { CORNER, SIDE_W, -SIDE_H, 0, true },
-    { 2 * SIDE_H, HALF_W, -SIDE_H, 180, false }, { CORNER, SIDE_W, SIDE_H, 90, true },
-    { 2 * SIDE_W, SIDE_W, HALF_H, 270, false },  { CORNER, -SIDE_W, SIDE_H, 180, true },
-    { 2 * SIDE_H, -HALF_W, SIDE_H, 0, false },   { CORNER, -SIDE_W, -SIDE_H, 270, true },
-    { SIDE_W, -SIDE_W, -HALF_H, 90, false } };
-  int i = 0;
-  while (i < 8 && along > kParts[i].length) along -= kParts[i++].length;
-  Pt start = { MIDDLE.x + kParts[i].x, MIDDLE.y + kParts[i].y };
-  int32_t from = DEG(kParts[i].from);
-  if (!kParts[i].corner) return (Place){ paint_polar(start, along, from), from, i };
-  int32_t a = from + DEG(90) * along / CORNER;
-  return (Place){ paint_polar(start, TURN, a), a + DEG(90), i };
-}
+typedef enum { NUMBER_SHOWN, NUMBER_HIDDEN } Number; // OPT_OWN (src/pkjs/index.js)
 
 static void box(GContext *ctx, int x, int y, int w, int h, GColor color) {
   graphics_context_set_fill_color(ctx, color);
   graphics_fill_rect(ctx, GRect(x, y, w, h), 0, GCornerNone);
 }
 
-static void runway(GContext *ctx, const char *name, bool night) {
-  GColor paint = night ? GColorWhite : GColorBlack;
-  box(ctx, 76, 44, 108, 26, GColorBlack);
-  box(ctx, 78, 46, 104, 22, night ? GColorDarkGray : GColorLightGray);
-  for (int x = name[0] ? 116 : 102; x < 176; x += 14) box(ctx, x, 56, 8, 2, paint);
-  for (int i = 0; i < 4; i++) box(ctx, 82, 49 + i * 9 / 2, 8, 2, paint);
-  text_draw(ctx, name, F_GOTHIC_14B, 103, 57, CENTER, paint);
-  for (int x = 80; night && x <= 180; x += 20) {
-    paint_disc(ctx, PT(x, 45), 2 * PX, GColorPastelYellow);
-    paint_disc(ctx, PT(x, 69), 2 * PX, GColorPastelYellow);
+// Dashes down the middle, from the threshold on.
+static void centerline(GContext *ctx, int from, int to, bool flip, GColor color) {
+  for (int x = 0; x + 8 <= to - from; x += 14) box(ctx, flip ? to - x - 8 : from + x, LAP_TOP - 1, 8, 2, color);
+}
+
+// The number by the threshold and the centerline after it; while the plane is in its place, on the other side of the plane, or smaller.
+static void number(GContext *ctx, const char *s, Place plane, int from, int to, bool flip, GColor color) {
+  static const Font kSizes[] = { F_GOTHIC_24B, F_GOTHIC_18B };
+  int near = plane.at.x / PX - PLANE_ROOM, far = near + 2 * PLANE_ROOM;
+  bool on = plane.at.y / PX < LAP_TOP + RUNWAY_H && far > from && near < to;
+  for (unsigned i = 0; i < ARRAY_LENGTH(kSizes); i++) {
+    int w = text_width(s, kSizes[i]), x = flip ? to - w - 1 : from + 1, other = flip ? near - w : far;
+    bool under = on && x < far && x + w > near;
+    if (under && (other < from || other + w > to)) continue;
+    text_draw(ctx, s, kSizes[i], under ? other : x, LAP_TOP, LEFT, color);
+    if (!on) centerline(ctx, flip ? from : x + w + 7, flip ? x - 7 : to, flip, color);
+    return;
   }
 }
 
-// The windsock as the wind blows it, seen from above with the runway's far end to the right: longer in more wind. For a second
-// as the wrist is raised it waves, less and less, its tail the most.
-static void windsock(GContext *ctx, const Report *r, int ms) {
-  Pt at = { SOCK };
-  int speed = r->wind < SOCK_FULL ? r->wind : SOCK_FULL, part = (8 + 16 * speed / SOCK_FULL) * PX / SOCK_PARTS;
-  int32_t to = DEG(270 + r->wind_from - r->heading), left = ms ? MOVE_FOR - ms : 0;
+// The runway as it's flown: its threshold's stripes and its number are at the end the plane lands on, which says which way the pattern
+// turns. With that unknown there are no stripes.
+static void runway(GContext *ctx, const Report *r, Place plane, bool night, bool flip) {
+  GColor paint = night ? GColorWhite : GColorBlack;
+  int top = LAP_TOP - RUNWAY_H / 2, end = RUNWAY_X + RUNWAY_W, stripes = r->runway[0] && r->traffic ? STRIPES : 5;
+  box(ctx, RUNWAY_X, top, RUNWAY_W, RUNWAY_H, GColorBlack);
+  box(ctx, RUNWAY_X + 2, top + 2, RUNWAY_W - 4, RUNWAY_H - 4, night ? GColorDarkGray : GColorLightGray);
+  for (int i = 0; i < 6 && stripes == STRIPES; i++) box(ctx, flip ? end - STRIPES + 2 : RUNWAY_X + 5, top + 4 + i * 4, STRIPES - 7, 2, paint);
+  int from = RUNWAY_X + (flip ? 5 : stripes), to = end - (flip ? stripes : 5);
+  if (r->runway[0] && app_option(OPT_OWN) == NUMBER_SHOWN) number(ctx, r->runway, plane, from, to, flip, paint);
+  else centerline(ctx, from + (flip ? 0 : 5), to - (flip ? 5 : 0), flip, paint);
+  for (int x = RUNWAY_X + 3; night && x < end; x += 20) {
+    paint_disc(ctx, PT(x, top + 1), 2 * PX, GColorPastelYellow);
+    paint_disc(ctx, PT(x, top + RUNWAY_H - 1), 2 * PX, GColorPastelYellow);
+  }
+}
+
+// The windsock as the wind blows it, seen from above with the runway's far end to the right (to the left if it's flipped): longer in
+// more wind. For a second as the wrist is raised it waves, less and less, its tail the most.
+static void windsock(GContext *ctx, const Report *r, Pt at, int ms, bool flip) {
+  int speed = r->wind < SOCK_FULL ? r->wind : SOCK_FULL, part = (7 + 10 * speed / SOCK_FULL) * PX / SOCK_PARTS;
+  int32_t to = DEG((flip ? 90 : 270) + r->wind_from - r->heading), left = ms ? MOVE_FOR - ms : 0;
   paint_disc(ctx, at, 3 * PX, GColorWhite);
   for (int i = 0; i < SOCK_PARTS; i++) {
-    int32_t swing = left && speed ? sin_lookup(TRIG_MAX_ANGLE * 2 * ms / MOVE_FOR - i * DEG(50)) * 9 / 10 * (i + 1) / SOCK_PARTS : 0;
+    int32_t swing = left ? sin_lookup(TRIG_MAX_ANGLE * 2 * ms / MOVE_FOR - i * DEG(50)) * 9 / 10 * (i + 1) / SOCK_PARTS : 0;
     int32_t angle = to + swing * left / MOVE_FOR * DEG(35) / TRIG_MAX_RATIO, near = (10 - i) * PX / 2, far = (9 - i) * PX / 2;
     Pt next = paint_polar(at, part, angle);
     Pt cloth[] = { paint_polar(at, near, angle - DEG(90)), paint_polar(next, far, angle - DEG(90)),
@@ -78,6 +88,14 @@ static void windsock(GContext *ctx, const Report *r, int ms) {
     paint_fill(ctx, cloth, 4, i % 2 ? GColorWhite : GColorOrange);
     at = next;
   }
+}
+
+// Over the runway: its windsock, unless the wind is calm or variable, and the airport's code when it isn't always the same one.
+static void top(GContext *ctx, const Report *r, bool code, int ms, bool flip) {
+  bool sock = r->fresh && r->wind > 0 && r->runway[0] && r->wind_from != VARIABLE;
+  int w = code ? text_width(r->faa, F_GOTHIC_18B) : 0, x = 130 - (w + (sock && code ? TOP_GAP : 0)) / 2;
+  if (code) text_draw(ctx, r->faa, F_GOTHIC_18B, x, TOP_Y, LEFT, GColorWhite);
+  if (sock) windsock(ctx, r, PT(code ? x + w + TOP_GAP : 130, TOP_Y), ms, flip);
 }
 
 // Red on the left wing, green on the right and white at the tail (14 CFR 23.2530).
@@ -97,36 +115,55 @@ static bool company(const Report *r, const State *st, bool night) {
   return r->fresh && !night && r->wind >= 0 && r->wind <= CALM && !strcmp(r->category, "VFR") && (st->t.tm_yday + st->t.tm_hour) % 2;
 }
 
-static void draw(GContext *ctx, const State *st) {
-  static const char *const kLegs[] = { "UPWIND", "CROSSWIND", "CROSSWIND", "DOWNWIND", "DOWNWIND", "BASE", "BASE", "BASE", "FINAL" };
-  int minute = st->t.tm_min;
+// The airport's report; with a new airport each hour, the next one's once its hour has begun (DATA: from when, then its report).
+static Report report(time_t now, bool *changes) {
+  const char *next = data_text(SLOT_DATA);
+  time_t at = strtol(next, NULL, 10);
+  *changes = at;
+  if (at && now >= at) return data_report_in(strchr(next, '\n') + 1, now);
+  return data_report(now);
+}
+
+static void inside(GContext *ctx, const State *st) {
   char s[8];
-  Report r = data_report(st->now);
-  bool night = is_night(st->now);
-  for (int i = minute; i < 60; i++) paint_disc(ctx, place(LAP * i / 60 + 5 * PX).at, 2 * PX, GColorLightGray);
-  for (int i = 0; i < STEPS * minute / 60; i++) {
-    paint_line(ctx, place(LAP * i / STEPS).at, place(LAP * (i + 1) / STEPS + PX / 2).at, 6 * PX, GColorVividCerulean);
-  }
-  runway(ctx, r.fresh ? r.runway : "", night);
-  if (r.fresh && r.wind >= 0 && r.runway[0] && r.wind_from != VARIABLE) windsock(ctx, &r, st->ms);
-  for (int i = 1; i < 4; i++) {
-    Place quarter = place(LAP * i / 4);
+  SpotLines spot = spots_lines(st, OPT_SPOT_1, F_GOTHIC_24, INSIDE);
+  int icons = app_icons_width(INSIDE) ? ICONS_H + ICONS_GAP : 0;
+  if (icons && spot.count > 1) spot = spots_lines(st, OPT_SPOT_1, F_GOTHIC_18, INSIDE);
+  bool large = spot.font == F_GOTHIC_24;
+  int h = large ? 14 : 11, line = large ? 23 : 18, gap = icons ? GAP - 5 : GAP; // its capitals, and from a line to the next
+  int under = spot.count ? gap + h + (spot.count - 1) * line : 0;
+  int y = INSIDE_Y - (icons + TIME_H + under) / 2;
+  app_icons(ctx, GPoint(130, y), INSIDE);
+  y += icons + TIME_H / 2;
+  text_clock(st->now, s, sizeof(s));
+  text_draw(ctx, s, F_LECO_42, 130, y, CENTER, GColorWhite);
+  y += TIME_H / 2 + 1 + gap + h / 2;
+  for (int i = 0; i < spot.count; i++) text_draw(ctx, spot.line[i], spot.font, 130, y + i * line, CENTER, GColorLightGray);
+}
+
+static void draw(GContext *ctx, const State *st) {
+  int minute = st->t.tm_min;
+  bool changes, night = is_night(st->now);
+  Report r = report(st->now, &changes);
+  if (!r.fresh) r.runway[0] = '\0';
+  bool flip = r.runway[0] && r.traffic == 'L';
+  Place now = lap_place(minute, 0, flip);
+  for (int i = minute; i < 60; i++) paint_disc(ctx, lap_place(i, 5 * PX, flip).at, 2 * PX, GColorLightGray);
+  lap_line(ctx, minute, 6 * PX, flip, GColorVividCerulean);
+  runway(ctx, &r, now, night, flip);
+  top(ctx, &r, changes, st->ms, flip);
+  for (int i = 15; i < 60; i += 15) {
+    Place quarter = lap_place(i, 0, flip);
     paint_line(ctx, paint_polar(quarter.at, 9 * PX, quarter.heading + DEG(90)), paint_polar(quarter.at, 9 * PX, quarter.heading - DEG(90)), 4 * PX, GColorWhite);
   }
   if (company(&r, st, night)) {
-    Place other = place(LAP * ((minute + OTHER_AHEAD) % 60) / 60);
+    Place other = lap_place((minute + OTHER_AHEAD) % 60, 0, flip);
     plane_draw(ctx, other.at, other.heading, 46, 3 * PX, GColorLightGray);
   }
-  Place now = place(LAP * minute / 60);
-  plane_draw(ctx, now.at, now.heading, 72, 3 * PX, GColorWhite);
+  plane_draw(ctx, now.at, now.heading, PLANE, 3 * PX, GColorWhite);
   if (night) lights(ctx, now);
-
-  text_clock(st->now, s, sizeof(s));
-  text_draw(ctx, s, F_LECO_42, 130, 122, CENTER, GColorWhite);
-  text_draw(ctx, kLegs[now.leg], F_GOTHIC_18B, 130, 152, CENTER, GColorWhite);
-  spots_draw(ctx, st, OPT_SPOT_1, F_GOTHIC_18, 130, SPOT_1_Y, CENTER, INSIDE, GColorLightGray);
-  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_18, 130, SPOT_2_Y, CENTER, text_room(SPOT_2_Y, F_GOTHIC_18, SCREEN_R), GColorLightGray);
-  app_icons(ctx, GPoint(130, 82), 100);
+  inside(ctx, st);
+  spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_24, 130, UNDER_Y, CENTER, text_room(UNDER_Y, F_GOTHIC_24, SCREEN_R), GColorLightGray);
 }
 
-int main(void) { app_run(&(Face){ .draw = draw, .moves = true, .options = "00030" }); }
+int main(void) { app_run(&(Face){ .draw = draw, .moves = true, .options = "003000" }); }

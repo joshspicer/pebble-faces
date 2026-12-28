@@ -48,6 +48,9 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `core/js/airport.js` is an airport's weather: its report, the worst of each hour of its forecast, and the reports near it. A face
   runs it itself, or reads the same from `plugins/airport/` if the wearer has that (`core/js/source.js` is how it looks on the way);
   the airport and the limits in the face's own settings come first.
+- `core/js/traffic.js` says which way each runway's pattern turns, for US airports that report. `tools/traffic.py` makes it from the FAA's
+  28-day data: run it before a release of `faces/pattern/` or `plugins/airport/`.
+- `core/js/deal.js` deals at random, everything once before any comes again, for a face that changes by itself on the hour (`hourly`).
 - `core/js/follow.js` keeps a face with a plugin's source: found when the plugin is added later, again after its update, and given up when
   it's removed.
 - `core/js/chart.js` draws up a small aeronautical chart of where the wearer is, from open data ([DATA.md](DATA.md)), as outlines in at

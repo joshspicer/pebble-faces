@@ -26,9 +26,9 @@ function start(face, settings) {
   on.ready();
 }
 
-test('a title isn\'t cut through an emoji', function () {
-  var t = calendar.timed([{ properties: { name: { shortText: { text: new Array(36).join('x') + '🍕!' } }, starts_at: { timestamp: { value: 1 } } } }])[0][1];
-  assert.strictEqual(encodeURIComponent(t), new Array(36).join('x'));
+test('a long title ends in …, and isn\'t cut through an emoji', function () {
+  var t = calendar.timed([{ properties: { name: { shortText: { text: new Array(35).join('x') + '🍕!!' } }, starts_at: { timestamp: { value: 1 } } } }])[0][1];
+  assert.strictEqual(t, new Array(35).join('x') + '…');
 });
 
 var NOW = 1798307580;

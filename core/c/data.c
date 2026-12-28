@@ -93,8 +93,9 @@ Sun data_sun(time_t now) {
   return sun;
 }
 
-Report data_report(time_t now) {
-  const char *s = s_slots[SLOT_REPORT];
+Report data_report(time_t now) { return data_report_in(s_slots[SLOT_REPORT], now); }
+
+Report data_report_in(const char *s, time_t now) {
   Report r = { .at = number(s, 0, 0), .wind_from = number(s, 6, VARIABLE), .wind = number(s, 7, -1), .gust = number(s, 8, 0),
                .heading = number(s, 10, 0), .head = number(s, 11, 0), .cross = number(s, 12, 0) };
   char any[8];
@@ -105,6 +106,8 @@ Report data_report(time_t now) {
   data_field(s, 5, r.altimeter, sizeof(r.altimeter));
   data_field(s, 9, r.runway, sizeof(r.runway));
   r.runways = data_field(s, 12, any, sizeof(any));
+  data_field(s, 13, any, sizeof(any));
+  r.traffic = any[0];
   r.fresh = r.known && r.at && now - r.at < REPORT_FOR;
   return r;
 }

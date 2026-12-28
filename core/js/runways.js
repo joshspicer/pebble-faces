@@ -3,7 +3,7 @@
 // (ft), alignment }] and magdec, the magnetic variation ("16E"). METAR and TAF winds are from true north
 // (FMH-1 ch. 5; WMO-No. 306, FM 15 and FM 51), so the headings here are too. Pure functions (no Pebble
 // APIs), so the tests run them in node.
-var PARALLEL = 10; // degrees: runways this close are as good as each other for the wind, so the longest wins
+var PARALLEL = 10; // degrees: runways this close are as good as each other for the wind, so the longest wins, or the shortest
 
 function radians(degrees) { return degrees * Math.PI / 180; }
 
@@ -43,14 +43,15 @@ function ends(airport) {
 
 // The wind on the runway it favours, the one most into it: { id, cross, gust, head, from } in knots, cross and
 // gust (null for none) across it from its LEFT or RIGHT, head along it. A variable wind favours none (id and
-// from null), and all of it may be across. null for calm, no wind given or no runways.
-function favoured(ends, wind) {
+// from null), and all of it may be across. null for calm, no wind given or no runways. Of those as good as each other it's the longest;
+// with `short`, the shortest.
+function favoured(ends, wind, short) {
   if (!ends.length || !wind || !wind.speed) return null;
   if (wind.direction === null) return { id: null, cross: wind.speed, gust: wind.gust, head: 0, from: null };
   var off = function (e) { return apart(e.heading, wind.direction); };
   var least = Math.min.apply(null, ends.map(off)), most = Math.min(least + PARALLEL, 90); // never a tailwind
   var best = ends.filter(function (e) { return off(e) <= most; })
-    .sort(function (a, b) { return b.length - a.length || off(a) - off(b); })[0];
+    .sort(function (a, b) { return (short ? a.length - b.length : b.length - a.length) || off(a) - off(b); })[0];
   var across = Math.sin(radians(off(best)));
   return { id: best.id, cross: Math.round(wind.speed * across), gust: wind.gust ? Math.round(wind.gust * across) : null,
     head: Math.round(wind.speed * Math.cos(radians(off(best)))),

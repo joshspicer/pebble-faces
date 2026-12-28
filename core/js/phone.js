@@ -5,7 +5,9 @@
 //
 // run(face), all but the name optional:
 //   name, sections (config.js)
-//   needs: { events, sun, weather, report, and of its airport: runways, forecast, near }, or a function of the settings
+//   needs: { events, sun, weather, report, and of its airport: runways, forecast, near, round, short, lately (airport.js gather), traffic
+//     (which way its pattern turns: traffic.js) }, or a function of the settings
+//   airport(place, settings) → the place whose report it shows, if it isn't the one that was asked for
 //   data(got, settings, events) → DATA; got.airport is a place (airport.js), got.limits the plugin's (plugins/airport), if they use it
 //   large(got, settings, events) → { id, bytes }, sent when the watch hasn't got it (core/c/large.h)
 //   live(changed): what comes by itself, like a plugin's source: changed(name, value) adds it to got
@@ -54,12 +56,13 @@ function sun(w) {
   return schedule.encode(out.filter(function (e) { return e[0]; }).sort(function (a, b) { return a[0] - b[0]; }));
 }
 
-// REPORT, as core/c/data.h's Report reads it, from a station. An airport with no report still says which it is.
-function report(s, id) {
+// REPORT, as core/c/data.h's Report reads it, from a station. An airport with no report still says which it is. With `traffic` the
+// last is which way that runway's pattern turns.
+function report(s, id, traffic) {
   if (!s) return id ? ['0', id, airports.short(id)].join('\t') : '';
   function field(v) { return v === null ? '' : v; }
   return [s.at, s.id, s.faa, s.name, s.category, s.altimeter, field(s.direction), s.wind === null ? '' : s.wind, field(s.gust),
-    s.runway, field(s.heading), field(s.head), field(s.cross)].join('\t');
+    s.runway, field(s.heading), field(s.head), field(s.cross)].concat(traffic ? traffic(s.id, s.runway) : []).join('\t');
 }
 
 // What plugins the wearer may have give (developer.repebble.com/guides/plugins), { name: { category, item, read } }: calls `changed`
@@ -128,7 +131,7 @@ function run(face) {
       for (var k in live) last[k] = live[k];
       if (needs.sun && last.weather) msg.SUN = sun(last.weather);
       // Nearest to where? Unknown, or no answer: the watch's own report stands until it's old.
-      if (needs.report && last.airport !== undefined) msg.REPORT = report(last.airport.here, s.airport);
+      if (needs.report && last.airport !== undefined) msg.REPORT = report(last.airport.here, s.airport, needs.traffic);
       var data = face.data ? face.data(last, s, events || []) : last.place && last.place.data;
       large = face.large ? face.large(last, s, events || []) : last.place && last.place.large;
       if (large && large.id !== holds) msg.LARGE = large.bytes;
@@ -149,6 +152,7 @@ function run(face) {
     var s = config.load(), needs = wants(s), got = { plugins: plugins() }, waiting = 1, mine = ++asks;
     function settle() {
       if (--waiting || mine !== asks) return;
+      if (face.airport && got.airport && got.airport.here) got.airport = face.airport(got.airport, s, config);
       last = got;
       message();
     }
@@ -163,11 +167,14 @@ function run(face) {
     }
     // The plugin's airport, unless this face has its own; else the same from its source.
     function airport(at) {
-      var theirs = got.plugins.airport;
-      if (!s.airport && theirs && theirs.here) { got.airport = theirs; return; }
-      if (!s.airport && !at) return;
+      var theirs = got.plugins.airport, id = s.airport;
+      if (!id && theirs && theirs.here) {
+        if (!(needs.short || needs.round || (needs.lately && !theirs.here.runway))) { got.airport = theirs; return; }
+        id = theirs.here.id; // which it is; it doesn't say all this face needs
+      }
+      if (!id && !at) return;
       waiting++;
-      airports.gather(answer, s.airport, at, needs, Date.now() / 1000, function (place, whole) {
+      airports.gather(answer, id, at, needs, Date.now() / 1000, function (place, whole) {
         if (place || s.airport) got.airport = place || { here: null }; // which it is, at least
         if (place && s.airport) config.note('airport', s.airport, place.here ? { text: whole || place.here.name } : { text: 'No reports from here', warn: true });
         settle();

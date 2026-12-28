@@ -46,6 +46,11 @@ function essentials(spots, moves, day) {
     { watch: true, sub: 'About a second as you raise your wrist. Never in Quiet Time or on a low battery.' }), moves)] : []) };
 }
 
+// For a face that can change by itself, on the hour: what stays (`same`) unless the wearer has it take turns (`other`, core/js/deal.js).
+function turns(same, other, means, extra) {
+  return choice('turns', 'Each hour', [['same', same], ['hour', other, undefined, { means: means }]], extra);
+}
+
 function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 
 // The wind limits a student or a pilot keeps to, the same wherever they're entered.
@@ -108,4 +113,4 @@ function config(name, sections) {
   return { load: load, save: save, note: note, notice: notice, options: options, picked: picked, shown: shown, url: url };
 }
 
-module.exports = { config: config, style: style, essentials: essentials, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };
+module.exports = { config: config, style: style, essentials: essentials, turns: turns, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };

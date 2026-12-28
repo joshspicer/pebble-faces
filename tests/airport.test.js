@@ -1,6 +1,6 @@
 // node tests/airport.test.js — an airport's weather: the worst of each forecast hour, what's near it, and the same through the plugin.
 var assert = require('assert');
-var airports = require('../core/js/airport'), runways = require('../core/js/runways'), source = require('../core/js/source');
+var airports = require('../core/js/airport'), runways = require('../core/js/runways'), source = require('../core/js/source'), traffic = require('../core/js/traffic');
 var failed = 0;
 function test(name, fn) { try { fn(); console.log('ok ' + name); } catch (e) { failed++; console.log('not ok ' + name + '\n  ' + e.message); } }
 
@@ -52,8 +52,9 @@ test('only what\'s wanted is asked for, and an airport without reports isn\'t a 
   assert.strictEqual(gather('KDOWN'), undefined);
 });
 test('through the plugin it\'s the same, and only in shapes its manifest declares', function () {
-  var p = gather(''), list = JSON.parse(JSON.stringify(source.instances(p))), back = source.place(list);
+  var p = gather(''), list = JSON.parse(JSON.stringify(source.instances(p, traffic))), back = source.place(list);
   p.here.away = null;
+  p.here.traffic = p.near[0].traffic = 'LEFT';
   assert.deepStrictEqual(back, p);
   var declared = require('../plugins/airport/package.json').pebble.plugin.sources;
   [[list, declared[0]], [source.limitInstances({ wind: '15', cross: '7', gust: '' }), declared[1]]].forEach(function (pair) {

@@ -11,3 +11,7 @@ typedef enum { SPOT_DATE, SPOT_UTC, SPOT_DATE_UTC, SPOT_EVENT, SPOT_NOTHING, SPO
 void spots_text(const State *st, Option spot, Font f, int room, char *out, size_t size);
 // Draws it, in the next size down if that says more of an event. True if there was something.
 bool spots_draw(GContext *ctx, const State *st, Option spot, Font f, int x, int y, Align align, int room, GColor color);
+
+// What a spot shows on a line, or on two about as long if it's too long for one: how many there are, and in which font.
+typedef struct { int count; Font font; char line[2][64]; } SpotLines;
+SpotLines spots_lines(const State *st, Option spot, Font f, int room);

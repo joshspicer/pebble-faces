@@ -1,6 +1,6 @@
 // node tests/follow.test.js — a face and the plugins the wearer may have: there from the start, missing, added later, updated, removed.
 var assert = require('assert');
-var configs = require('../core/js/config'), phone = require('../core/js/phone'), source = require('../core/js/source');
+var configs = require('../core/js/config'), phone = require('../core/js/phone'), source = require('../core/js/source'), traffic = require('../core/js/traffic');
 var failed = 0;
 
 var kept, sent, on, asked, subs, timers, now, there; // `there`: what each source answers, by its item; `now` in ms since it began
@@ -39,7 +39,7 @@ function test(name, fn) {
 
 function airport(name, wind) {
   return source.instances({ here: { id: 'KPAE', faa: 'PAE', name: name, at: BEGAN / 1000, category: 'VFR', altimeter: '29.95', direction: 220, wind: wind, gust: null,
-    runway: '16R', heading: 179, head: 7, cross: 6, away: null }, near: [], forecast: null });
+    runway: '16R', heading: 179, head: 7, cross: 6, away: null }, near: [], forecast: null }, traffic);
 }
 var FACE = { name: 'Test', needs: { report: true }, data: function (got) { return got.limits ? got.limits.wind : 'none'; } };
 

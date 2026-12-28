@@ -11,11 +11,12 @@ var runways = require('./runways');
 
 var API = 'https://aviationweather.gov/api/data/';
 var LOOK = 0.8;                 // degrees each way to look for the nearest airport
-var ROUND = 25;                 // NM: what's near it
+var ROUND = 25;                 // NM: what's near it, unless it's asked for more or less
 var RUNWAYS_FOR = 7 * 24 * 3600; // an airport's runways aren't asked for again within this
 var FORECAST_FOR = 10 * 60;
 var HOUR = 3600, HOURS = 18;    // the most of a forecast that's kept
-var MOST = 12;                  // stations near it
+var MOST = 12;                  // stations near it, unless it's asked for more
+var PAST = 24, PAST_FOR = 30 * 60; // hours of reports to find the last wind that favoured a runway; seconds they stand
 
 function away(a, b) {
   var x = (b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), y = b.lat - a.lat;
@@ -25,8 +26,9 @@ function away(a, b) {
 // Charts and pilots use the three letters of a contiguous US airport.
 function short(id) { return /^K[A-Z]{3}$/.test(id) ? id.substring(1) : id; }
 
-function station(m, ends) {
-  var wind = runways.wind(m), f = runways.favoured(ends, wind), known = Boolean(wind && ends.length);
+// `least`: the shortest of the runways that are as good (runways.js).
+function station(m, ends, least) {
+  var wind = runways.wind(m), f = runways.favoured(ends, wind, least), known = Boolean(wind && ends.length);
   var runway = f && f.id && ends.filter(function (e) { return e.id === f.id; })[0];
   return { id: m.icaoId, faa: short(m.icaoId), name: metar.name(m), at: m.obsTime, category: metar.flight(m), altimeter: metar.altimeter(m),
     direction: wind ? wind.direction : null, wind: wind ? wind.speed : null, gust: wind ? wind.gust : null,
@@ -71,7 +73,18 @@ function box(at, tall) {
   return 'bbox=' + [at.lat - tall, at.lon - wide, at.lat + tall, at.lon + wide].map(function (n) { return n.toFixed(2); }).join(',');
 }
 
-// Gathers a place: the airport called `id`, or the nearest to `at` that reports. want: { runways, forecast, near (true, or the most) }.
+// In a calm or a variable wind the runway in use is most likely still the last one the wind favoured, by the reports before it.
+function lately(here, past, ends, least) {
+  (past || []).slice().sort(function (a, b) { return b.obsTime - a.obsTime; }).some(function (m) {
+    var s = station(m, ends, least);
+    here.runway = s.runway;
+    here.heading = s.heading;
+    return s.runway;
+  });
+}
+
+// Gathers a place: the airport called `id`, or the nearest to `at` that reports. want: { runways, forecast, near (true, or the most),
+// round (NM, for near), short (station), lately (a runway in a calm, too) }.
 // ask(name, url, then, fresh) fetches JSON (net.js). done(place, its whole name: "Boise Arpt, ID, US"); a place has no `here` if there's
 // no report, and there's none if nobody answered.
 function gather(ask, id, at, want, now, done) {
@@ -81,9 +94,18 @@ function gather(ask, id, at, want, now, done) {
     function settle() {
       if (--waiting) return;
       function ends(s) { return got.ends[s.icaoId] || []; }
-      done({ here: station(m, ends(m)), forecast: forecast(got.taf, ends(m), now), near: got.near.map(function (s) {
-        var out = station(s, ends(s));
+      var here = station(m, ends(m), want.short);
+      if (want.lately && !here.runway && ends(m).length && !got.past) {
+        waiting = 1;
+        get('past', reports('ids=' + m.icaoId + '&hours=' + PAST), function (list) { got.past = list; }, PAST_FOR);
+        settle();
+        return;
+      }
+      if (got.past) lately(here, got.past, ends(m), want.short);
+      done({ here: here, forecast: forecast(got.taf, ends(m), now), near: got.near.map(function (s) {
+        var out = station(s, ends(s), want.short);
         out.away = Math.round(away(m, s));
+        if (want.round) out.whole = s.name;
         return out;
       }) }, m.name);
     }
@@ -95,8 +117,9 @@ function gather(ask, id, at, want, now, done) {
       }, RUNWAYS_FOR);
     }
     if (want.near) {
-      get('near', reports(box(m, ROUND / 60)), function (list) {
-        got.near = list.filter(function (s) { return s.icaoId !== m.icaoId && away(m, s) <= ROUND; })
+      var round = want.round || ROUND;
+      get('near', reports(box(m, round / 60)), function (list) {
+        got.near = list.filter(function (s) { return s.icaoId !== m.icaoId && away(m, s) <= round; })
           .sort(function (a, b) { return away(m, a) - away(m, b); }).slice(0, want.near === true ? MOST : want.near);
         airports();
       });

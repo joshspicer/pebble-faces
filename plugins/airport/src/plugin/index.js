@@ -4,6 +4,7 @@
 var airports = require('../../../../core/js/airport');
 var net = require('../../../../core/js/net');
 var source = require('../../../../core/js/source');
+var traffic = require('../../../../core/js/traffic');
 var settings = require('./settings');
 
 var POSITION_AGE = 10 * 60, GOOD_FOR = 15 * 60, PART_FOR = 5 * 60; // seconds; the last for an answer with something missing
@@ -30,7 +31,7 @@ function wanted(request) {
 function airport(request, respond) {
   var id = settings.load().airport, want = wanted(request), until = Date.now() + (request.properties || request.limit ? PART_BY : ANSWER_BY);
   function done(place, whole) {
-    if (place) answer(respond, source.instances(place), whole ? GOOD_FOR : PART_FOR);
+    if (place) answer(respond, source.instances(place, traffic), whole ? GOOD_FOR : PART_FOR);
     else respond.error('UNKNOWN', 'aviationweather.gov didn\'t answer');
   }
   if (id) { gather(id, null, want, until, done); return; }
