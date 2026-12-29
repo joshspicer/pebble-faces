@@ -41,5 +41,5 @@ How we build, test and release these. How they should look is in [DESIGN.md](DES
 - Nothing goes out without a quality control pass. One release went out before its deep test was done. Don't do that again.
 - Once it passes, push it and release it, so it gets onto the watch. Don't sit on it. If you're confident, publish.
 - Found something broken? Fix it and release that too. Don't just list it.
-- Releases go through the GitHub workflow with OIDC, once a listing has that turned on.
+- Releases go through the GitHub workflow with OIDC, once a listing has that turned on. The first of each, and a listing's text, go by hand (`tools/release.py first` and `text`), because the store refuses those from GitHub.
 - The emulator isn't a watch. Say what wasn't tried on a real one.

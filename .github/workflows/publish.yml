@@ -1,6 +1,7 @@
 # Tests and builds every face and plugin, and publishes those on the store whose version is new.
 #   - A push to main whose package.json has a "version" with no tag yet (<face>-<version>, plugin-<plugin>-<version>) uploads it
 #     to the Pebble appstore, then tags it with a GitHub release (tools/release.py). One failing doesn't hold up the rest.
+#     A listing's name and description aren't sent: the store takes those only by hand (release.py text).
 #   - Pull requests test and build only: they never get the release job, or the right to sign in to the store.
 # The appstore trusts this file on main (each app's "Publish from GitHub Actions" setting on its dashboard page), so there's
 # no stored credential: the release job signs in with GitHub's own short-lived OIDC token. Only that job may ask for one.

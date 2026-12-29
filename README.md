@@ -104,8 +104,28 @@ for t in tests/*.test.js; do node $t; done
 Bump `version` in a face's or plugin's `package.json` (`major.minor.0`) and push to main: the workflow
 (`.github/workflows/publish.yml`) puts it on the Pebble appstore and tags it `<face>-<version>`, or `plugin-<plugin>-<version>`, with a
 GitHub release. It signs in with GitHub's OIDC token, which the appstore trusts once an app has "Publish from GitHub Actions" turned on in the
-[dashboard](https://developer.repebble.com/dashboard) for this repo, `publish.yml` and main. Nothing is stored. A workflow can't
-make a listing, so a new one's first release is by hand, signed in with `pebble login`: `python3 tools/release.py first <face>`
-(or `plugin-<plugin>`). `tests/release_test.py` checks what would be sent, and sends nothing.
+[dashboard](https://developer.repebble.com/dashboard) for this repo, `publish.yml` and main. Nothing is stored. Each run says which ones
+the store takes from it. `[skip ci]` in a commit's message pushes it without a run.
 
-The fonts in `fonts/` are under the SIL Open Font License, each beside its licence.
+A workflow can't make a listing or change its text. Those are by hand, signed in with `pebble login`:
+
+```bash
+python3 tools/release.py first <face>   # the first release of one (or plugin-<plugin>)
+python3 tools/release.py text <face>    # its name and description.txt, whenever they change
+```
+
+`tests/release_test.py` checks what would be sent, and sends nothing.
+
+## License
+
+[Apache 2.0](LICENSE), © 2026 Josh Spicer: use it, change it and pass it on, with the credit in [NOTICE](NOTICE). It covers the code and
+drawings made here. These stay under their own terms:
+
+| What | Whose | Terms |
+|---|---|---|
+| `fonts/`, and the letters drawn from them in `faces/*/resources/` | Each font's authors | SIL Open Font License, beside each font |
+| `plugins/anki/src/plugin/fzstd.js` | Arjun Barrett | MIT, in the file |
+| `wscript`, and what `plugins/wscript` has of it | Pebble Technology, from [pebble-tool](https://github.com/coredevices/pebble-tool) | [MIT](https://github.com/coredevices/pebble-tool/blob/main/LICENSE) |
+| `core/js/traffic.js` | The FAA | US government, public domain |
+| `core/js/iata.js` | [OurAirports](https://ourairports.com/data) | Public domain |
+| Maps and ground, also where a screenshot shows them, and other data the phone asks for | Their sources | [DATA.md](DATA.md), or each source's own |

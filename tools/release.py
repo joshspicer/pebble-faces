@@ -4,10 +4,12 @@ name is plugin-<its folder>:
     release.py build <folder>       runs the tests and builds every one into <folder>, a .pbw each
     release.py publish <folder>     uploads those on the store whose version has no tag yet, and tags each <name>-<version>
 
-By hand, `release.py first <name>` does both for one that isn't on the store: a workflow may add releases to a listing
-but not make one, so the first is published signed in (`pebble login`), from a clean checkout of main.
-A release is the version in its package.json, its screenshots/gabbro_*.png and its description.txt. A plugin with nothing on the watch has
-no screenshots.
+A workflow may add releases to a listing, but not make one or change its text. Those are by hand, signed in (`pebble login`):
+
+    release.py first <name>         builds and publishes one that isn't on the store, from a clean checkout of main
+    release.py text <name>          gives its listing the name in its package.json and its description.txt
+
+A release is the version in its package.json and its screenshots/gabbro_*.png. A plugin with nothing on the watch has no screenshots.
 """
 import json
 import os
@@ -22,36 +24,37 @@ ROOT = Path(__file__).resolve().parent.parent
 FOLDERS = {**{p.parent.name: p.parent for p in sorted(ROOT.glob('faces/*/package.json'))},
            **{'plugin-' + p.parent.name: p.parent for p in sorted(ROOT.glob('plugins/*/package.json'))}}
 SOURCE = 'https://github.com/joshspicer/pebble-faces'
-STORE = 'https://appstore-api.repebble.com/api/v1/apps/uuid/'
+HOST = 'https://appstore-api.repebble.com'
+STORE = HOST + '/api/v1/apps/uuid/'
 
 
-def run(*command, cwd=ROOT, env=None):
-    done = subprocess.run(command, cwd=cwd, env=env and {**os.environ, **env}, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+def run(*command, cwd=ROOT):
+    done = subprocess.run(command, cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if done.returncode:
         sys.exit(f'{" ".join(command[:3])} failed:\n{(done.stdout + done.stderr)[-1500:]}')
     return done.stdout
 
 
 def listed(uuid):
-    """The version the store has and the listing's address; (None, None) for no listing."""
+    """The listing as the store has it, or None."""
     body, _, status = run('curl', '-s', '-w', '\n%{http_code}', STORE + uuid).rpartition('\n')
     if status == '404':
-        return None, None
+        return None
     if status != '200':
         sys.exit(f'the store answered {status}')
     found = json.loads(body)['data']
-    if isinstance(found, list):
-        found = found[0] if found else None
-    return (found['latest_release']['version'], found['links']['share']) if found else (None, None)
+    return (found[0] if found else None) if isinstance(found, list) else found
 
 
-def token():
-    """In a workflow, what signs it in to the store: a fresh one, as each lasts minutes. pebble publish asks for its own."""
+def trusted():
+    """In a workflow, those the store takes its releases of, by its answer to the sign-in pebble publish uses; None anywhere else."""
     url, bearer = os.getenv('ACTIONS_ID_TOKEN_REQUEST_URL'), os.getenv('ACTIONS_ID_TOKEN_REQUEST_TOKEN')
     if not url:
         return None
-    answer = run('curl', '-fsS', '-H', f'Authorization: bearer {bearer}', f'{url}&audience=https://appstore-api.repebble.com')
-    return {'PEBBLE_FIREBASE_ID_TOKEN': json.loads(answer)['value']}
+    ask = lambda address, key: json.loads(run('curl', '-fsS', '-H', f'Authorization: Bearer {key}', address))
+    apps = ask(HOST + '/api/v1/developer/me', ask(f'{url}&audience={HOST}', bearer)['value'])['app_lookup']['by_app_uuid']
+    known = {uuid.lower() for uuid in apps}
+    return [n for n in FOLDERS if details(n)[2].lower() in known]
 
 
 def package(name, to):
@@ -89,18 +92,17 @@ def build(names, out):
         print(f'{title} {version}: built')
 
 
-def upload(name, pbw):
-    """The store tool's own command for one: replacing screenshots needs some."""
+def upload(name, pbw, first=False):
+    """The store tool's own command for one: only a new listing takes text, and replacing screenshots needs some."""
     title, version, _, shots, about = details(name)
     return ['pebble', 'publish', '--pbw', str(pbw.resolve()), '--non-interactive', '--is-published', '--no-gif-all-platforms',
-            '--name', title, '--version', version, '--description', about, '--source', SOURCE,
-            '--release-notes', f'{SOURCE}/releases/tag/{name}-{version}', *(['--replace-screenshots', '--screenshots', *map(str, shots)] if shots else [])]
+            '--version', version, *(['--name', title, '--description', about, '--source', SOURCE] if first else []), '--release-notes', f'{SOURCE}/releases/tag/{name}-{version}', *(['--replace-screenshots', '--screenshots', *map(str, shots)] if shots else [])]
 
 
 def publish(name, pbw, first=False):
     title, version, uuid, shots, about = details(name)
-    tag, (live, _) = f'{name}-{version}', listed(uuid)
-    if live == version:
+    tag, live = f'{name}-{version}', listed(uuid)
+    if live and live['latest_release']['version'] == version:
         sys.exit(f'{title} {version} is on the store already, without its tag {tag}')
     if not live and not first:
         print(f'{title} has no listing yet: publish the first release by hand (release.py first {name})')
@@ -110,15 +112,22 @@ def publish(name, pbw, first=False):
         for needed in ('package.json', 'wscript'):
             shutil.copy(FOLDERS[name] / needed, temp)
         (Path(temp) / 'src').mkdir()
-        run(*upload(name, pbw), cwd=temp)
-    if live:  # publishing only writes a new listing's name and description
-        run('pebble', 'app-update', '--uuid', uuid, '--name', title, '--description', about, '--source', SOURCE, env=token())
-    now, address = listed(uuid)
-    if now != version:
+        run(*upload(name, pbw, first=not live), cwd=temp)
+    now = listed(uuid)
+    if not now or now['latest_release']['version'] != version:
         sys.exit(f'{title} {version} was sent, but the store does not list it')
+    address = now['links']['share']
     run('gh', 'release', 'create', tag, str(pbw), *map(str, shots), '--target', run('git', 'rev-parse', 'HEAD').strip(),
         '--title', f'{title} {version}', '--notes', f'On the Pebble store: {address}')
     print(f'{title} {version} is live: {address}')
+    if (now['title'], now['description'].strip()) != (title, about):
+        print(f'::warning::{title}: its listing has other text than the repo. By hand: release.py text {name}')
+
+
+def text(name):
+    title, _, uuid, _, about = details(name)
+    run('pebble', 'app-update', '--uuid', uuid, '--name', title, '--description', about, '--source', SOURCE)
+    print(f'{title}: its listing has the text of the repo')
 
 
 def main(command, argument):
@@ -129,6 +138,11 @@ def main(command, argument):
         new = [n for n in FOLDERS if f'refs/tags/{n}-{details(n)[1]}\n' not in tags]
         print('New versions:', ', '.join(new) or 'none')
         failed = []
+        try:
+            if (ours := trusted()) is not None:
+                print('The store takes releases from here of:', ', '.join(ours) or 'none')
+        except (SystemExit, Exception) as e:
+            print(f'::warning::the store did not say what it takes releases of from here: {e!r}')
         for name in new:  # one that fails doesn't hold the others up
             try:
                 publish(name, Path(argument) / f'{name}.pbw')
@@ -142,6 +156,8 @@ def main(command, argument):
         with tempfile.TemporaryDirectory() as temp:
             build([argument], Path(temp))
             publish(argument, Path(temp) / f'{argument}.pbw', first=True)
+    elif command == 'text' and argument in FOLDERS:
+        text(argument)
     else:
         sys.exit(__doc__)
 
