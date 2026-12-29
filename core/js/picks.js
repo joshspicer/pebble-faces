@@ -128,7 +128,8 @@ function dated(changed) {
 }
 
 // What follows the digits of OPTIONS (core/c/spots.c), as config.js `spots` says: until when the picks stand, and each spot's text, in order;
-// for those that pick for themselves what each shows otherwise, how near an event is, until when the cards stand, how many are due, and
+// for those that pick for themselves what each shows otherwise, how near an event is, and after a comma for one set to the next event if
+// that's not as far as the watch looks, until when the cards stand, how many are due, and
 // the format of the date and UTC if it isn't the watch's own.
 // '' when none of it is wanted.
 function tail(spots) {
@@ -142,15 +143,16 @@ function tail(spots) {
   if (kept && (!kept.texts.length || kept.at + GOOD_FOR <= now)) kept = null;
   var next = 0, texts = each.map(function (s) { return s.picks && kept ? kept.texts[next++] || '' : ''; });
   var out = [kept ? kept.at + GOOD_FOR : 0].concat(texts);
-  if (each.some(function (s) { return s.auto; })) {
-    out.push(each.map(function (s) { return s.otherwise; }).join('') + spots.near);
+  var auto = each.some(function (s) { return s.auto; });
+  if (auto || spots.near.event) out.push(each.map(function (s) { return s.otherwise; }).join('') + spots.near.auto + (spots.near.event && ',' + spots.near.event));
+  if (auto) {
     var until = 0, format = besides.clock ? besides.clock.text : '';
     if (besides.cards && besides.cards.text) until = Math.floor(Math.min(besides.cards.until || 0, now + GOOD_FOR));
     if (until <= now) until = 0;
     if (until || format) out.push(until, until ? besides.cards.text : '');
     if (format) out.push(format);
     Object.keys(besides).forEach(function (key) { localStorage.setItem(key, JSON.stringify({ text: besides[key].text, until: key === 'cards' ? until : 0 })); });
-  } else if (!kept) return '';
+  } else if (!kept && !spots.near.event) return '';
   return '\t' + out.join('\t');
 }
 

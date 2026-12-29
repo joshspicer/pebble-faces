@@ -8,13 +8,14 @@ faces/<face>/props.txt, a picture each, its shapes in px, y up from the floor an
       poly x y x y ... <colour>
       oval x y rx ry degrees <colour>
       line <width> x y x y ... <colour>
+      spins <shape>                    a propeller, as wide as it's long as it turns: the cat's never in front of it
       front                            the shapes after it are in front of a cat that's in it
       at <place> x y size [open] [far] <poses> [= the words, if they aren't the place and the noun] [/ the same in English];
                                        open is in plain sight, so the cat's never said to be hiding there; far is meant to be
                                        small, as in a plane
 A place is su, sotto, in, da, a, tra, accanto, davanti, dietro or sopra: the Italian is made from it and the article, "sul
 tavolo", "accanto alla pianta", and the English, "next to the plant". Words of its own need English of their own. A cat that's dietro is drawn before the prop, one that's in it between its back and front.
-A place where the prop covers the cat's eyes, or the cat's too small to make out, isn't packed (unseen).
+A place where the prop covers the cat's eyes, or the cat's too small to make out, isn't packed (unseen), nor one with the cat in front of a propeller (struck).
 
 faces/<face>/decks.txt says which go with what. Writes resources/PICTURES.bin (core/c/pictures.c), PLACES.bin and
 ALONE.bin (the face's scene.c), and src/pkjs/scenes.js, where a scene is three characters: its place in base 36, then its pose and verb.
@@ -146,6 +147,22 @@ def unseen(pictures, spots):
     return out
 
 
+def struck(pictures, spots):
+    """The places where some of the cat, its tail and all, is in front of a propeller."""
+    out = []
+    for key, p in spots.items():
+        if p['where'] in ('dietro', 'in'):
+            continue
+        for x0, y0, x1, y1 in pictures[p['id']]['spins']:
+            x, y, r = (x0 + x1) / 2, (y0 + y1) / 2, max(x1 - x0, y1 - y0) / 2
+            for pose in p['poses']:
+                a, b, c, d = (v * p['size'] / 100 for v in pictures[pose]['box'])
+                near = max(p['x'] + a, min(x, p['x'] + c)), max(p['y'] + b, min(y, p['y'] + d))
+                if math.hypot(near[0] - x, near[1] - y) < r:
+                    out.append(f'{key}.{pose}')
+    return out
+
+
 def read(text):
     """Every picture: { id: { noun, tags, data, shapes, box, places } }, the cat's poses first."""
     out, now, front = {}, None, False
@@ -158,7 +175,7 @@ def read(text):
             head = re.match(r'prop (\S+) = (.+?)(?: / (.+?))? : (.+)', line)
             key = head[1] if head else tokens[1]
             assert key not in out, key
-            now, front = dict(noun=head and head[2], english=head and head[3], tags=head[4].split() if head else [], data=b'', shapes=[], box=None, places=[]), False
+            now, front = dict(noun=head and head[2], english=head and head[3], tags=head[4].split() if head else [], data=b'', shapes=[], box=None, spins=[], places=[]), False
             out[key] = now
         elif tokens[0] == 'front':
             front = True
@@ -173,7 +190,10 @@ def read(text):
                                       words=tuple(own.strip().replace('’', '’ ').split(' ', 1)) if own else words(where, now['noun']),
                                       english=translated(where, now['english'], own, english_own.strip())))
         else:
+            spins = tokens[0] == 'spins'
+            tokens = tokens[spins:]
             box = reach(tokens)
+            now['spins'] += [box] * spins
             old = now['box'] or box
             now['box'] = (min(old[0], box[0]), min(old[1], box[1]), max(old[2], box[2]), max(old[3], box[3]))
             now['shapes'].append((list(tokens), front))
@@ -253,6 +273,8 @@ def load(face, checked=True):
             sys.exit('too long for the watch: ' + ', '.join(long))
         if unseen(pictures, spots):
             sys.exit('the cat can’t be made out:\n' + '\n'.join(unseen(pictures, spots)))
+        if struck(pictures, spots):
+            sys.exit('the cat’s in front of a propeller: ' + ', '.join(struck(pictures, spots)))
         import english
         import italian
         parts, _ = italian.record(folder / 'italian.txt')

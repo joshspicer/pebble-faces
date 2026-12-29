@@ -10,7 +10,8 @@
 #define MOMENT '\1' // before a pick that's a time, and what it's of may follow (core/js/picks.js)
 
 // What follows the digits of OPTIONS, a field each (core/js/picks.js tail): until when the picks stand, one for each spot; for those that pick
-// for themselves, what each shows otherwise (a Spot each) and how many hours before it an event is near; until when the cards due stand, those, and the format (clock.h) of the date and UTC.
+// for themselves, what each shows otherwise (a Spot each) and how many hours before it an event is near, then after a comma the same for one
+// set to the next event, unless it shows that however far; until when the cards due stand, those, and the format (clock.h) of the date and UTC.
 enum { PICKS_UNTIL = 1, PICKS, OTHERWISE = 4, CARDS_UNTIL, CARDS, DATED };
 enum { NEAR_HOURS = 2 }; // where in OTHERWISE
 #define SPOT_CARDS (SPOT_AUTO + 1) // what one that picks for itself may show besides
@@ -83,6 +84,12 @@ static bool near(const State *st, int hours) {
   return data_next_event(st->now, &e) && e.start - st->now <= hours * 3600;
 }
 
+// Whether that's so for a spot set to the next event.
+static bool in_reach(const State *st) {
+  char s[80], *hours = field(OTHERWISE, s, sizeof(s)) ? strchr(s, ',') : NULL;
+  return !hours || near(st, atoi(hours + 1));
+}
+
 // What one that picks for itself shows, beside one that shows `taken`: an event that's near, cards if any are due, what the wearer
 // chose for otherwise, and if that's there already what's left of the date and UTC, or the next event however far.
 static int choose(const State *st, Option spot, int taken) {
@@ -106,7 +113,7 @@ static int choose(const State *st, Option spot, int taken) {
 static int showing(const State *st, Option spot) {
   int what = app_option(spot);
   Option other = spot == OPT_SPOT_1 ? OPT_SPOT_2 : OPT_SPOT_1;
-  if (what == SPOT_EVENT && st->events_shown) return SPOT_NOTHING;
+  if (what == SPOT_EVENT && (st->events_shown || !in_reach(st))) return SPOT_NOTHING;
   if (what != SPOT_AUTO) return what;
   int beside = st->one_spot ? SPOT_NOTHING : app_option(other);
   if (beside == SPOT_AUTO) beside = app_default(spot) == SPOT_EVENT ? SPOT_NOTHING : choose(st, other, SPOT_NOTHING);

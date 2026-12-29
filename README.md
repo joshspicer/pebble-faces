@@ -17,7 +17,7 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   hasn't confirmed (`italian.txt`) isn't packed. Each noun has its English beside it, for three flicks of the wrist; `tools/english.py`
   checks that the same way (`english.txt`), and a scene without any stops the packing. To add a scene, write it there and run all
   three; no code changes.
-- `core/js/moments.js` picks what shows when, for any face: the next event by its topic (`topics.js`, keyword lists to extend),
+- `core/js/moments.js` picks what shows when, for any face: an event that's on or near by its topic (`topics.js`, keyword lists to extend),
   then the weather, the time of day and the season, then wandering, from shuffled decks. Titles are matched on the phone.
   `node tests/moments.test.js list` prints a month of it.
 - `plugins/<plugin>/`: data any face or app can read, not only these ([Pebble plugins](https://developer.repebble.com/guides/plugins/)).
@@ -41,7 +41,8 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
 - `tests/looks/` has pictures of the cards that are hardest to show (`node tests/anki.js 8767 signs`, or `long`), in the review app
   (`app.png`), One card (`card.png`, `long.png`) and after a flick in the other styles, which is the same in each (`flicked.png`): words
   longer than a line, signs the watch's fonts don't have, and more lines than fit.
-  `gatto-1.7.2/` has Il gatto's plane before and after it lost its wing, and what was checked.
+  `gatto-1.7.2/` has Il gatto's plane before and after it lost its wing, `gatto-1.8.0/` the wing the cat's under and what shows once an
+  event is over, and `event-is-near/` each face with its next event near and farther off. Each says what was checked.
 
   In the review app, the middle button shows the answer; then up is Good, down is Again, and the middle one swaps in Easy and Hard.
   After a grade, up on the next question takes it back.

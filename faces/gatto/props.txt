@@ -625,7 +625,7 @@ prop aereo = l’aereo / the plane : volo
   poly -26 35 -18 48 8 48 18 34 sky
   line 1.6 -26 35 -18 48 8 48 18 34 black
   line 2.5 -38 24 52 24 red
-  line 4 -56 8 -56 38 black
+  spins line 4 -56 8 -56 38 black
   line 2 -30 16 -36 7 black
   line 2 2 16 4 7 black
   oval -36 6 6 6 0 black
@@ -665,19 +665,24 @@ prop mappa = la mappa / the map : volo viaggio
   box 38 0 43 14 wood
   at davanti -16 0 74 sit loaf
 prop ala = l’ala / the wing : volo
-  line 3 -48 24 -52 9 dgrey
-  line 3 -4 28 -4 9 dgrey
-  poly -130 26 -70 20 -8 20 8 27 10 36 -4 45 -24 48 -130 48 white
-  line 1.6 -130 26 -70 20 -8 20 8 27 10 36 -4 45 -24 48 -130 48 dgrey
-  poly -80 48 -70 65 -38 67 -22 48 sky
-  line 2 -80 48 -70 65 -38 67 -22 48 -80 48 dgrey
-  line 3 -130 36 9 33 red
-  line 3 -44 30 34 74 dgrey
-  poly -84 63 86 77 86 84 -84 70 red
-  line 4 14 15 14 50 black
-  oval -52 9 9 9 0 black
-  oval -4 8 8 8 0 black
-  at sotto 46 0 82 open sit loaf sleep
+  poly -41 71 -38 92 -34 92 -31 71 red
+  line 2.5 -52 37 -82 73 dgrey
+  line 2.5 -20 37 10 73 dgrey
+  line 3 -44 24 -58 8 black
+  line 3 -28 24 -14 8 black
+  box -62 0 -55 14 black
+  box -17 0 -10 14 black
+  box -38 0 -34 10 black
+  line 2 -36 10 -36 24 dgrey
+  poly -50 71 -22 71 -15 51 -15 32 -23 21 -49 21 -57 32 -57 51 white
+  line 1.6 -50 71 -22 71 -15 51 -15 32 -23 21 -49 21 -57 32 -57 51 -50 71 dgrey
+  poly -48 71 -24 71 -18 52 -54 52 sky
+  line 1.6 -48 71 -24 71 -18 52 -54 52 -48 71 dgrey
+  line 2.5 -55 45 -17 45 red
+  spins line 4 -36 19 -36 55 black
+  oval -36 37 5 5 0 red
+  poly -120 74 -112 71 92 71 100 74 92 79 -112 79 red
+  at sotto 60 0 82 open sit loaf sleep
 prop nuvole = le nuvole / the clouds : volo
   oval -60 60 16 9 0 sky
   oval -46 64 14 10 0 sky
@@ -705,7 +710,7 @@ prop cielo = il volo / the flight : volo
   poly -18 59 -8 74 20 74 30 55 sky
   line 1.6 -18 59 -8 74 20 74 30 55 black
   line 2.5 -30 46 54 46 red
-  line 3 -50 30 -48 58 black
+  spins line 3 -50 30 -48 58 black
   oval -26 29 5 5 0 black
   oval 12 29 5 5 0 black
   front

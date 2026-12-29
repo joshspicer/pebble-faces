@@ -22,7 +22,7 @@ phone.run({
     config.essentials([['First line', 'date'], ['Second line', 'event', { sub: 'La lancetta’s own dial has room for the first only' }]], { when: ['style', ['mercato']] }, 'SAB 26')],
   needs: function (s) { return { events: true, weather: s.style === 'frase' || words.has(s.style), sun: s.style === 'italica' }; },
   data: function (got, s, events) {
-    if (words.has(s.style)) return words.plan(s.style, got.weather, events, Date.now() / 1000);
+    if (words.has(s.style)) return words.plan(s.style, got.weather, events, Date.now() / 1000, config.near(s));
     var w = got.weather && got.weather.current;
     return w ? [w.time, w.weather_code, Math.round(w.temperature_2m), w.is_day].join('\t') : '';
   }

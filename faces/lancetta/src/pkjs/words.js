@@ -10,9 +10,9 @@ function has(style) { return style in decks; }
 
 // DATA for src/c/words.c: the style and the unix time of the first hour, a tab, then an hour every two characters,
 // the word's place in its list in base 36.
-function plan(style, weather, events, now) {
+function plan(style, weather, events, now, near) {
   var kept = config.parse(localStorage.getItem(KEPT)) || {};
-  var made = moments.plan({ now: now, weather: moments.hours(weather), south: !!weather && weather.latitude < 0,
+  var made = moments.plan({ now: now, near: near, weather: moments.hours(weather), south: !!weather && weather.latitude < 0,
     events: events.map(function (e) { return { start: e[0], title: e[1], end: e[2] || e[0] }; }) }, { decks: decks[style], hourly: true }, kept[style]);
   kept[style] = made.state;
   localStorage.setItem(KEPT, JSON.stringify(kept));

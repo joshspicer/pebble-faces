@@ -22,7 +22,7 @@ NO.slice(0, -1).forEach(function (title) { if (topics.topic(title) !== null) { f
 var seen = {}, decks = require('../faces/gatto/src/pkjs/scenes').decks;
 Object.keys(topics.TOPICS).forEach(function (t) {
   topics.TOPICS[t].words.forEach(function (w) { if (seen[w]) { failed++; console.log('not ok', w, 'is in', seen[w], 'and', t); } seen[w] = t; });
-  ['prima', 'poco', 'durante', 'dopo'].forEach(function (p) { assert.ok(decks[t + '.' + p], t + '.' + p); });
+  ['prima', 'poco', 'durante'].forEach(function (p) { assert.ok(decks[t + '.' + p], t + '.' + p); });
 });
 console.log(failed ? failed + ' failed' : 'ok topics');
 process.exit(failed ? 1 : 0);

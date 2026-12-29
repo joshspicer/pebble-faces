@@ -104,12 +104,12 @@ function pageScript(SECTIONS, S) {
     };
     group.appendChild(row);
   }
-  // Settings shown only while another choice is at one of some options: `when: [id, [options]]`, or any of several of those. Styles that take
-  // turns are all at once.
+  // Settings shown only while another choice is at one of some options: `when: [id, [options]]`, or any of several of those; and not while
+  // one is at any of `unless`. Styles that take turns are all at once.
   var needy = [];
-  function on(s) {
-    if (!s.when) return true;
-    return (typeof s.when[0] === 'string' ? [s.when] : s.when).some(function (w) {
+  function on(s) { return (!s.when || met(s.when)) && !(s.unless && met(s.unless)); }
+  function met(some) {
+    return (typeof some[0] === 'string' ? [some] : some).some(function (w) {
       if (w[0] !== 'style' || v.turns !== 'hour') return w[1].indexOf(v[w[0]]) >= 0;
       return !v.styles.length || v.styles.some(function (id) { return w[1].indexOf(id) >= 0; });
     });
@@ -127,7 +127,7 @@ function pageScript(SECTIONS, S) {
   SECTIONS.forEach(function (sec) {
     var group = el('div', 'group'), whole = [el('h2', '', sec.title), sec.text ? el('p', sec.live ? 'about live' : 'about', sec.text) : null, sec.settings.length ? group : null].filter(Boolean);
     whole.forEach(function (e) { root.appendChild(e); });
-    if (sec.when) needy.push({ s: sec, els: whole });
+    if (sec.when || sec.unless) needy.push({ s: sec, els: whole });
     sec.settings.forEach(function (s) {
       v[s.id] = S[s.id];
       if (s.within) return;
@@ -136,7 +136,7 @@ function pageScript(SECTIONS, S) {
       else if (s.kind === 'button') button(group, s);
       else if (s.kind === 'many' || s.options.some(function (o) { return o.sub || o.picture; })) list(group, s);
       else menu(group, s);
-      if (s.when) needy.push({ s: s, els: [].slice.call(group.children, before) });
+      if (s.when || s.unless) needy.push({ s: s, els: [].slice.call(group.children, before) });
     });
   });
   root.onchange = function () { shown(); if (typeof changed === 'function') changed(v); };

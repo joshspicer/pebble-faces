@@ -148,6 +148,15 @@ test('a spot that picks for itself gets what it shows otherwise, how near an eve
   assert.strictEqual(last('OPTIONS'), '00630\t0\t\t\t223');
   on.webviewclosed({ response: encodeURIComponent(JSON.stringify({ spot1: 'auto', else1: 'utc', spot2: 'auto', else2: 'none', near: '12' })) });
   assert.strictEqual(last('OPTIONS'), '00660\t0\t\t\t1412');
+  function saves(v) { on.webviewclosed({ response: encodeURIComponent(JSON.stringify(v)) }); return last('OPTIONS'); }
+  assert.strictEqual(saves({ spot1: 'date', spot2: 'event' }), '00030', 'the next event, however far, until the wearer says');
+  assert.strictEqual(saves({ spot1: 'date', spot2: 'event', near: '1' }), '00030', 'what Automatic had doesn\'t count');
+  assert.strictEqual(saves({ spot1: 'date', spot2: 'event', ahead: '6' }), '00030\t0\t\t\t22,6');
+  assert.strictEqual(saves({ spot1: 'auto', spot2: 'event', ahead: '6', near: '1' }), '00630\t0\t\t\t226,6', 'and then it goes for both');
+  assert.strictEqual(saves({ spot1: 'auto', spot2: 'event', near: '1' }), '00630\t0\t\t\t221');
+  assert.strictEqual(saves({ spot1: 'auto', spot2: 'date', ahead: '6', near: '1' }), '00600\t0\t\t\t221', 'none is set to it');
+  assert.deepStrictEqual([{ spot1: 'date', spot2: 'event', ahead: '24', near: '1' }, { spot1: 'auto', spot2: 'event', ahead: '6', near: '1' }, { spot1: 'auto', spot2: 'date', near: '1' }, { spot1: 'date' }].map(configs.near),
+    ['', '6', '1', '']);
   on.webviewclosed({ response: encodeURIComponent(JSON.stringify({ spot1: 'date', spot2: 'date' })) });
   assert.strictEqual(last('OPTIONS'), '00000');
 });

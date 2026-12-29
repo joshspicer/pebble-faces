@@ -1,10 +1,11 @@
 // A face's settings: `sections` as the settings page draws them (settings_page.js), kept in localStorage on the phone.
 // Each setting is a choice, a text, many of a list or a button, made with the functions below; a text is cleaned by its `clean`, and empty if it
 // isn't valid. One with `when: [id, [options]]` shows only while that choice is at one of those, or with several such for any of them, and so
-// does a section.
+// does a section; `unless` is the other way round.
 var deal = require('./deal');
 var page = require('./settings_page');
 
+var FARTHEST = '24'; // hours: how far ahead the watch looks for an event (core/c/data.c)
 var KEY = 'settings', NOTES = 'notes', NOTICE = 'notice', TURN = 'turn';
 
 function add(s, extra) { for (var k in extra) s[k] = extra[k]; return s; }
@@ -46,20 +47,34 @@ function essentials(spots, moves, day, cards) {
     ['picks', 'My picks', undefined, { means: 'Chosen in the Pebble app: Settings, Plugins, Complications' }],
     ['auto', 'Automatic', undefined, { means: 'An event that\u2019s near, ' + (cards ? '' : 'then flashcards if any are due, ') + 'or else:' }]];
   var chosen = spots.map(function (s, i) { return choice('spot' + (i + 1), s[0], all, add({ watch: true, def: s[1], sub: i ? '' : '18:10Z is the time in UTC' }, s[2])); });
-  // What each shows when it picks for itself and there's neither, and how many hours before it an event is near.
+  function at(option) { return chosen.map(function (s) { return [s.id, [option]]; }); }
+  // What each shows when it picks for itself and there's neither.
   var otherwise = chosen.map(function (s) {
     return choice('else' + s.id.slice(-1), 'Otherwise', [['date_utc', date + ' \u00b7 18:10Z', undefined, { means: 'Written your way with our Date and Zulu plugin' }]].concat(
       ['date', 'utc', 'picks', 'none'].map(function (id) { return all.filter(function (o) { return o[0] === id; })[0]; })),
       { when: [s.id, ['auto']] });
   });
-  var near = choice('near', 'An event is near', [['1', '1 hour'], ['3', '3 hours'], ['6', '6 hours'], ['12', '12 hours'], ['24', 'A day']].map(function (o) { return [o[0], o[1] + ' before']; }),
-    { def: '3', when: chosen.map(function (s) { return [s.id, ['auto']]; }) });
-  return { title: 'On the face', settings: [].concat.apply([], chosen.map(function (s, i) { return [s, otherwise[i]]; })).concat([near, choice('icons', 'Status icons', [
+  // How many hours before it an event is near: for a spot set to the next event as far ahead as the watch looks, unless the wearer says
+  // otherwise, and then it goes for one that picks for itself beside it too (nearness).
+  var hours = [['1', '1 hour'], ['3', '3 hours'], ['6', '6 hours'], ['12', '12 hours'], [FARTHEST, 'A day']].map(function (o) { return [o[0], o[1] + ' before']; });
+  var ahead = choice('ahead', 'An event is near', hours, { def: FARTHEST, when: at('event'), sub: 'Farther off, its spot is empty' });
+  var near = choice('near', 'An event is near', hours, { def: '3', when: at('auto'), unless: at('event') });
+  return { title: 'On the face', settings: [].concat.apply([], chosen.map(function (s, i) { return [s, otherwise[i]]; })).concat([ahead, near, choice('icons', 'Status icons', [
     ['problems', 'Problems only', undefined, { means: 'Watch battery low, phone disconnected' }],
     ['all', 'All', undefined, { means: 'Watch battery low, phone disconnected, Quiet Time, alarm, charging' }],
     ['off', 'Off']], { watch: true })]).concat(moves ? [add(choice('still', 'Movement', [['moves', 'On'], ['still', 'Off']],
     { watch: true, sub: 'While the backlight is on. Never on a low battery.' }), moves)] : []) };
 }
+
+// From settings, how many hours before an event it's near: { event, for a spot set to the next one, '' for as far as the watch looks,
+// auto, for one that picks for itself }, '' for one there isn't.
+function nearness(v) {
+  function any(option) { return v.spot1 === option || v.spot2 === option; }
+  var event = any('event') && v.ahead !== FARTHEST ? v.ahead : '';
+  return { event: event, auto: any('auto') ? event || v.near : '' };
+}
+// The one of those there is, for what a face shows round an event besides.
+function near(v) { var n = nearness(v); return n.event || n.auto; }
 
 // For a face that can change by itself, on the hour: what stays (`same`) unless the wearer has it take turns (`other`, core/js/deal.js).
 function turns(same, other, means, extra) {
@@ -135,10 +150,10 @@ function config(name, sections) {
       .map(function (s) { return s.id; })).map(digit).join('');
   }
   // What picks.js needs to know of each spot, the first first: the setting that has it show one of the wearer's picks, if one does; whether it
-  // picks for itself (`auto`), and what it shows otherwise, by its place among the options and whether that's the date and UTC. And how many hours before it an event is near.
+  // picks for itself (`auto`), and what it shows otherwise, by its place among the options and whether that's the date and UTC. And how near an event is.
   function spots() {
     var v = load();
-    return { near: v.near, each: ['1', '2'].map(function (n) {
+    return { near: nearness(v), each: ['1', '2'].map(function (n) {
       var auto = v['spot' + n] === 'auto', spot = named('spot' + n);
       return { auto: auto, dated: auto && v['else' + n] === 'date_utc', picks: auto ? v['else' + n] === 'picks' && 'else' + n : v['spot' + n] === 'picks' && 'spot' + n,
         otherwise: spot ? ORDER.indexOf(v['else' + n]) : 0 };
@@ -156,7 +171,7 @@ function config(name, sections) {
   function shown() {
     var v = saved(), notes = parse(localStorage.getItem(NOTES)) || {}, first = parse(localStorage.getItem(NOTICE));
     return { values: v, sections: (first ? [{ title: first.title, text: first.text, settings: [] }] : []).concat(sections.map(function (sec) {
-      return { title: sec.title, text: sec.text, live: sec.live, when: sec.when, settings: sec.settings.map(function (s) {
+      return { title: sec.title, text: sec.text, live: sec.live, when: sec.when, unless: sec.unless, settings: sec.settings.map(function (s) {
         return add(add({}, s), notes[s.id] && notes[s.id].value === v[s.id] ? { note: notes[s.id] } : {});
       }) };
     })) };
@@ -165,4 +180,4 @@ function config(name, sections) {
   return { load: load, turn: turn, save: save, note: note, notice: notice, options: options, spots: spots, shown: shown, url: url };
 }
 
-module.exports = { config: config, style: style, essentials: essentials, turns: turns, nearby: nearby, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };
+module.exports = { config: config, style: style, essentials: essentials, near: near, turns: turns, nearby: nearby, choice: choice, many: many, button: button, text: text, knots: knots, limits: limits, parse: parse };

@@ -66,10 +66,10 @@ test('the weekly events look different each week', function () {
     assert.ok(cards.length >= 4 && new Set(cards).size >= Math.min(cards.length, pack.decks[d].split(' ').length), d + ': ' + cards);
   });
 });
-test('an event says what it is, before, during and after', function () {
+test('an event says what it is, before and during, and is over when it ends', function () {
   var sat = FROM + 5 * DAY, at = function (h) { return turns.filter(function (s) { return s.at <= sat + h * HOUR; }).pop().deck; };
-  assert.deepStrictEqual([11, 13, 14, 15, 16].map(at), ['volo.prima', 'volo.poco', 'volo.durante', 'volo.durante', 'volo.dopo']);
-  assert.ok(!/volo/.test(at(10)) && !/volo/.test(at(17)));
+  assert.deepStrictEqual([11, 13, 14, 15, 16].map(at), ['volo.prima', 'volo.poco', 'volo.durante', 'volo.durante', at(16)]);
+  assert.ok(!/\./.test(at(10)) && !/\./.test(at(16)) && !/\./.test(at(17)));
 });
 test('rain, night and a scarf only outdoors, and only when so', function () {
   turns.forEach(function (s) {
@@ -80,13 +80,42 @@ test('rain, night and a scarf only outdoors, and only when so', function () {
 });
 test('an event with no topic isn\'t nothing on; one with a topic comes first', function () {
   var at = FROM + 5 * HOUR, hold = { start: at, end: at + 2 * HOUR, title: 'Hold' };
-  function decks(events, from) { return moments.plan({ now: FROM, events: events }, from || pack, null, r).scenes.slice(2, 8).map(function (s) { return s.deck; }); }
-  assert.deepStrictEqual(decks([hold]), ['evento.prima', 'evento.prima', 'evento.poco', 'evento.durante', 'evento.durante', 'evento.dopo']);
+  function decks(events, from) { return moments.plan({ now: FROM, events: events }, from || pack, null, r).scenes.slice(2, 8).map(function (s) { return s.deck; }).filter(function (d) { return from || /\./.test(d); }); }
+  assert.deepStrictEqual(decks([hold]), ['evento.prima', 'evento.prima', 'evento.poco', 'evento.durante', 'evento.durante']);
   assert.deepStrictEqual(decks([hold, { start: at + 3 * HOUR, end: at + 4 * HOUR, title: 'Dinner' }]), ['evento.prima', 'evento.prima', 'evento.poco', 'cena.prima', 'cena.prima', 'cena.poco']);
   var few = { outdoors: pack.outdoors, decks: {} };
   Object.keys(pack.decks).forEach(function (d) { if (!/^(evento|aereo)/.test(d)) few.decks[d] = pack.decks[d]; });
   assert.ok(decks([hold], few).every(function (d) { return d.indexOf('.') < 0; }), 'a face without scenes for it');
   assert.strictEqual(decks([{ start: at, title: 'BOS-SEA' }], few)[2], 'viaggio.poco');
+});
+test('a scene with something of an event in it is only for one that\'s on or as near as the wearer says, three hours at most', function () {
+  var at = FROM + 12 * HOUR, MIN = 60;
+  function shows(events, near, times) {
+    var scenes = moments.plan({ now: FROM, events: events, near: near }, pack, null, random(3)).scenes;
+    return times.map(function (t) { return (scenes.filter(function (s) { return s.at <= t; }).pop().deck.match(/\.(\w+)/) || [])[1] || ''; });
+  }
+  var flight = [{ start: at, end: at + 95 * MIN, title: 'BOS-SEA' }], edges = [at - 3 * HOUR - 1, at - 3 * HOUR, at - HOUR - 1, at - HOUR, at - 1, at, at + 95 * MIN - 1, at + 95 * MIN, at + 2 * HOUR];
+  ['', undefined, '3', '6', '12', '24'].forEach(function (near) {
+    assert.deepStrictEqual(shows(flight, near, edges), ['', 'prima', 'prima', 'poco', 'poco', 'durante', 'durante', '', ''], 'near ' + near);
+  });
+  assert.deepStrictEqual(shows(flight, '1', edges), ['', '', '', 'poco', 'poco', 'durante', 'durante', '', '']);
+  assert.deepStrictEqual(shows([{ start: at, end: at + 10 * MIN, title: 'Standup' }], '1', [at + 10 * MIN - 1, at + 10 * MIN]), ['durante', '']);
+  assert.deepStrictEqual(shows([{ start: at, end: at, title: 'Pay rent' }], '1', [at - 1, at]), ['poco', ''], 'a moment is over as it comes');
+  assert.deepStrictEqual(shows([flight[0], { start: at + 95 * MIN, end: at + 3 * HOUR, title: 'Dinner' }], '1', [at + 95 * MIN - 1, at + 95 * MIN]), ['poco', 'durante'], 'one right after another');
+  var day = [{ start: at, end: at + 20 * HOUR, title: 'Flight home' }];
+  assert.deepStrictEqual(shows(day, '1', [at + 8 * HOUR - 1, at + 8 * HOUR]), ['durante', ''], 'a long one has had its say');
+  // Which of them a deck is for is all that tells: nothing else has the plane or the suitcase.
+  Object.keys(pack.decks).filter(function (d) { return !/\./.test(d); }).forEach(function (d) {
+    var flights = new Set(['volo.durante', 'aereo.durante', 'aereo.poco'].map(function (f) { return pack.decks[f]; }).join(' ').split(' ').map(function (c) { return c.slice(0, 2); }));
+    pack.decks[d].split(' ').forEach(function (c) { assert.ok(!flights.has(c.slice(0, 2)), d + ' has ' + c); });
+  });
+});
+test('a changed setting changes what\'s shown at once, and not what isn\'t round the event', function () {
+  var at = FROM + 12 * HOUR, now = at - 2 * HOUR, events = [{ start: at, end: at + HOUR, title: 'BOS-SEA' }], rnd = random(5);
+  var a = moments.plan({ now: now, events: events, near: '3' }, pack, null, rnd), b = moments.plan({ now: now, events: events, near: '1' }, pack, JSON.parse(JSON.stringify(a.state)), rnd);
+  assert.ok(/prima/.test(a.scenes[0].deck) && !/\./.test(b.scenes[0].deck));
+  function later(p) { return p.scenes.filter(function (s) { return s.at >= at - HOUR; }).map(function (s) { return s.at + s.card; }); }
+  assert.deepStrictEqual(later(a), later(b));
 });
 test('a message holds a day and more', function () {
   var m = moments.encode(shown[0].next);

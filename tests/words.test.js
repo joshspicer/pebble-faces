@@ -42,7 +42,7 @@ Object.keys(decks).forEach(function (style) {
   test(style + ': words for what\'s on, fresh each week', function () {
     var shown = weeks(style), all = decks[style][''].split(' '), fly = (decks[style].volo || decks[style]['']).split(' ');
     for (var i = 1; i < shown.length; i++) assert.notStrictEqual(shown[i].word, shown[i - 1].word, 'twice running');
-    var lessons = [5, 12, 19].map(function (d) { return during(shown, d, 11, 17); });
+    var lessons = [5, 12, 19].map(function (d) { return during(shown, d, 11, 16); });
     lessons.forEach(function (l) { l.forEach(function (w) { assert.ok(fly.indexOf(w) >= 0, w); }); });
     if (fly.length > 9) assert.notStrictEqual(lessons[0].join(), lessons[1].join());
     var seen = shown.map(function (s) { return s.word; }).filter(function (w, i, a) { return a.indexOf(w) === i; });

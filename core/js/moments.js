@@ -1,5 +1,5 @@
 // Which scene shows when: the next day and a half, hour by hour, as whatever matters most then. An event whose title has a
-// topic (topics.js) comes first, with scenes for the hours before it, the last one, while it's on and just after; then
+// topic (topics.js) comes first, with scenes for the hours before it, the last one, and while it's on; then
 // weather worth noticing; then the time of day and the season; then wandering. Now and then there's a treat.
 //
 // Each has a deck (faces/<face>/decks.txt), or a topic one for all its hours, or whatever has none the deck '' if there is one. It's shuffled, and dealt right through before any scene comes round again. What's
@@ -9,7 +9,7 @@ var deals = require('./deal');
 var topics = require('./topics');
 
 var HOUR = 3600, AHEAD = 36 * HOUR;
-var BEFORE = 3 * HOUR, SOON = HOUR, AFTER = HOUR, LONGEST = 8 * HOUR; // round an event
+var BEFORE = 3 * HOUR, SOON = HOUR, LONGEST = 8 * HOUR; // of an event
 var ANY = 'evento';                   // the decks for an event with no topic, if there are any; one with a topic comes before it
 var TREAT = 30;                       // about one hour in this many
 var COLD = 2, HOT = 29, SCARF = 5;    // °C
@@ -49,13 +49,9 @@ function named(pack, name) {
 
 // What an event has to say at a time: { deck, key, rank }, the lower the more it matters.
 function phase(e, t, pack) {
-  var end = Math.min(e.end, e.start + LONGEST), at;
-  if (t >= e.start - SOON && t < e.start) at = ['poco', 0];
-  else if (t >= e.start && t < end) at = ['durante', 1];
-  else if (t >= end && t < end + AFTER) at = ['dopo', 2];
-  else if (t >= e.start - BEFORE && t < e.start - SOON) at = ['prima', 3];
-  else return null;
-  return { deck: named(pack, e.topic + '.' + at[0]), rank: at[1] + (e.topic === ANY ? 4 : 0), key: e.start + e.topic + at[0] };
+  if (t < e.from || t >= e.end) return null;
+  var at = t >= e.start ? ['durante', 1] : t >= e.start - SOON ? ['poco', 0] : ['prima', 2];
+  return { deck: named(pack, e.topic + '.' + at[0]), rank: at[1] + (e.topic === ANY ? 3 : 0), key: e.start + e.topic + at[0] };
 }
 
 function eventAt(events, t, pack) {
@@ -92,8 +88,9 @@ function hours(w) {
 }
 
 // The scenes from now on: [{ at, card, deck }]. `events` are [{ start, end, title }], `weather` [{ start, code, temp, day }]
-// by the hour, `pack` { decks, outdoors: places with weather (layers), hourly: a scene only ever changes on the hour,
-// every: seconds between scenes, if it isn't an hour }, `state` what this returned last time in its `state` ({} at first).
+// by the hour, `near` how many hours before an event it counts, if that's under BEFORE; `pack` { decks, outdoors: places with weather
+// (layers), hourly: a scene only ever changes on the hour, every: seconds between scenes, if it isn't an hour }, `state` what this
+// returned last time in its `state` ({} at first).
 function plan(ctx, pack, state, random) {
   random = random || Math.random;
   state = state && state.decks ? state : { salt: Math.floor(random() * 0x7fffffff), decks: {}, dealt: [] };
@@ -101,10 +98,9 @@ function plan(ctx, pack, state, random) {
   (ctx.events || []).forEach(function (e) {
     var topic = topics.topic(e.title) || ANY;
     if (!named(pack, topic + '.prima')) return;
-    var end = Math.max(e.end || e.start, e.start + HOUR / 2);
-    events.push({ start: e.start, end: end, topic: topic });
-    end = Math.min(end, e.start + LONGEST);
-    if (!pack.hourly) cuts.push(e.start - BEFORE, e.start - SOON, e.start, end, end + AFTER);
+    var first = e.start - Math.min(BEFORE, ctx.near ? ctx.near * HOUR : BEFORE), end = Math.min(Math.max(e.end || 0, e.start), e.start + LONGEST);
+    events.push({ from: first, start: e.start, end: end, topic: topic });
+    if (!pack.hourly) cuts.push(first, e.start - SOON, e.start, end);
   });
   for (var t = from; t < to; t += every) cuts.push(t);
   cuts = cuts.filter(function (c, i, all) { return c >= from && c < to && all.indexOf(c) === i; }).sort(function (a, b) { return a - b; });
