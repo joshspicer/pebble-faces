@@ -79,7 +79,7 @@ print('ok one that fails holds up none of the others')
 sends = [c for c in ran if c[0] == 'pebble']
 assert [c[1] for c in sends] == ['publish'] * 2 and not any(f in c for c in sends for f in ('--name', '--description', '--source')), sends
 assert [c[3] for c in ran if c[0] == 'gh'] == [f'{last}-{live["version"]}'], ran
-assert f'releases from here of: {last}\n' in said and f'release.py text {last}' in said, said
+assert f'lists {last}, and 1 not in this repo' in said and f'release.py text {last}' in said, said
 print('ok a release of one on the store sends no text, and says when its listing has other text')
 
 ran.clear()

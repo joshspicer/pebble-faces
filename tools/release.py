@@ -47,14 +47,15 @@ def listed(uuid):
 
 
 def trusted():
-    """In a workflow, those the store takes its releases of, by its answer to the sign-in pebble publish uses; None anywhere else."""
+    """In a workflow, what the store lists for the sign-in pebble publish uses: ours, and how many that aren't; None anywhere else."""
     url, bearer = os.getenv('ACTIONS_ID_TOKEN_REQUEST_URL'), os.getenv('ACTIONS_ID_TOKEN_REQUEST_TOKEN')
     if not url:
         return None
     ask = lambda address, key: json.loads(run('curl', '-fsS', '-H', f'Authorization: Bearer {key}', address))
     apps = ask(HOST + '/api/v1/developer/me', ask(f'{url}&audience={HOST}', bearer)['value'])['app_lookup']['by_app_uuid']
     known = {uuid.lower() for uuid in apps}
-    return [n for n in FOLDERS if details(n)[2].lower() in known]
+    ours = [n for n in FOLDERS if details(n)[2].lower() in known]
+    return ours, len(known) - len(ours)
 
 
 def package(name, to):
@@ -139,10 +140,10 @@ def main(command, argument):
         print('New versions:', ', '.join(new) or 'none')
         failed = []
         try:
-            if (ours := trusted()) is not None:
-                print('The store takes releases from here of:', ', '.join(ours) or 'none')
+            if found := trusted():
+                print(f'The store lets this workflow in, and lists {", ".join(found[0]) or "none"}, and {found[1]} not in this repo')
         except (SystemExit, Exception) as e:
-            print(f'::warning::the store did not say what it takes releases of from here: {e!r}')
+            print(f'::warning::the store did not let this workflow in: {e!r}')
         for name in new:  # one that fails doesn't hold the others up
             try:
                 publish(name, Path(argument) / f'{name}.pbw')

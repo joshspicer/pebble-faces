@@ -104,8 +104,8 @@ for t in tests/*.test.js; do node $t; done
 Bump `version` in a face's or plugin's `package.json` (`major.minor.0`) and push to main: the workflow
 (`.github/workflows/publish.yml`) puts it on the Pebble appstore and tags it `<face>-<version>`, or `plugin-<plugin>-<version>`, with a
 GitHub release. It signs in with GitHub's OIDC token, which the appstore trusts once an app has "Publish from GitHub Actions" turned on in the
-[dashboard](https://developer.repebble.com/dashboard) for this repo, `publish.yml` and main. Nothing is stored. Each run says which ones
-the store takes from it. `[skip ci]` in a commit's message pushes it without a run.
+[dashboard](https://developer.repebble.com/dashboard) for this repo, `publish.yml` and main. Nothing is stored. Each run says whether the
+store lets it in, and which listings it sees. `[skip ci]` in a commit's message pushes it without a run.
 
 A workflow can't make a listing or change its text. Those are by hand, signed in with `pebble login`:
 
