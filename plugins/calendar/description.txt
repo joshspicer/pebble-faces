@@ -1,0 +1,5 @@
+Your Google Calendar for any Pebble face or app that reads calendar events, synced directly through Google OAuth every minute instead of waiting for iOS calendar fetch.
+
+Sign in with Google in the plugin's settings, pick which calendars to include, and choose Google Calendar under Settings, Plugins, Preferred sources (calendar/event).
+
+It uses incremental sync so unchanged checks are tiny and fast, and can optionally push upcoming events and reminders straight to your watch timeline. It has nothing to show by itself.

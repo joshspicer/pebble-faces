@@ -1,0 +1,31 @@
+# Builds a plugin: tools/plugin.js writes its script and settings page, then the SDK packs them, with the app beside it if it has one.
+import subprocess
+
+top = '.'
+out = 'build'
+
+
+def options(ctx):
+    ctx.load('pebble_sdk')
+
+
+def configure(ctx):
+    subprocess.run(['node', '../../tools/plugin.js', '.'], cwd=ctx.path.abspath(), check=True)
+    ctx.load('pebble_sdk')
+
+
+def build(ctx):
+    ctx.load('pebble_sdk')
+    binaries, cached_env = [], ctx.env
+    for platform in ctx.env.TARGET_PLATFORMS if ctx.path.find_dir('src/c') else []:
+        ctx.env = ctx.all_envs[platform]
+        ctx.set_group(ctx.env.PLATFORM_NAME)
+        app = '{}/pebble-app.elf'.format(ctx.env.BUILD_DIR)
+        binaries.append({'platform': platform, 'app_elf': app})
+        ctx.pbl_build(source=ctx.path.ant_glob('src/c/**/*.c'), target=app, bin_type='app')
+    ctx.env = cached_env
+    ctx.set_group('bundle')
+    if binaries:
+        ctx.pbl_bundle(binaries=binaries, js=ctx.path.ant_glob('src/pkjs/**/*.js'), js_entry_file='src/pkjs/index.js')
+    else:
+        ctx.pbl_bundle(binaries=[])
