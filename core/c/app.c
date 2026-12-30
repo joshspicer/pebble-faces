@@ -9,8 +9,9 @@
 // A watchface gets no buttons and no touch (pebble.h; PebbleOS applib/touch_service.c), so a wrist gesture is the
 // only way to ask it anything (accel_tap_service_subscribe).
 _Static_assert(PBL_DISPLAY_WIDTH == 260 && PBL_DISPLAY_HEIGHT == 260, "the faces are drawn for Pebble Round 2 (gabbro)");
-#define ASK_EVERY (30 * 60)
+#define ASK_EVERY (10 * 60)
 #define ASK_DUE (5 * 60)       // while the airport's next report is due
+#define NUDGE_GAP 60           // flick or backlight nudges the phone at most once a minute
 #define REPORT_DUE (62 * 60)
 #define FLICKS 2                // that ask for more, if the face doesn't say
 #define FLICK_GAP_MS(n) (3000 / (n)) // the next comes this soon: the more there are, the quicker
@@ -72,6 +73,11 @@ static void ask(void) {
   if (app_message_outbox_send() == APP_MSG_OK) s_asked = time(NULL);
 }
 
+// Wakes the phone over Bluetooth on wrist flick or backlight, at most once a minute.
+static void nudge(void) {
+  if (time(NULL) - s_asked >= NUDGE_GAP) ask();
+}
+
 static int ask_every(time_t now) {
   if (s_face->ask_every) return s_face->ask_every(now);
   Report r = data_report(now);
@@ -97,6 +103,8 @@ static void flick_late(void *ctx) {
 }
 
 static void flick(AccelAxisType axis, int32_t direction) {
+  nudge();
+  if (!s_face->more_for) return;
   int n = s_face->flicks ? s_face->flicks : FLICKS;
   if (s_flick_timer) app_timer_cancel(s_flick_timer);
   s_flick_timer = NULL;
@@ -116,9 +124,11 @@ void app_rest(int ms) {
   if (ms > s_rest) s_rest = ms < REST_MOST ? ms : REST_MOST;
 }
 
-// It moves for as long as the light is on, and then it's still.
+// It moves for as long as the light is on, and then it's still; lighting the watch also nudges the phone.
 static void light(bool on) {
   s_lit = on;
+  if (on) nudge();
+  if (!s_face->moves) return;
   s_ms = 1;
   s_frame_at = time_ms(NULL, NULL);
   s_lit_at = time(NULL);
@@ -195,12 +205,10 @@ void app_run(const Face *face) {
   tick_timer_service_subscribe(MINUTE_UNIT, tick);
   connection_service_subscribe((ConnectionHandlers){ .pebble_app_connection_handler = connection });
   battery_state_service_subscribe(battery);
-  if (face->more_for) accel_tap_service_subscribe(flick);
-  if (face->moves) {
-    backlight_service_subscribe(light);
-    light(light_is_on());
-  }
   s_asked = time(NULL); // the phone side sends everything as it starts
+  accel_tap_service_subscribe(flick);
+  backlight_service_subscribe(light);
+  if (face->moves) light(light_is_on());
 
   app_event_loop();
 

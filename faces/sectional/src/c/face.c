@@ -28,7 +28,7 @@
 #define RIPPLE_FOR 1300
 #define FRAME 125                  // ms from one to the next: nothing on the chart moves 3 px in that
 #define ASK_MOVING (5 * 60)
-#define ASK_STILL (15 * 60)
+#define ASK_STILL (10 * 60)
 #define MISSED 2                   // askings without a position make the chart an old one
 
 enum { OPT_LINE = OPT_OWN + 1, OPT_COLORS, OPT_PORTS, OPT_LIFE }; // the settings after the one for each hour's (src/pkjs/index.js)

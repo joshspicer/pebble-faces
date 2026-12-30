@@ -13,6 +13,7 @@ var API = 'https://aviationweather.gov/api/data/';
 var LOOK = 0.8;                 // degrees each way to look for the nearest airport
 var ROUND = 25;                 // NM: what's near it, unless it's asked for more or less
 var RUNWAYS_FOR = 7 * 24 * 3600; // an airport's runways aren't asked for again within this
+var REPORTS_FOR = 5 * 60;
 var FORECAST_FOR = 10 * 60;
 var HOUR = 3600, HOURS = 18;    // the most of a forecast that's kept
 var MOST = 12;                  // stations near it, unless it's asked for more
@@ -123,7 +124,7 @@ function gather(ask, id, at, want, now, done) {
         got.near = list.filter(function (s) { return s.icaoId !== m.icaoId && away(m, s) <= round; })
           .sort(function (a, b) { return away(m, a) - away(m, b); }).slice(0, want.near === true ? MOST : want.near);
         airports();
-      });
+      }, REPORTS_FOR);
     } else if (want.runways) airports();
     if (want.forecast) get('taf', API + 'taf?ids=' + m.icaoId + '&format=json', function (list) { got.taf = list[0]; }, FORECAST_FOR);
     settle();
@@ -132,7 +133,7 @@ function gather(ask, id, at, want, now, done) {
     if (!list) { done(); return; }
     var m = id ? list[0] : nearest(list, at);
     if (m) detailed(m); else done({ here: null, near: [], forecast: null });
-  });
+  }, REPORTS_FOR);
 }
 
 module.exports = { gather: gather, station: station, forecast: forecast, short: short };

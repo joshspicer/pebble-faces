@@ -90,6 +90,21 @@ test('no signal: the last answer stands in; with none, the watch keeps what it h
   assert.ok(!('REPORT' in sent[0]));
 });
 
+test('frequent BLE nudges reuse cached weather and METAR instead of hammering upstream APIs', function () {
+  var hits = 0, realOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (m, url) { hits++; return realOpen.call(this, m, url); };
+  try {
+    place = { latitude: 47.6, longitude: -122.3 };
+    answers = { 'metar?bbox': [KPAE], 'airport?ids': [FIELD], 'open-meteo': { daily: { sunrise: [100], sunset: [200] } } };
+    start({ name: 'Nudge', needs: { report: true, runways: true, sun: true } });
+    var firstHits = hits;
+    assert.ok(firstHits >= 3, 'initial load fetches METAR, runways, weather');
+    on.appmessage({ payload: { REFRESH: 0 } });
+    assert.strictEqual(hits, firstHits, 'immediate BLE nudge serves from cache');
+    assert.strictEqual(sent.length, 2, 'watch still receives reply');
+  } finally { XMLHttpRequest.prototype.open = realOpen; }
+});
+
 test('an answer that didn\'t come is asked for again soon, less and less often, until all have', function () {
   var wait = global.setTimeout, clear = global.clearTimeout, timers = {}, n = 0, after = [];
   global.setTimeout = function (f, ms) { timers[++n] = [f, ms]; return n; };

@@ -45,7 +45,7 @@ static bool read_launch(Launch *l) {
 
 int tminus_ask_every(time_t now) {
   Launch l;
-  return read_launch(&l) && l.exact && labs(l.at - now) < SOON ? ASK_SOON : 30 * 60;
+  return read_launch(&l) && l.exact && labs(l.at - now) < SOON ? ASK_SOON : 10 * 60;
 }
 
 static void fill(GContext *ctx, int x0, int y0, int x1, int y1, GColor color) {

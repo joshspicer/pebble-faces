@@ -31,6 +31,7 @@ var source = require('./source');
 
 var SHARED_FOR = 45 * 60;       // seconds a plugin's answer stands: ours give a new one within 30 minutes
 var SHARED_BY = 8000;           // ms to wait for its first
+var WEATHER_FOR = 15 * 60;      // seconds Open-Meteo stands, so frequent BLE nudges don't refetch weather every minute
 var AGE = 30 * 60, AGE_MOVING = 60; // seconds old a position may be, and for a face that follows it
 var TRIES = 3, AGAIN_MS = 4000;
 var MISSED = [60, 120, 240, 480]; // seconds: when it asks again after an answer didn't come, rather than wait for the watch to
@@ -228,7 +229,7 @@ function run(face) {
         }
         if (face.place && needs.near) placing = place; // it may be of one of those
         else if (face.place) place();
-        if (at && (needs.sun || needs.weather)) ask('weather', weatherURL(at));
+        if (at && (needs.sun || needs.weather)) ask('weather', weatherURL(at), null, WEATHER_FOR);
         if (needs.report && !s.airport) airport(at);
         settle();
       });
