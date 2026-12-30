@@ -18,7 +18,7 @@ How we build, test and release these. How they should look is in [DESIGN.md](DES
 - If more than one face wants the data, it's probably a plugin. Sectional's map stays in Sectional because nothing else uses it.
 - The faces still work without them. Card Stack is the exception, because it has nothing to show without Card Review.
 - People add a plugin after the face, and plugins update. The face has to notice both without a restart. Ours didn't at first.
-- `plugins/launches` is not going in the store.
+- `plugins/launches` and `plugins/calendar` are held from the store (`HOLD` in `tools/release.py`; `calendar` until its Google OAuth connector is set up).
 
 ## Testing
 

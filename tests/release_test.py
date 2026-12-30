@@ -86,3 +86,14 @@ ran.clear()
 release.main('text', last)
 assert [c[1] for c in ran] == ['app-update'] and release.details(last)[4] in ran[0], ran
 print('ok its text goes by hand')
+
+# Anything in HOLD is never uploaded, even with no tag yet.
+release.HOLD = {last}
+ran.clear()
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        release.main('publish', sys.argv[1])
+except SystemExit as e:
+    assert e.code == 1
+assert not any(c[:2] == ('pebble', 'publish') and f'{last}.pbw' in c[3] for c in ran), ran
+print('ok held plugins are never published')

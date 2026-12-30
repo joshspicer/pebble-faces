@@ -23,6 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FOLDERS = {**{p.parent.name: p.parent for p in sorted(ROOT.glob('faces/*/package.json'))},
            **{'plugin-' + p.parent.name: p.parent for p in sorted(ROOT.glob('plugins/*/package.json'))}}
+# Built and tested by CI, but never uploaded to the Pebble appstore.
+HOLD = {'plugin-launches', 'plugin-calendar'}
 SOURCE = 'https://github.com/joshspicer/pebble-faces'
 HOST = 'https://appstore-api.repebble.com'
 STORE = HOST + '/api/v1/apps/uuid/'
@@ -101,6 +103,9 @@ def upload(name, pbw, first=False):
 
 
 def publish(name, pbw, first=False):
+    if name in HOLD:
+        print(f'{name}: held from store (tools/release.py HOLD)')
+        return
     title, version, uuid, shots, about = details(name)
     tag, live = f'{name}-{version}', listed(uuid)
     if live and live['latest_release']['version'] == version:
@@ -136,7 +141,7 @@ def main(command, argument):
         build(FOLDERS, Path(argument))
     elif command == 'publish':
         tags = run('git', 'ls-remote', '--tags', 'origin')
-        new = [n for n in FOLDERS if f'refs/tags/{n}-{details(n)[1]}\n' not in tags]
+        new = [n for n in FOLDERS if n not in HOLD and f'refs/tags/{n}-{details(n)[1]}\n' not in tags]
         print('New versions:', ', '.join(new) or 'none')
         failed = []
         try:
@@ -152,6 +157,8 @@ def main(command, argument):
                 print(f'::error::{name}: {e!r}' if isinstance(e, Exception) else f'::error::{e}')
         sys.exit(1 if failed else 0)
     elif command == 'first' and argument in FOLDERS:
+        if argument in HOLD:
+            sys.exit(f'{argument} is in HOLD (tools/release.py): remove it there before publishing')
         if run('git', 'status', '--porcelain'):
             sys.exit('commit first')
         with tempfile.TemporaryDirectory() as temp:
