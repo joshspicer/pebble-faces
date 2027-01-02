@@ -4,6 +4,7 @@
 #include "core/plane.h"
 #include "core/spots.h"
 #include "lap.h"
+#include "low.h"
 #include "sock.h"
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +12,7 @@
 // Pattern: one lap of a traffic pattern every hour. It takes off on the hour, and lands on the next. The runway is the one the wind
 // favours at the airport, with its number; its windsock stands as the wind blows across it, and it's lit at night. A pattern of left
 // turns is flown the other way round, a mirror image. The time and a spot are inside the pattern, and a spot is under it. On a calm day someone else may be in the pattern.
+// In low weather, if the wearer asks for it, there's fog and there are clouds (low.h).
 #define TOP_Y 24            // the airport's code, if it changes
 #define SOCK_Y 22           // the windsock's middle
 #define TOP_GAP 5           // px from one to the other
@@ -19,6 +21,7 @@
 #define RUNWAY_X 77
 #define RUNWAY_W 106
 #define RUNWAY_H 30
+#define HALO 6              // px round a light in fog
 #define STRIPES 17          // px of the end it's flown from
 #define PLANE 72            // percent of plane.c's size
 #define PLANE_ROOM 21       // px each way from its middle that it takes
@@ -69,9 +72,16 @@ static void runway(GContext *ctx, const Report *r, Place plane, bool night, bool
   int from = RUNWAY_X + (flip ? 5 : stripes), to = end - (flip ? stripes : 5);
   if (r->runway[0] && app_option(OPT_OWN) == NUMBER_SHOWN) number(ctx, r->runway, plane, from, to, flip, paint);
   else centerline(ctx, from + (flip ? 0 : 5), to - (flip ? 5 : 0), flip, paint);
-  for (int x = RUNWAY_X + 3; night && x < end; x += 20) {
-    paint_disc(ctx, PT(x, top + 1), 2 * PX, GColorPastelYellow);
-    paint_disc(ctx, PT(x, top + RUNWAY_H - 1), 2 * PX, GColorPastelYellow);
+}
+
+// The lights along its edges, with the air round them lit in fog.
+static void edges(GContext *ctx, bool fog) {
+  for (int i = 0; i < 2; i++) {
+    for (int x = RUNWAY_X + 3; x < RUNWAY_X + RUNWAY_W; x += 20) {
+      Pt at = PT(x, LAP_TOP + (i ? 1 : -1) * (RUNWAY_H / 2 - 1));
+      if (fog) low_glow(ctx, at, HALO, GColorPastelYellow);
+      paint_disc(ctx, at, 2 * PX, GColorPastelYellow);
+    }
   }
 }
 
@@ -146,16 +156,21 @@ static void draw(GContext *ctx, const State *st) {
   bool changes, night = is_night(st->now);
   Report r = report(st->now, &changes);
   if (!r.fresh) r.runway[0] = '\0';
+  int fog = r.fresh ? r.low_visibility : 0, clouds = r.fresh ? r.low_ceiling : 0;
   bool flip = r.runway[0] && r.traffic == 'L';
   Place now = lap_place(minute, 0, flip);
   for (int i = minute; i < 60; i++) paint_disc(ctx, lap_place(i, 5 * PX, flip).at, 2 * PX, GColorLightGray);
   lap_line(ctx, minute, 6 * PX, flip, GColorVividCerulean);
   runway(ctx, &r, now, night, flip);
-  top(ctx, &r, changes, st->ms, flip);
   for (int i = 15; i < 60; i += 15) {
     Place quarter = lap_place(i, 0, flip);
     paint_line(ctx, paint_polar(quarter.at, 9 * PX, quarter.heading + DEG(90)), paint_polar(quarter.at, 9 * PX, quarter.heading - DEG(90)), 4 * PX, GColorWhite);
   }
+  if (fog) low_fog(ctx, now.at, fog, st->ms);
+  if (night || fog || clouds) edges(ctx, fog);
+  if (fog || clouds) low_beacon(ctx, st->ms);
+  top(ctx, &r, changes, st->ms, flip);
+  if (clouds) low_clouds(ctx, now.at, clouds, st->ms);
   if (company(&r, st, night)) {
     Place other = lap_place((minute + OTHER_AHEAD) % 60, 0, flip);
     plane_draw(ctx, other.at, other.heading, 46, 3 * PX, GColorLightGray);

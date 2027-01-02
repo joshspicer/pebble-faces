@@ -5,7 +5,7 @@
 //
 // run(face), all but the name optional:
 //   name, sections (config.js)
-//   needs: { events, sun, weather, report, and of its airport: runways, forecast, near, round, short, lately (airport.js gather), traffic
+//   needs: { events, sun, weather, report, and of its airport: runways, forecast, near, round, short, lately, low (airport.js gather), traffic
 //     (which way its pattern turns: traffic.js) }, or a function of the settings
 //   idle(style, events, live, now) → whether a style has nothing to show this hour, for styles that take turns (config.js turn)
 //   airport(place, settings) → the place whose report it shows, if it isn't the one that was asked for
@@ -60,13 +60,14 @@ function sun(w) {
   return schedule.encode(out.filter(function (e) { return e[0]; }).sort(function (a, b) { return a[0] - b[0]; }));
 }
 
-// REPORT, as core/c/data.h's Report reads it, from a station. An airport with no report still says which it is. With `traffic` the
-// last is which way that runway's pattern turns.
-function report(s, id, traffic) {
+// REPORT, as core/c/data.h's Report reads it, from a station. An airport with no report still says which it is. What the
+// face needs (run) may add which way that runway's pattern turns, and how far the visibility and the ceiling are under its limits.
+function report(s, id, needs) {
+  var traffic = needs && needs.traffic, low = needs && needs.low && s && s.low;
   if (!s) return id ? ['0', id, airports.short(id)].join('\t') : '';
   function field(v) { return v === null ? '' : v; }
   return [s.at, s.id, s.faa, s.name, s.category, s.altimeter, field(s.direction), s.wind === null ? '' : s.wind, field(s.gust),
-    s.runway, field(s.heading), field(s.head), field(s.cross)].concat(traffic ? traffic(s.id, s.runway) : []).join('\t');
+    s.runway, field(s.heading), field(s.head), field(s.cross)].concat(traffic ? traffic(s.id, s.runway) : low ? '' : [], low ? [low.visibility, low.ceiling] : []).join('\t');
 }
 
 // What plugins the wearer may have give (developer.repebble.com/guides/plugins), { name: { category, item, read } }: calls `changed`
@@ -157,7 +158,7 @@ function run(face) {
       if (needs.sun && last.weather) msg.SUN = sun(last.weather);
       if (last.place && last.place.sun) msg.SUN = last.place.sun;
       // Nearest to where? Unknown, or no answer: the watch's own report stands until it's old.
-      if (needs.report && last.airport !== undefined) msg.REPORT = report(last.airport.here, s.airport, needs.traffic);
+      if (needs.report && last.airport !== undefined) msg.REPORT = report(last.airport.here, s.airport, needs);
       var data = face.data ? face.data(last, s, events || []) : last.place && last.place.data;
       large = face.large ? face.large(last, s, events || []) : last.place && last.place.large;
       if (large && large.id !== holds) msg.LARGE = large.bytes;
@@ -201,7 +202,7 @@ function run(face) {
     function airport(at) {
       var theirs = got.plugins.airport, id = s.airport;
       if (!id && theirs && theirs.here) {
-        if (!(needs.short || needs.round || (needs.lately && !theirs.here.runway))) { got.airport = theirs; return; }
+        if (!(needs.short || needs.round || needs.low || (needs.lately && !theirs.here.runway))) { got.airport = theirs; return; }
         id = theirs.here.id; // which it is; it doesn't say all this face needs
       }
       if (!id && !at) return;

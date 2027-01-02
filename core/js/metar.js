@@ -43,6 +43,18 @@ function flight(m) {
   return CATEGORIES.indexOf(m.fltCat) >= 0 ? m.fltCat : category(ceiling(layers(m)), miles(m.visib));
 }
 
+// How far under a limit a value is: 0 when it isn't, or isn't known, then 1, 2 from half the limit down and 3 from a quarter.
+function under(value, limit) { return value === null || value >= limit ? 0 : 1 + (value <= limit / 2) + (value <= limit / 4); }
+
+// Visibility to an eighth of a mile, as one that's reported in metres comes as 0.99 for 1600 or 4.97 for 8000, which stand for 1 and 5.
+function visibility(m) {
+  var v = miles(m.visib);
+  return v === null ? null : Math.round(v * 8) / 8;
+}
+
+// How far its visibility and its ceiling are under the wearer's limits, { visibility (miles), ceiling (ft) }, 0 for one that's off.
+function low(m, limits) { return { visibility: under(visibility(m), limits.visibility), ceiling: under(ceiling(layers(m)), limits.ceiling) }; }
+
 // The altimeter setting as the report has it: "29.95" (inHg, A2995) or "1013" (hPa, Q1013); '' for none.
 function altimeter(m) {
   var inches = /\bA(\d{2})(\d{2})\b/.exec(m.rawOb || ''), hpa = /\bQ(\d{4})\b/.exec(m.rawOb || '');
@@ -64,4 +76,4 @@ function airport(id) {
   return /^[A-Z0-9]{4}$/.test(s) ? s : '';
 }
 
-module.exports = { flight: flight, altimeter: altimeter, name: name, airport: airport };
+module.exports = { flight: flight, low: low, altimeter: altimeter, name: name, airport: airport };

@@ -6,8 +6,22 @@ var traffic = require('./core/traffic');
 var turn = require('./airfield');
 
 var MOST = 40; // airports to take turns
+var MILES = [1, 3, 5], FEET = [500, 1000, 3000]; // where the flight categories part (core/js/metar.js)
+
+// What counts as low, off unless the wearer picks it.
+function low(id, name, limits, unit, sub) {
+  return config.choice(id, name, [['off', 'Off']].concat(limits.map(function (n) { return [String(n), 'Under ' + String(n).replace(/(?=000$)/, ',') + ' ' + unit(n)]; })), { sub: sub });
+}
+function limits(s) {
+  return s.visibility === 'off' && s.ceiling === 'off' ? null : { visibility: Number(s.visibility) || 0, ceiling: Number(s.ceiling) || 0 };
+}
 
 function near(s) { return s.turns === 'hour'; }
+
+function needs(s) {
+  return { report: true, runways: true, lately: true, traffic: traffic, low: limits(s), sun: true, events: true, short: s.runway === 'short',
+    near: near(s) && MOST, round: near(s) && Number(s.round) };
+}
 
 phone.run({
   name: 'Pattern',
@@ -17,11 +31,11 @@ phone.run({
     { title: 'Runway', settings: [
       config.choice('runway', 'If several suit the wind', [['long', 'Longest'], ['short', 'Shortest']]),
       config.choice('number', 'Its number', [['shown', 'Shown'], ['hidden', 'Hidden']], { watch: true })] },
+    { title: 'Low weather', settings: [
+      low('visibility', 'Low visibility', MILES, function (n) { return n === 1 ? 'mile' : 'miles'; }, 'Fog, thicker as it drops'),
+      low('ceiling', 'Low ceiling', FEET, function () { return 'ft'; }, 'Clouds, more as it drops')] },
     config.essentials([['Under the time', 'event'], ['At the bottom', 'date']], true)],
-  needs: function (s) {
-    return { report: true, runways: true, lately: true, traffic: traffic, sun: true, events: true, short: s.runway === 'short',
-      near: near(s) && MOST, round: near(s) && Number(s.round) };
-  },
+  needs: needs,
   airport: function (place, s, settings) {
     if (!near(s)) return place;
     var now = turn(place, Date.now() / 1000);
@@ -29,8 +43,8 @@ phone.run({
     return now;
   },
   // The next hour's airport, for the watch to turn to: from when, and its report.
-  data: function (got) {
+  data: function (got, s) {
     var next = got.airport && got.airport.next;
-    return next ? next.at + '\n' + phone.report(next.here, '', traffic) : '';
+    return next ? next.at + '\n' + phone.report(next.here, '', needs(s)) : '';
   }
 });

@@ -4,6 +4,7 @@
 // A place is { here: station, near: [stations, the nearest first], forecast }.
 // A station is { id, faa, name, at (unix s), category, altimeter, direction (degrees true; null: variable), wind (kt; null: not
 //   given), gust (null: none), runway, heading, head, cross (kt on the runway it favours; null: its runways aren't known), away (NM) }.
+// One that's asked for with limits is also { low: { visibility, ceiling } }, how far it's under each, 0 to 3 (metar.js).
 // A forecast is { issued, start (unix s), wind, cross, gust }, the last three the worst of each hour from start: the steady wind,
 //   the wind across the runway it favours, gusts and all, and how far the gusts are over the steady wind.
 var metar = require('./metar');
@@ -86,7 +87,7 @@ function lately(here, past, ends, least) {
 }
 
 // Gathers a place: the airport called `id`, or the nearest to `at` that reports. want: { runways, forecast, near (true, or the most),
-// round (NM, for near), short (station), lately (a runway in a calm, too) }.
+// round (NM, for near), short (station), lately (a runway in a calm, too), low (the limits, for how far it's under them) }.
 // ask(name, url, then, fresh) fetches JSON (net.js). done(place, its whole name: "Boise Arpt, ID, US"); a place has no `here` if there's
 // no report, and there's none if nobody answered.
 function gather(ask, id, at, want, now, done) {
@@ -103,10 +104,12 @@ function gather(ask, id, at, want, now, done) {
         settle();
         return;
       }
+      if (want.low) here.low = metar.low(m, want.low);
       if (got.past) lately(here, got.past, ends(m), want.short);
       done({ here: here, forecast: forecast(got.taf, ends(m), now), near: got.near.map(function (s) {
         var out = station(s, ends(s), want.short);
         out.away = Math.round(away(m, s));
+        if (want.low) out.low = metar.low(s, want.low);
         if (want.round) { out.whole = s.name; out.lat = s.lat; out.lon = s.lon; }
         return out;
       }) }, m.name);

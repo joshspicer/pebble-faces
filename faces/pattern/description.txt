@@ -7,6 +7,7 @@ You take off on the hour, turn crosswind, downwind, base and final, and land as 
 - For something new each hour, let it fly at airports within 10, 25 or 50 nautical miles, at random. The airport's code is at the top.
 - The windsock streams as the wind blows across that runway, and shows how much: one band filled for each 3 knots, all five at 15. While the backlight is on it waves, faster in more wind; you can turn that off.
 - After sunset the runway lights come on, and so do yours.
+- If you like, low visibility brings fog and a low ceiling brings clouds, thicker the lower it gets, with the runway lights and the airport's beacon on. You pick how low: under 1, 3 or 5 miles, and under 500, 1,000 or 3,000 feet. Both are off until you pick.
 - On a calm, clear day there may be someone else in the pattern.
 
 Your next calendar event is under the time and the date is at the bottom, or the time in UTC, the complications you picked in the Pebble app, or nothing, as you like. Automatic picks for you: an event that's near, then flashcards if any are due in Card Review, then the date and UTC, written your way if you have our Date and Zulu plugin. Icons show when your watch battery is low or your phone disconnects.

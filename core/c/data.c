@@ -97,7 +97,8 @@ Report data_report(time_t now) { return data_report_in(s_slots[SLOT_REPORT], now
 
 Report data_report_in(const char *s, time_t now) {
   Report r = { .at = number(s, 0, 0), .wind_from = number(s, 6, VARIABLE), .wind = number(s, 7, -1), .gust = number(s, 8, 0),
-               .heading = number(s, 10, 0), .head = number(s, 11, 0), .cross = number(s, 12, 0) };
+               .heading = number(s, 10, 0), .head = number(s, 11, 0), .cross = number(s, 12, 0),
+               .low_visibility = number(s, 14, 0), .low_ceiling = number(s, 15, 0) };
   char any[8];
   r.known = data_field(s, 1, r.id, sizeof(r.id));
   data_field(s, 2, r.faa, sizeof(r.faa));
