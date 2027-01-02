@@ -4,7 +4,8 @@
 // A place is { here: station, near: [stations, the nearest first], forecast }.
 // A station is { id, faa, name, at (unix s), category, altimeter, direction (degrees true; null: variable), wind (kt; null: not
 //   given), gust (null: none), runway, heading, head, cross (kt on the runway it favours; null: its runways aren't known), away (NM) }.
-// One that's asked for with limits is also { low: { visibility, ceiling } }, how far it's under each, 0 to 3 (metar.js).
+// One that's asked for with limits is also { low: { visibility, ceiling, cover } }, how far it's under each, 0 to 3, and what
+//   the ceiling is (metar.js).
 // A forecast is { issued, start (unix s), wind, cross, gust }, the last three the worst of each hour from start: the steady wind,
 //   the wind across the runway it favours, gusts and all, and how far the gusts are over the steady wind.
 var metar = require('./metar');

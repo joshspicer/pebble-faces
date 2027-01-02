@@ -12,16 +12,18 @@
 // Pattern: one lap of a traffic pattern every hour. It takes off on the hour, and lands on the next. The runway is the one the wind
 // favours at the airport, with its number; its windsock stands as the wind blows across it, and it's lit at night. A pattern of left
 // turns is flown the other way round, a mirror image. The time and a spot are inside the pattern, and a spot is under it. On a calm day someone else may be in the pattern.
-// In low weather, if the wearer asks for it, there's fog and there are clouds (low.h).
+// Low weather is a veil over it all but what there is to read (low.h).
 #define TOP_Y 24            // the airport's code, if it changes
-#define SOCK_Y 22           // the windsock's middle
+#define SOCK_Y 22           // the windsock's middle,
+#define SOCK_RING_Y 25      // and clear of a ring
 #define TOP_GAP 5           // px from one to the other
 #define CALM 5              // kt: a day to fly circuits
 #define OTHER_AHEAD 22      // minutes
 #define RUNWAY_X 77
 #define RUNWAY_W 106
 #define RUNWAY_H 30
-#define HALO 6              // px round a light in fog
+#define HALO 4              // px round a light in low weather, and in fog
+#define HALO_FOG 6
 #define STRIPES 17          // px of the end it's flown from
 #define PLANE 72            // percent of plane.c's size
 #define PLANE_ROOM 21       // px each way from its middle that it takes
@@ -34,20 +36,21 @@
 #define UNDER_FIRST_Y 224   // two lines there, for a long event, clear of the light on the plane's wing
 #define UNDER_SECOND_Y 240
 
-typedef enum { NUMBER_SHOWN, NUMBER_HIDDEN } Number; // OPT_OWN (src/pkjs/index.js)
+enum { OPT_NUMBER = OPT_OWN, OPT_STRENGTH, OPT_LIGHTS, OPT_BEACON, OPT_RING }; // the face's own (src/pkjs/index.js): 0 is a number, strength
+                                                                             // by the weather, lights, a beacon and no ring
 
 static void box(GContext *ctx, int x, int y, int w, int h, GColor color) {
   graphics_context_set_fill_color(ctx, color);
   graphics_fill_rect(ctx, GRect(x, y, w, h), 0, GCornerNone);
 }
 
-// Dashes down the middle, from the threshold on.
+// Dashes down the middle, from the threshold on; none if they're clear.
 static void centerline(GContext *ctx, int from, int to, bool flip, GColor color) {
-  for (int x = 0; x + 8 <= to - from; x += 14) box(ctx, flip ? to - x - 8 : from + x, LAP_TOP - 1, 8, 2, color);
+  for (int x = 0; color.a && x + 8 <= to - from; x += 14) box(ctx, flip ? to - x - 8 : from + x, LAP_TOP - 1, 8, 2, color);
 }
 
 // The number by the threshold and the centerline after it; while the plane is in its place, on the other side of the plane, or smaller.
-static void number(GContext *ctx, const char *s, Place plane, int from, int to, bool flip, GColor color) {
+static void number(GContext *ctx, const char *s, Place plane, int from, int to, bool flip, GColor color, GColor dashes) {
   static const Font kSizes[] = { F_GOTHIC_24B, F_GOTHIC_18B };
   int near = plane.at.x / PX - PLANE_ROOM, far = near + 2 * PLANE_ROOM;
   bool on = plane.at.y / PX < LAP_TOP + RUNWAY_H && far > from && near < to;
@@ -56,41 +59,48 @@ static void number(GContext *ctx, const char *s, Place plane, int from, int to, 
     bool under = on && x < far && x + w > near;
     if (under && (other < from || other + w > to)) continue;
     text_draw(ctx, s, kSizes[i], under ? other : x, LAP_TOP, LEFT, color);
-    if (!on) centerline(ctx, flip ? from : x + w + 7, flip ? x - 7 : to, flip, color);
+    if (!on) centerline(ctx, flip ? from : x + w + 7, flip ? x - 7 : to, flip, dashes);
     return;
   }
 }
 
-// The runway as it's flown: its threshold's stripes and its number are at the end the plane lands on, which says which way the pattern
-// turns. With that unknown there are no stripes.
-static void runway(GContext *ctx, const Report *r, Place plane, bool night, bool flip) {
-  GColor paint = night ? GColorWhite : GColorBlack;
-  int top = LAP_TOP - RUNWAY_H / 2, end = RUNWAY_X + RUNWAY_W, stripes = r->runway[0] && r->traffic ? STRIPES : 5;
-  box(ctx, RUNWAY_X, top, RUNWAY_W, RUNWAY_H, GColorBlack);
-  box(ctx, RUNWAY_X + 2, top + 2, RUNWAY_W - 4, RUNWAY_H - 4, night ? GColorDarkGray : GColorLightGray);
-  for (int i = 0; i < 6 && stripes == STRIPES; i++) box(ctx, flip ? end - STRIPES + 2 : RUNWAY_X + 5, top + 4 + i * 4, STRIPES - 7, 2, paint);
-  int from = RUNWAY_X + (flip ? 5 : stripes), to = end - (flip ? stripes : 5);
-  if (r->runway[0] && app_option(OPT_OWN) == NUMBER_SHOWN) number(ctx, r->runway, plane, from, to, flip, paint);
-  else centerline(ctx, from + (flip ? 0 : 5), to - (flip ? 5 : 0), flip, paint);
+// The stripes' room at the end it's flown from; less with its direction unknown, when there are none.
+static int stripes(const Report *r) { return r->runway[0] && r->traffic ? STRIPES : 5; }
+
+static void paint_on(GContext *ctx, const Report *r, Place plane, bool flip, GColor color, GColor dashes) {
+  int from = RUNWAY_X + (flip ? 5 : stripes(r)), to = RUNWAY_X + RUNWAY_W - (flip ? stripes(r) : 5);
+  if (r->runway[0] && app_option(OPT_NUMBER) == 0) number(ctx, r->runway, plane, from, to, flip, color, dashes);
+  else centerline(ctx, from + (flip ? 0 : 5), to - (flip ? 5 : 0), flip, dashes);
 }
 
-// The lights along its edges, with the air round them lit in fog.
-static void edges(GContext *ctx, bool fog) {
+// The runway as it's flown: its threshold's stripes and its number are at the end the plane lands on, which says which way the pattern
+// turns.
+static void runway(GContext *ctx, const Report *r, Place plane, bool night, bool flip) {
+  GColor paint = night ? GColorWhite : GColorBlack;
+  int top = LAP_TOP - RUNWAY_H / 2, end = RUNWAY_X + RUNWAY_W;
+  box(ctx, RUNWAY_X, top, RUNWAY_W, RUNWAY_H, GColorBlack);
+  box(ctx, RUNWAY_X + 2, top + 2, RUNWAY_W - 4, RUNWAY_H - 4, night ? GColorDarkGray : GColorLightGray);
+  for (int i = 0; i < 6 && stripes(r) == STRIPES; i++) box(ctx, flip ? end - STRIPES + 2 : RUNWAY_X + 5, top + 4 + i * 4, STRIPES - 7, 2, paint);
+  paint_on(ctx, r, plane, flip, paint, paint);
+}
+
+// The lights along its edges, and with a halo the air round them.
+static void edges(GContext *ctx, int halo) {
   for (int i = 0; i < 2; i++) {
     for (int x = RUNWAY_X + 3; x < RUNWAY_X + RUNWAY_W; x += 20) {
       Pt at = PT(x, LAP_TOP + (i ? 1 : -1) * (RUNWAY_H / 2 - 1));
-      if (fog) low_glow(ctx, at, HALO, GColorPastelYellow);
+      if (halo) low_glow(ctx, at, halo, GColorPastelYellow);
       paint_disc(ctx, at, 2 * PX, GColorPastelYellow);
     }
   }
 }
 
 // Over the runway: its windsock, unless the wind is calm or variable, and the airport's code when it isn't always the same one.
-static void top(GContext *ctx, const Report *r, bool code, int ms, bool flip) {
+static void top(GContext *ctx, const Report *r, bool code, int ms, bool flip, bool ring) {
   bool sock = r->fresh && r->wind > 0 && r->runway[0] && r->wind_from != VARIABLE;
   int w = code ? text_width(r->faa, F_GOTHIC_18B) : 0, both = w + (sock && code ? TOP_GAP + SOCK_ACROSS : 0);
   if (code) text_draw(ctx, r->faa, F_GOTHIC_18B, 130 - both / 2, TOP_Y, LEFT, GColorWhite);
-  if (sock) sock_draw(ctx, PT(code ? 130 + (both - SOCK_ACROSS) / 2 : 130, SOCK_Y), DEG((flip ? 90 : 270) + r->wind_from - r->heading), r->wind, r->gust, ms);
+  if (sock) sock_draw(ctx, PT(code ? 130 + (both - SOCK_ACROSS) / 2 : 130, ring ? SOCK_RING_Y : SOCK_Y), DEG((flip ? 90 : 270) + r->wind_from - r->heading), r->wind, r->gust, ms);
 }
 
 // Red on the left wing, green on the right and white at the tail (14 CFR 23.2530).
@@ -143,42 +153,75 @@ static void inside(GContext *ctx, const State *st) {
 }
 
 // One line, but for an event that needs two.
-static void under(GContext *ctx, const State *st) {
-  int room = text_room(UNDER_Y, F_GOTHIC_24, SCREEN_R);
+static void under(GContext *ctx, const State *st, int radius) {
+  int room = text_room(UNDER_Y, F_GOTHIC_24, radius);
   SpotLines event = spots_event(st, OPT_SPOT_2, F_GOTHIC_24, room, room);
-  if (event.count > 1) event = spots_event(st, OPT_SPOT_2, F_GOTHIC_18, text_room(UNDER_Y, F_GOTHIC_18, SCREEN_R), text_room(UNDER_SECOND_Y, F_GOTHIC_18, SCREEN_R));
+  if (event.count > 1) event = spots_event(st, OPT_SPOT_2, F_GOTHIC_18, text_room(UNDER_Y, F_GOTHIC_18, radius), text_room(UNDER_SECOND_Y, F_GOTHIC_18, radius));
   if (!event.count) spots_draw(ctx, st, OPT_SPOT_2, F_GOTHIC_24, 130, UNDER_Y, CENTER, room, GColorLightGray);
   for (int i = 0; i < event.count; i++) spots_line(ctx, &event, i, 130, event.count == 1 ? UNDER_Y : i ? UNDER_SECOND_Y : UNDER_FIRST_Y, GColorLightGray, GColorWhite);
 }
 
-static void draw(GContext *ctx, const State *st) {
-  int minute = st->t.tm_min;
-  bool changes, night = is_night(st->now);
-  Report r = report(st->now, &changes);
-  if (!r.fresh) r.runway[0] = '\0';
-  int fog = r.fresh ? r.low_visibility : 0, clouds = r.fresh ? r.low_ceiling : 0;
-  bool flip = r.runway[0] && r.traffic == 'L';
-  Place now = lap_place(minute, 0, flip);
-  for (int i = minute; i < 60; i++) paint_disc(ctx, lap_place(i, 5 * PX, flip).at, 2 * PX, GColorLightGray);
-  lap_line(ctx, minute, 6 * PX, flip, GColorVividCerulean);
-  runway(ctx, &r, now, night, flip);
-  for (int i = 15; i < 60; i += 15) {
-    Place quarter = lap_place(i, 0, flip);
-    paint_line(ctx, paint_polar(quarter.at, 9 * PX, quarter.heading + DEG(90)), paint_polar(quarter.at, 9 * PX, quarter.heading - DEG(90)), 4 * PX, GColorWhite);
-  }
-  if (fog) low_fog(ctx, now.at, fog, st->ms);
-  if (night || fog || clouds) edges(ctx, fog);
-  if (fog || clouds) low_beacon(ctx, st->ms);
-  top(ctx, &r, changes, st->ms, flip);
-  if (clouds) low_clouds(ctx, now.at, clouds, st->ms);
-  if (company(&r, st, night)) {
-    Place other = lap_place((minute + OTHER_AHEAD) % 60, 0, flip);
-    plane_draw(ctx, other.at, other.heading, 46, 3 * PX, GColorLightGray);
-  }
-  plane_draw(ctx, now.at, now.heading, PLANE, 3 * PX, GColorWhite);
-  if (night) lights(ctx, now);
-  inside(ctx, st);
-  under(ctx, st);
+typedef struct { const State *st; const Report *r; Low low; Place plane; bool changes, night, flip; } Scene;
+
+// The weather that's low, as the wearer wants it shown. A sky that's obscured has no base to see, so it's fog.
+static Low lowered(const Report *r) {
+  Low low = { .fog = r->low_visibility, .layer = r->low_ceiling, .broken = r->cover == COVER_BROKEN };
+  int strength = app_option(OPT_STRENGTH);
+  if (!r->fresh) return (Low){ 0 };
+  if (r->cover == COVER_OBSCURED) low = (Low){ .fog = low.fog > low.layer ? low.fog : low.layer };
+  if (strength && low.fog) low.fog = strength;
+  if (strength && low.layer) low.layer = strength;
+  return low;
 }
 
-int main(void) { app_run(&(Face){ .draw = draw, .moves = true, .options = "003000" }); }
+// The lap and the runway.
+static void ground(GContext *ctx, const Scene *s) {
+  int minute = s->st->t.tm_min;
+  for (int i = minute; i < 60; i++) paint_disc(ctx, lap_place(i, 5 * PX, s->flip).at, 2 * PX, GColorLightGray);
+  lap_line(ctx, minute, 6 * PX, s->flip, GColorVividCerulean);
+  runway(ctx, s->r, s->plane, s->night, s->flip);
+  for (int i = 15; i < 60; i += 15) {
+    Place quarter = lap_place(i, 0, s->flip);
+    paint_line(ctx, paint_polar(quarter.at, 9 * PX, quarter.heading + DEG(90)), paint_polar(quarter.at, 9 * PX, quarter.heading - DEG(90)), 4 * PX, GColorWhite);
+  }
+}
+
+// What's always clear: the windsock, the planes and what there is to read.
+static void front(GContext *ctx, const Scene *s) {
+  bool ring = (s->low.fog || s->low.layer) && app_option(OPT_RING);
+  top(ctx, s->r, s->changes, s->st->ms, s->flip, ring);
+  if (company(s->r, s->st, s->night)) {
+    Place other = lap_place((s->st->t.tm_min + OTHER_AHEAD) % 60, 0, s->flip);
+    plane_draw(ctx, other.at, other.heading, 46, 3 * PX, GColorLightGray);
+  }
+  plane_draw(ctx, s->plane.at, s->plane.heading, PLANE, 3 * PX, GColorWhite);
+  if (s->night) lights(ctx, s->plane);
+  inside(ctx, s->st);
+  under(ctx, s->st, ring ? LOW_RING_ROOM : SCREEN_R);
+}
+
+static void draw(GContext *ctx, const State *st) {
+  Scene s = { .st = st, .night = is_night(st->now) };
+  Report r = report(st->now, &s.changes);
+  if (!r.fresh) r.runway[0] = '\0';
+  s.r = &r;
+  s.low = lowered(&r);
+  s.flip = r.runway[0] && r.traffic == 'L';
+  s.plane = lap_place(st->t.tm_min, 0, s.flip);
+  bool low = s.low.fog || s.low.layer;
+  if (low) { // once to see where the front is, so the weather keeps clear of it
+    front(ctx, &s);
+    low_clear(ctx);
+  }
+  ground(ctx, &s);
+  if (low) {
+    low_veil(ctx, s.plane.at, s.low, GRect(RUNWAY_X, LAP_TOP - RUNWAY_H / 2, RUNWAY_W, RUNWAY_H), st->ms);
+    paint_on(ctx, &r, s.plane, s.flip, s.night ? GColorWhite : GColorBlack, GColorClear);
+    if (app_option(OPT_RING)) low_ring(ctx, s.low);
+    if (app_option(OPT_BEACON) == 0) low_beacon(ctx, st->ms);
+  }
+  if (s.night || (low && app_option(OPT_LIGHTS) == 0)) edges(ctx, !low ? 0 : s.low.fog ? HALO_FOG : HALO);
+  front(ctx, &s);
+}
+
+int main(void) { app_run(&(Face){ .draw = draw, .moves = true, .options = "0030000000" }); }

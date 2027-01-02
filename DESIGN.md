@@ -8,7 +8,7 @@ Keep it simple, cohesive and well thought out. Less is more, and never over-desi
 
 - Just a few faces, each with modes you can configure. We had 11 new ones in the store at one point, which was way too many.
 - A new look goes into a face as a style, but only if it makes sense there. If it's really its own thing, like Il gatto, it gets its own face.
-- Make everything customizable. Every option starts out as the face already looked, so an update never changes it on you.
+- Make everything customizable. Every option starts out as the face already looked, so an update never changes it on you. Pattern's low weather is the exception: it's on from the start, because in good weather the face looks as it did.
 
 ## The essentials, tastefully
 
@@ -56,7 +56,7 @@ Keep it simple, cohesive and well thought out. Less is more, and never over-desi
 |---|---|---|
 | **Il gatto** | A cat, somewhere new each hour, and the Italian for where it is | It's cute, and every scene has to look good (the toothbrush didn't). The Italian is cross-checked. A triple flick shows English for a few seconds |
 | **Sectional** | The chart around you, under the time | Dynamic to where you are, and beautiful. Like a moving map, but subtle. Dark after sunset. The ferry routes, runways and beacons are real; the plane and the boats are decoration, and we say so |
-| **Pattern** | A plane flying the traffic pattern, one lap an hour | Also cute. The runway and its direction make it livelier. Low visibility is fog and a low ceiling is clouds, each from a limit you pick, and neither ever covers the plane or anything you read |
+| **Pattern** | A plane flying the traffic pattern, one lap an hour | Also cute. The runway and its direction make it livelier. Low weather is one subtle veil over the whole face, not little clouds: fog round the plane, or gray from the top, with gaps if it's broken. It never covers the plane or anything you read |
 | **Solo limits** | The wind against your own limits | Shows the worst coming up and the worst nearby. Easy to overdo, so don't |
 | **La lancetta** | The Italian face, eight styles | Where the other Italian ideas went |
 | **Horizon** | What's next in your day, four styles | Sky, Calipers, Next stop and T-minus |

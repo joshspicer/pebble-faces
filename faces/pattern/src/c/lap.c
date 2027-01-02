@@ -35,12 +35,6 @@ int32_t lap_length(int32_t x, int32_t y) {
   return slant > most ? slant : most;
 }
 
-int lap_off(int x, int y) {
-  int32_t dx = abs(x * PX - MIDDLE.x) - SIDE_W, dy = abs(y * PX - CENTER_Y) - SIDE_H;
-  if (dx <= 0 || dy <= 0) return abs((dx > dy ? dx : dy) - TURN) / PX; // by a straight
-  return abs(lap_length(dx, dy) - TURN) / PX; // from the corner's centre
-}
-
 void lap_line(GContext *ctx, int minute, int32_t width, bool flip, GColor color) {
   for (int i = 0; i < STEPS * minute / 60; i++) {
     paint_line(ctx, place(LAP * i / STEPS, flip).at, place(LAP * (i + 1) / STEPS + PX / 2, flip).at, width, color);

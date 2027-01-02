@@ -33,8 +33,15 @@ test('it\'s the lowest broken, overcast or obscured layer', function () {
 });
 test('each limit works on its own', function () {
   var m = { visib: 0.5, clouds: layer('OVC', 200) };
-  assert.deepStrictEqual(metar.low(m, { visibility: 3, ceiling: 0 }), { visibility: 3, ceiling: 0 });
-  assert.deepStrictEqual(metar.low(m, { visibility: 0, ceiling: 1000 }), { visibility: 0, ceiling: 3 });
+  assert.deepStrictEqual(metar.low(m, { visibility: 3, ceiling: 0 }), { visibility: 3, ceiling: 0, cover: '' });
+  assert.deepStrictEqual(metar.low(m, { visibility: 0, ceiling: 1000 }), { visibility: 0, ceiling: 3, cover: 'OVC' });
+});
+test('what the ceiling is, when it\'s low', function () {
+  function cover(clouds) { return metar.low({ clouds: clouds }, { visibility: 0, ceiling: 1000 }).cover; }
+  assert.deepStrictEqual(['BKN', 'OVC', 'OVX'].map(function (c) { return cover(layer(c, 400)); }), ['BKN', 'OVC', 'OVX']);
+  assert.strictEqual(cover(layer('BKN', 700).concat(layer('OVC', 900))), 'BKN');
+  assert.strictEqual(cover(layer('BKN', 700).concat(layer('OVC', 700))), 'OVC');
+  assert.strictEqual(cover(layer('SCT', 400).concat(layer('OVC', 1000))), '');
 });
 
 // Pattern's phone side, whole.
@@ -71,36 +78,43 @@ function start(settings) {
 function fields(report) { return report.split('\t').slice(13); }
 answers = { 'metar?': [said('KOAK', 37.72, 1, 400)], 'airport?': [{ icaoId: 'KOAK', magdec: '13E', runways: [{ id: '12/30', dimension: '10520x150', alignment: 130 }] }] };
 
-test('it\'s off until it\'s asked for, and then the report is as it was', function () {
-  assert.strictEqual(start().REPORT.split('\t').length, 14);
-  assert.deepStrictEqual(fields(start().REPORT), [traffic('KOAK', '30')]);
+var OFF = { visibility: 'off', ceiling: 'off' };
+test('it starts at 3 miles and 1,000 ft, and what\'s saved stays', function () {
+  assert.deepStrictEqual(fields(start().REPORT), [traffic('KOAK', '30'), '2', '2', 'OVC']);
+  assert.deepStrictEqual(fields(start({ airport: '', number: 'hidden' }).REPORT).slice(1), ['2', '2', 'OVC'], 'saved before there were any');
+  assert.deepStrictEqual(fields(start({ visibility: '5', ceiling: 'off' }).REPORT).slice(1), ['3', '0', '']);
+});
+test('with both off the report is as it was', function () {
+  assert.deepStrictEqual(fields(start(OFF).REPORT), [traffic('KOAK', '30')]);
 });
 test('the watch gets both, and an update of either', function () {
-  assert.deepStrictEqual(fields(start({ visibility: '3', ceiling: '1000' }).REPORT).slice(1), ['2', '2']);
-  assert.deepStrictEqual(fields(start({ visibility: '5' }).REPORT).slice(1), ['3', '0']);
-  assert.deepStrictEqual(fields(start({ ceiling: '500' }).REPORT).slice(1), ['0', '1']);
+  assert.deepStrictEqual(fields(start({ visibility: 'off', ceiling: '500' }).REPORT).slice(1), ['0', '1', 'OVC']);
   sent = [];
   on.webviewclosed({ response: encodeURIComponent(JSON.stringify({ visibility: 'off', ceiling: '3000' })) });
-  assert.deepStrictEqual(fields(sent.pop().REPORT).slice(1), ['0', '3']);
+  assert.deepStrictEqual(fields(sent.pop().REPORT).slice(1), ['0', '3', 'OVC']);
+});
+test('how it looks goes to the watch in the order it reads it, and starts as a veil by the weather, with lights, a beacon and no ring', function () {
+  function own(s) { return start(s).OPTIONS.split('\t')[0].slice(5); }
+  assert.strictEqual(own(), '00000');
+  assert.strictEqual(own({ number: 'hidden', strength: 'heavy', lights: 'off', beacon: 'off', ring: 'on' }), '13111');
+  assert.ok(require('fs').readFileSync(__dirname + '/../faces/pattern/src/c/face.c', 'utf8').indexOf('"' + start().OPTIONS.split('\t')[0] + '"') > 0);
 });
 test('the plugin says which airport it is, and the report says how low it is', function () {
   theirs = source.instances({ here: { id: 'KOAK', faa: 'OAK', name: 'OAKLAND', at: T, category: 'VFR', altimeter: '29.95', direction: 280, wind: 11, gust: null,
     runway: '30', heading: 310, head: 9, cross: 5, away: null }, near: [], forecast: null }, traffic);
-  assert.strictEqual(start().REPORT.split('\t')[7], '11');
-  assert.deepStrictEqual(fields(start({ visibility: '3', ceiling: '1000' }).REPORT).slice(1), ['2', '2']);
+  assert.strictEqual(start(OFF).REPORT.split('\t')[7], '11');
+  assert.deepStrictEqual(fields(start({ visibility: '3', ceiling: '1000' }).REPORT).slice(1), ['2', '2', 'OVC']);
   theirs = null;
 });
 test('one nearby has its own, and so has the next hour\'s', function () {
-  var round = { KSQL: [0.25, 3000], KHWD: [6, 900] };
-  answers['metar?bbox'] = [said('KSQL', 37.6, 0.25, 3000), said('KHWD', 37.66, 6, 900)];
   answers = { 'metar?ids': answers['metar?'], 'metar?bbox': [said('KOAK', 37.72, 1, 400), said('KSQL', 37.6, 0.25, 3000), said('KHWD', 37.66, 6, 900)],
     'airport?': ['KOAK', 'KSQL', 'KHWD'].map(function (id) { return { icaoId: id, magdec: '13E', runways: [{ id: '12/30', dimension: '3000x75', alignment: 130 }] }; }) };
   var m = start({ turns: 'hour', visibility: '3', ceiling: '1000' }), next = m.DATA.split('\n');
-  var want = { KSQL: ['3', '0'], KHWD: ['0', '1'] };
+  var want = { KSQL: ['3', '0', ''], KHWD: ['0', '1', 'OVC'] };
   assert.strictEqual(Number(next[0]), (Math.floor(T / HOUR) + 1) * HOUR);
   [m.REPORT, next[1]].forEach(function (r) { var id = r.split('\t')[1]; assert.deepStrictEqual(fields(r).slice(1), want[id], id + ' ' + r); });
   assert.notStrictEqual(m.REPORT.split('\t')[1], next[1].split('\t')[1]);
-  m = start({ turns: 'hour' });
+  m = start({ turns: 'hour', visibility: 'off', ceiling: 'off' });
   assert.deepStrictEqual([m.REPORT.split('\t').length, m.DATA.split('\n')[1].split('\t').length], [14, 14]);
 });
 process.exitCode = failed ? 1 : 0;

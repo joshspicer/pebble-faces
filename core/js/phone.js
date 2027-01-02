@@ -61,13 +61,14 @@ function sun(w) {
 }
 
 // REPORT, as core/c/data.h's Report reads it, from a station. An airport with no report still says which it is. What the
-// face needs (run) may add which way that runway's pattern turns, and how far the visibility and the ceiling are under its limits.
+// face needs (run) may add which way that runway's pattern turns, and how far the visibility and the ceiling are under its limits and what
+// that ceiling is.
 function report(s, id, needs) {
   var traffic = needs && needs.traffic, low = needs && needs.low && s && s.low;
   if (!s) return id ? ['0', id, airports.short(id)].join('\t') : '';
   function field(v) { return v === null ? '' : v; }
   return [s.at, s.id, s.faa, s.name, s.category, s.altimeter, field(s.direction), s.wind === null ? '' : s.wind, field(s.gust),
-    s.runway, field(s.heading), field(s.head), field(s.cross)].concat(traffic ? traffic(s.id, s.runway) : low ? '' : [], low ? [low.visibility, low.ceiling] : []).join('\t');
+    s.runway, field(s.heading), field(s.head), field(s.cross)].concat(traffic ? traffic(s.id, s.runway) : low ? '' : [], low ? [low.visibility, low.ceiling, low.cover] : []).join('\t');
 }
 
 // What plugins the wearer may have give (developer.repebble.com/guides/plugins), { name: { category, item, read } }: calls `changed`

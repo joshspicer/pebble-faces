@@ -20,16 +20,13 @@ function layers(p) {
   });
 }
 
-// The ceiling: the lowest broken, overcast or obscured (vertical visibility) layer; null for none.
-function ceiling(clouds) {
-  var best = null;
-  clouds.forEach(function (c) {
-    if (['BKN', 'OVC', 'OVX'].indexOf(c.cover) >= 0 && typeof c.base === 'number' && (best === null || c.base < best)) {
-      best = c.base;
-    }
-  });
-  return best;
+// The ceiling: the lowest broken, overcast or obscured (vertical visibility) layer, and of two as low the one that hides more; null for none.
+var COVERS = ['BKN', 'OVC', 'OVX'];
+function lowest(clouds) {
+  return clouds.filter(function (c) { return COVERS.indexOf(c.cover) >= 0 && typeof c.base === 'number'; })
+    .sort(function (a, b) { return a.base - b.base || COVERS.indexOf(b.cover) - COVERS.indexOf(a.cover); })[0] || null;
 }
+function ceiling(clouds) { var c = lowest(clouds); return c && c.base; }
 
 // visib is a number of miles, or "6+" (more than 6); null when the period doesn't give one.
 function miles(visib) {
@@ -52,8 +49,12 @@ function visibility(m) {
   return v === null ? null : Math.round(v * 8) / 8;
 }
 
-// How far its visibility and its ceiling are under the wearer's limits, { visibility (miles), ceiling (ft) }, 0 for one that's off.
-function low(m, limits) { return { visibility: under(visibility(m), limits.visibility), ceiling: under(ceiling(layers(m)), limits.ceiling) }; }
+// How far its visibility and its ceiling are under the wearer's limits, { visibility (miles), ceiling (ft) }, 0 for one that's off; and
+// what the ceiling is, if it's low: 'BKN', 'OVC' or 'OVX'.
+function low(m, limits) {
+  var clouds = layers(m), far = under(ceiling(clouds), limits.ceiling);
+  return { visibility: under(visibility(m), limits.visibility), ceiling: far, cover: far ? lowest(clouds).cover : '' };
+}
 
 // The altimeter setting as the report has it: "29.95" (inHg, A2995) or "1013" (hPa, Q1013); '' for none.
 function altimeter(m) {

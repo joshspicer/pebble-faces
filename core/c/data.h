@@ -41,6 +41,7 @@ typedef struct {
   int heading, head, cross;  // that runway's true heading; the wind along and across it, cross in the gusts
   bool runways;              // whether the airport's runways are known, so head and cross are
   uint8_t low_visibility, low_ceiling; // how far under the wearer's limits, 0 (it isn't) to 3, for a face that asks (core/js/metar.js low)
+  enum { COVER_NONE, COVER_BROKEN, COVER_OVERCAST, COVER_OBSCURED } cover; // what that low ceiling is; obscured is a sky that's hidden from the ground up
   char traffic;              // which way that runway's pattern turns, 'L' or 'R', for a face that asks; 0 if it isn't known
 } Report;
 Report data_report(time_t now);

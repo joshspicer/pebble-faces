@@ -58,8 +58,8 @@ Watch faces for Pebble Round 2 (gabbro, 260 × 260), each its own app with its o
   the airport and the limits in the face's own settings come first.
 - `core/js/traffic.js` says which way each runway's pattern turns, for US airports that report. `tools/traffic.py` makes it from the FAA's
   28-day data: run it before a release of `faces/pattern/` or `plugins/airport/`.
-- `core/js/metar.js` also says how far a report is under the wearer's limits for visibility and ceiling, in three steps (`low`), for a face
-  that asks with `needs.low`. Pattern's fog and clouds come from that (`faces/pattern/src/c/low.c`, `tests/low.test.js`).
+- `core/js/metar.js` also says how far a report is under the wearer's limits for visibility and ceiling, in three steps (`low`), and
+  whether that ceiling is broken, overcast or obscured, for a face that asks with `needs.low`. Pattern's veil comes from that (`faces/pattern/src/c/low.c`, `tests/low.test.js`).
 - `core/js/deal.js` deals at random, everything once before any comes again, for a face that changes by itself on the hour (`hourly`).
 - `core/js/follow.js` keeps a face with a plugin's source: found when the plugin is added later, again after its update, and given up when
   it's removed.

@@ -109,6 +109,8 @@ Report data_report_in(const char *s, time_t now) {
   r.runways = data_field(s, 12, any, sizeof(any));
   data_field(s, 13, any, sizeof(any));
   r.traffic = any[0];
+  data_field(s, 16, any, sizeof(any));
+  r.cover = !strcmp(any, "BKN") ? COVER_BROKEN : !strcmp(any, "OVC") ? COVER_OVERCAST : !strcmp(any, "OVX") ? COVER_OBSCURED : COVER_NONE;
   r.fresh = r.known && r.at && now - r.at < REPORT_FOR;
   return r;
 }
